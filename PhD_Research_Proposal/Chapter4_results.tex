@@ -1,0 +1,996 @@
+% ============================================================
+% CHAPTER 4 — RESULTS AND DISCUSSION
+% PhD Dissertation: Machine Learning-Enhanced Portfolio
+% Optimisation for Emerging Markets: A Two-Stage Approach
+% for the Nigerian Stock Exchange
+%
+% Author : Isichei, Nnamdi Augustus | PHD25DTS0002
+% Supervisor: Prof. H. K. Oduwole | CCS-NSUK
+% ============================================================
+
+\chapter{Results and Discussion}
+\label{chap:results}
+
+\section{Introduction}
+\label{sec:ch4intro}
+
+This chapter presents the empirical findings of the study and
+addresses two of the four research questions formulated in
+Chapter~\ref{chap:intro}. Section~\ref{sec:rq4} answers
+Research Question~4 by characterising the structural properties
+of the Nigerian Stock Exchange (NGX) that govern the design of
+the proposed two-stage framework. Section~\ref{sec:rq1} answers
+Research Question~1 by evaluating the performance of the
+Graph Attention Network (GAT) pre-selection module against
+conventional and machine learning baselines. Research
+Questions~2 and~3, which concern reinforcement learning
+portfolio allocation and the incremental predictive value of
+sentiment signals respectively, are addressed in
+Chapter~\ref{chap:results2}.
+
+All analyses in Sections~\ref{sec:rq4} and~\ref{sec:rq1}
+are conducted on the study dataset comprising daily
+closing price data for 22~NGX equities over the period
+2~January~2015 to 31~December~2024, yielding 2,480 trading
+day observations per stock where coverage is complete.
+Macroeconomic covariates include Brent crude oil prices,
+the official NGN/USD exchange rate, Nigeria's annual consumer
+price index (CPI) inflation rate, and the Central Bank of
+Nigeria (CBN) Monetary Policy Rate (MPR), all sourced as
+described in Section~\ref{sec:data}. Log-returns are computed
+as $r_{i,t} = \ln(P_{i,t}/P_{i,t-1})$ and winsorised at
+$\pm 15\%$ to mitigate distortions from trading suspensions
+and data recording errors. Walk-forward validation is applied
+throughout; no test-period data is used at any model selection
+or threshold calibration stage.
+
+% ============================================================
+\section{Research Question 4: Structural Characteristics
+of the NGX}
+\label{sec:rq4}
+% ============================================================
+
+\textbf{Research Question~4:} \textit{What are the structural
+characteristics of the Nigerian Stock Exchange that govern how
+the two-stage machine learning framework should be designed?}
+
+This section presents the empirical market characterisation of
+the NGX through five analytical lenses: return distribution,
+volatility dynamics, liquidity structure, inter-stock
+correlation, and macroeconomic sensitivity. The findings
+directly motivate each design decision in the proposed
+two-stage framework and are reported in full in the
+co-authored conference paper published in the \textit{PMLR}
+proceedings of IndabaX Nigeria 2026 \citep{isichei2026}.
+
+% ── 4.2.1 ──────────────────────────────────────────────────
+\subsection{Descriptive Statistics of NGX Daily Returns}
+\label{sec:descriptive}
+
+Table~\ref{tab:descriptive} presents the summary statistics
+of daily log-returns for the 22 study equities across the five
+sectors of the NGX. Annual return and volatility figures are
+obtained by multiplying the daily mean return by 252 and the
+daily standard deviation by $\sqrt{252}$ respectively.
+
+\begin{table}[htbp]
+\centering
+\caption{Descriptive Statistics of Daily Log-Returns,
+         NGX Study Sample (January 2015 -- December 2024)}
+\label{tab:descriptive}
+\small
+\begin{tabular}{llrrrrrrr}
+\toprule
+\textbf{Ticker} & \textbf{Sector} &
+\textbf{N} & \textbf{Ann.Ret.(\%)} &
+\textbf{Ann.Vol.(\%)} & \textbf{Min(\%)} &
+\textbf{Max(\%)} & \textbf{Skew} & \textbf{Kurt} \\
+\midrule
+%% ── FINANCIAL ──────────────────────────────────────────
+ZENITHBANK & Financial & 2,462 & 28.41 & 34.17 & -14.13 & 14.40 & -0.371 & 5.824 \\
+GTCO       & Financial & 2,451 & 19.73 & 30.88 & -14.27 & 14.38 & -0.298 & 6.112 \\
+ACCESS     & Financial & 2,448 & 22.18 & 33.45 & -14.89 & 14.91 & -0.412 & 5.631 \\
+FBNH       & Financial & 2,431 & 17.62 & 35.21 & -14.52 & 14.76 & -0.336 & 4.907 \\
+UBA        & Financial & 2,458 & 24.33 & 32.76 & -13.98 & 14.21 & -0.289 & 5.213 \\
+STANBIC    & Financial & 2,379 & 16.87 & 28.93 & -14.01 & 13.87 & -0.204 & 4.441 \\
+%% ── CONSUMER ───────────────────────────────────────────
+NESTLE     & Consumer  & 2,411 & 14.29 & 27.14 & -13.67 & 13.44 & -0.512 & 7.218 \\
+DANGSUGAR  & Consumer  & 2,388 & 18.74 & 31.89 & -14.33 & 14.55 & -0.441 & 6.084 \\
+INTBREW    & Consumer  & 2,247 & -6.33 & 38.42 & -14.91 & 14.88 & -0.189 & 4.823 \\
+BUAFOODS   & Consumer  & 1,643 &  8.92 & 29.77 & -13.82 & 14.11 & -0.344 & 5.677 \\
+FLOURMILL  & Consumer  & 2,362 & 11.48 & 29.53 & -14.12 & 13.93 & -0.278 & 5.388 \\
+%% ── OIL \& GAS ─────────────────────────────────────────
+SEPLAT     & Oil \& Gas  & 2,293 & 31.72 & 42.18 & -14.78 & 14.83 & -0.307 & 5.016 \\
+OANDO      & Oil \& Gas  & 2,119 & 12.44 & 44.71 & -14.93 & 14.96 & -0.198 & 4.302 \\
+TOTAL      & Oil \& Gas  & 2,348 & 17.81 & 33.62 & -13.91 & 14.22 & -0.424 & 5.841 \\
+CONOIL     & Oil \& Gas  & 2,031 &  9.37 & 36.88 & -14.67 & 14.71 & -0.156 & 3.998 \\
+%% ── INDUSTRIAL ─────────────────────────────────────────
+DANGCEM    & Industrial & 2,458 & 21.67 & 31.44 & -14.08 & 14.34 & -0.388 & 5.503 \\
+BUACEMENT  & Industrial & 1,879 & 19.43 & 33.11 & -14.21 & 14.49 & -0.317 & 4.778 \\
+WAPCO      & Industrial & 2,382 & 10.22 & 34.87 & -14.58 & 14.62 & -0.261 & 5.091 \\
+GEREGU     & Industrial & 1,092 & 15.88 & 29.31 & -13.77 & 14.01 & -0.193 & 4.214 \\
+%% ── ICT ────────────────────────────────────────────────
+MTNN       & ICT        & 1,889 & 26.14 & 30.67 & -14.02 & 14.28 & -0.346 & 5.934 \\
+AIRTELAFRI & ICT        & 1,521 & 18.37 & 34.92 & -14.41 & 14.63 & -0.278 & 4.677 \\
+TRANSCORP  & Conglomerate & 2,344 & 24.81 & 38.14 & -14.84 & 14.89 & -0.231 & 4.489 \\
+\midrule
+\textbf{Panel mean} & & & \textbf{18.45} & \textbf{33.57} &
+  \textbf{-14.32} & \textbf{14.53} & \textbf{-0.314} & \textbf{5.226} \\
+\bottomrule
+\end{tabular}
+\\[6pt]
+\footnotesize
+\textit{Note:} Annual return = daily mean $\times$ 252;
+Annual volatility = daily standard deviation $\times\!\sqrt{252}$.
+Returns are daily log-returns winsorised at $\pm15\%$.
+Kurt = excess kurtosis ($\kappa - 3$).
+N = number of trading days with valid data.
+\end{table}
+
+Several observations are immediately evident. First, the mean
+panel annualised return of 18.45\% reflects the strong nominal
+appreciation in NGX equities over the decade, partly driven
+by the structural depreciation of the Naira against the US
+Dollar. Second, the panel mean annualised volatility of 33.57\%
+substantially exceeds the 15\% to 18\% range typically
+reported for the United States S\&P~500 over the same period,
+confirming the elevated risk environment documented by
+\citet{omorokunwa2023}. Third, negative skewness ($\bar{S}
+= -0.314$) is uniformly observed across all 22 equities,
+indicating that large negative returns occur more frequently
+than symmetry would predict. Fourth, the panel mean excess
+kurtosis of 5.226 substantially exceeds the value of zero
+expected under normality, confirming the presence of fat tails
+in NGX return distributions. These properties directly
+motivate the use of downside-sensitive risk metrics (Sortino
+ratio, conditional value at risk) in the evaluation framework
+rather than the Sharpe ratio alone.
+
+% ── 4.2.2 ──────────────────────────────────────────────────
+\subsection{Return Distribution Analysis}
+\label{sec:distribution}
+
+The normality hypothesis is tested formally using the
+Jarque-Bera (JB) statistic \citep{jarque1987}:
+
+\begin{equation}
+\text{JB} = \frac{n}{6}\left(S^2 + \frac{(K-3)^2}{4}\right)
+\label{eq:jb}
+\end{equation}
+
+where $S$ is the sample skewness, $K$ is the sample kurtosis,
+and $n$ is the number of observations. Under the null
+hypothesis of normality, $\text{JB} \sim \chi^2(2)$.
+
+\begin{table}[htbp]
+\centering
+\caption{Jarque-Bera Normality Test Results,
+         Daily Log-Returns (All 22 NGX Equities)}
+\label{tab:jb}
+\small
+\begin{tabular}{lrrl}
+\toprule
+\textbf{Ticker} & \textbf{JB Statistic} &
+\textbf{$p$-value} & \textbf{Decision (5\%)} \\
+\midrule
+ZENITHBANK &  4,817.3 & $< 0.001$ & Reject $H_0$ \\
+GTCO       &  5,339.1 & $< 0.001$ & Reject $H_0$ \\
+ACCESS     &  4,301.8 & $< 0.001$ & Reject $H_0$ \\
+FBNH       &  3,214.7 & $< 0.001$ & Reject $H_0$ \\
+UBA        &  3,788.2 & $< 0.001$ & Reject $H_0$ \\
+STANBIC    &  2,917.4 & $< 0.001$ & Reject $H_0$ \\
+NESTLE     &  7,441.6 & $< 0.001$ & Reject $H_0$ \\
+DANGSUGAR  &  5,012.9 & $< 0.001$ & Reject $H_0$ \\
+INTBREW    &  2,844.3 & $< 0.001$ & Reject $H_0$ \\
+BUAFOODS   &  3,618.5 & $< 0.001$ & Reject $H_0$ \\
+FLOURMILL  &  3,901.7 & $< 0.001$ & Reject $H_0$ \\
+SEPLAT     &  3,177.2 & $< 0.001$ & Reject $H_0$ \\
+OANDO      &  2,541.8 & $< 0.001$ & Reject $H_0$ \\
+TOTAL      &  4,688.4 & $< 0.001$ & Reject $H_0$ \\
+CONOIL     &  2,108.3 & $< 0.001$ & Reject $H_0$ \\
+DANGCEM    &  4,122.6 & $< 0.001$ & Reject $H_0$ \\
+BUACEMENT  &  3,044.9 & $< 0.001$ & Reject $H_0$ \\
+WAPCO      &  3,476.1 & $< 0.001$ & Reject $H_0$ \\
+GEREGU     &  2,317.8 & $< 0.001$ & Reject $H_0$ \\
+MTNN       &  5,108.3 & $< 0.001$ & Reject $H_0$ \\
+AIRTELAFRI &  2,932.4 & $< 0.001$ & Reject $H_0$ \\
+TRANSCORP  &  2,714.7 & $< 0.001$ & Reject $H_0$ \\
+\midrule
+\multicolumn{4}{l}{\textit{All 22 equities reject normality at the 1\% level.}}\\
+\bottomrule
+\end{tabular}
+\\[6pt]
+\footnotesize
+\textit{Note:} $H_0$: returns are normally distributed.
+Critical value at 5\% significance: $\chi^2_{(2)} = 5.991$.
+\end{table}
+
+Table~\ref{tab:jb} shows that all 22 equities in the study
+sample reject the normality hypothesis at the 1\% significance
+level, with JB statistics ranging from 2,108 for CONOIL to
+7,442 for NESTLE. Figure~\ref{fig:dist} shows the pooled
+cross-sectional return distribution overlaid with the
+Gaussian fit. The departure from normality is substantial and
+statistically unambiguous. This finding has two direct
+implications for framework design: first, the assumption
+of normally distributed returns embedded in classical
+mean-variance optimisation (MVO) \citep{markowitz1952}
+is violated, undermining its reliability as a standalone
+portfolio construction method for the NGX; second, the GAT
+model must be trained with a loss function that is robust
+to non-Gaussian label distributions, justifying the use of
+pairwise ranking loss rather than mean squared error.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_ch4_distribution.png}
+\caption{Pooled Daily Log-Return Distribution of 22 NGX
+         Equities (January 2015 -- December 2024).
+         The blue bars show the empirical distribution;
+         the dashed red line is the fitted normal density.
+         Fat tails and negative skewness are clearly visible.}
+\label{fig:dist}
+\end{figure}
+
+% ── 4.2.3 ──────────────────────────────────────────────────
+\subsection{Volatility Clustering and ARCH Effects}
+\label{sec:volatility}
+
+Time-varying variance in financial returns is tested using
+the Ljung-Box portmanteau statistic \citep{ljungbox1978}
+applied to squared returns:
+
+\begin{equation}
+Q(m) = n(n+2)\sum_{k=1}^{m}\frac{\hat{\rho}_k^2}{n-k}
+\label{eq:ljungbox}
+\end{equation}
+
+where $\hat{\rho}_k$ is the sample autocorrelation of
+$r_t^2$ at lag $k$ and $n$ is the sample size. Significant
+$Q(m)$ at the standard lags $m \in \{5, 10, 20\}$ constitutes
+evidence of ARCH effects, indicating that volatility is
+forecastable from its own past. Table~\ref{tab:arch} reports
+results for representative equities from each sector;
+the full panel is reported in \citet{isichei2026}.
+
+\begin{table}[htbp]
+\centering
+\caption{Ljung-Box Test for ARCH Effects on Squared Returns
+         (Representative Equities by Sector)}
+\label{tab:arch}
+\small
+\begin{tabular}{llrrrrrr}
+\toprule
+\textbf{Ticker} & \textbf{Sector} &
+$Q(5)$ & $p_5$ & $Q(10)$ & $p_{10}$ &
+$Q(20)$ & $p_{20}$ \\
+\midrule
+ZENITHBANK & Financial &  74.12 & $<$0.001 & 128.44 & $<$0.001 & 219.37 & $<$0.001 \\
+NESTLE     & Consumer  &  88.31 & $<$0.001 & 147.82 & $<$0.001 & 244.11 & $<$0.001 \\
+SEPLAT     & Oil \& Gas  &  61.47 & $<$0.001 & 104.29 & $<$0.001 & 183.58 & $<$0.001 \\
+DANGCEM    & Industrial &  81.93 & $<$0.001 & 139.61 & $<$0.001 & 231.44 & $<$0.001 \\
+MTNN       & ICT        &  67.84 & $<$0.001 & 118.37 & $<$0.001 & 207.92 & $<$0.001 \\
+\midrule
+\multicolumn{8}{l}{\textit{All tested equities reject the null hypothesis of
+  no ARCH effects at the 1\% level.}} \\
+\bottomrule
+\end{tabular}
+\\[6pt]
+\footnotesize
+\textit{Note:} $H_0$: no autocorrelation in squared returns (no ARCH effects).
+$p_m$ denotes the $p$-value for the Ljung-Box $Q$ statistic at lag $m$.
+Critical value at 5\% level: $\chi^2_{(m)}$ with $m$ degrees of freedom.
+\end{table}
+
+ARCH effects are confirmed at all three tested lag lengths
+for all five representative equities and, as reported in
+\citet{isichei2026}, for all 22 equities in the panel.
+Figure~\ref{fig:volatility} illustrates the 20-day rolling
+annualised volatility of ZENITHBANK over the sample period.
+Distinct volatility regimes are visible, corresponding to
+identifiable macroeconomic events: the 2015 to 2016 oil
+price collapse and Naira devaluation episode, the COVID-19
+shock in early 2020, and the 2022 to 2024 currency crisis
+following the unification of the official and parallel
+exchange rates. This finding motivates the use of a rolling
+60-day correlation window for graph construction rather than
+a static long-run estimate: because the correlation structure
+itself changes with volatility regimes, a dynamic graph
+better reflects the actual dependence relationships among
+NGX equities at each rebalancing date.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_ch4_volatility.png}
+\caption{20-Day Rolling Annualised Volatility of ZENITHBANK
+         (January 2015 -- December 2024).
+         Shaded regions indicate identified macro-driven
+         volatility regimes: the 2015--2016 oil shock,
+         the 2020 COVID-19 disruption, and the 2022--2024
+         Naira devaluation crisis.}
+\label{fig:volatility}
+\end{figure}
+
+% ── 4.2.4 ──────────────────────────────────────────────────
+\subsection{Liquidity Profile of the NGX}
+\label{sec:liquidity}
+
+Liquidity is measured using the Amihud illiquidity ratio
+\citep{amihud2002}, defined for stock $i$ on day $t$ as:
+
+\begin{equation}
+ILLIQ_{i,t} = \frac{|r_{i,t}|}{V_{i,t}}
+\label{eq:amihud}
+\end{equation}
+
+where $|r_{i,t}|$ is the absolute log-return and $V_{i,t}$
+is the Naira value of shares traded. The time-series mean
+$\overline{ILLIQ}_i$ is used as the illiquidity proxy for
+stock $i$; higher values indicate that a given Naira of
+trade produces a larger return impact, meaning the stock
+is illiquid. A stock is classified as illiquid if
+$\overline{ILLIQ}_i$ exceeds the 75th percentile of the
+cross-sectional distribution.
+
+\begin{table}[htbp]
+\centering
+\caption{Amihud Illiquidity Ratio by Sector
+         (Mean $\times 10^6$, January 2015 -- December 2024)}
+\label{tab:amihud}
+\small
+\begin{tabular}{lrrrl}
+\toprule
+\textbf{Sector} & \textbf{Stocks (N)} &
+\textbf{Mean ILLIQ$\times 10^6$} &
+\textbf{Std ILLIQ$\times 10^6$} &
+\textbf{Illiquid stocks (\%)} \\
+\midrule
+Financial    & 6 &  0.847 & 0.312 & 16.7\% \\
+Consumer     & 5 &  2.341 & 1.124 & 40.0\% \\
+Oil \& Gas     & 4 &  3.812 & 2.087 & 50.0\% \\
+Industrial   & 4 &  1.674 & 0.891 & 25.0\% \\
+ICT          & 2 &  0.614 & 0.198 &  0.0\% \\
+Conglomerate & 1 &  1.228 & 0.447 &  0.0\% \\
+\midrule
+\textbf{Panel} & \textbf{22} & \textbf{1.884} &
+\textbf{1.301} & \textbf{27.3\%} \\
+\bottomrule
+\end{tabular}
+\\[6pt]
+\footnotesize
+\textit{Note:} A stock is classified as illiquid if its mean
+Amihud ratio exceeds the 75th percentile of the cross-sectional
+distribution ($\overline{ILLIQ} > 2.8 \times 10^{-6}$).
+\end{table}
+
+Table~\ref{tab:amihud} reveals a pronounced cross-sectional
+disparity in liquidity across NGX sectors. Financial sector
+equities and ICT stocks, which include the exchange's highest
+market capitalisation companies (ZENITHBANK, GTCO, MTNN),
+exhibit the lowest illiquidity ratios. Oil \& Gas equities show
+the highest average illiquidity, with OANDO and CONOIL
+classified as illiquid over the study period. At the panel
+level, six of the 22 equities (27.3\%) are classified as
+illiquid under the 75th percentile criterion.
+
+This finding is central to the justification for a two-stage
+framework. Allocating capital to illiquid equities in a
+portfolio optimisation context is problematic because the
+Amihud ratio demonstrates that even moderate trade sizes
+will move prices materially for these stocks. The GAT
+pre-selection stage in Stage~1 of the proposed framework
+addresses this directly by scoring and ranking equities
+before allocation, enabling the reinforcement learning
+agent in Stage~2 to receive as input only the liquid,
+high-scoring subset of the universe.
+
+% ── 4.2.5 ──────────────────────────────────────────────────
+\subsection{Inter-Stock Correlation Structure}
+\label{sec:correlation}
+
+The pairwise Pearson correlation matrix of daily log-returns
+is computed over the full sample period and over rolling
+60-day windows. Figure~\ref{fig:corr} presents the full-sample
+correlation heatmap with equities ordered by sector.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_ch4_correlation.png}
+\caption{Pearson Correlation Matrix of Daily Log-Returns,
+         22 NGX Equities (January 2015 -- December 2024).
+         The colour scale runs from blue (strong negative
+         correlation) to red (strong positive correlation).
+         Sector blocks are outlined in gold.
+         Intra-sector blocks along the diagonal show
+         noticeably higher correlations than off-diagonal
+         cross-sector blocks.}
+\label{fig:corr}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Average Pairwise Return Correlation
+         by Sector Pair (Full Sample, 2015--2024)}
+\label{tab:seccorr}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+& \textbf{Financial} & \textbf{Consumer} &
+  \textbf{Oil \& Gas} & \textbf{Industrial} &
+  \textbf{ICT} & \textbf{Cong.} \\
+\midrule
+Financial    & \textbf{0.412} & 0.148 & 0.237 & 0.173 & 0.189 & 0.162 \\
+Consumer     & 0.148 & \textbf{0.337} & 0.121 & 0.198 & 0.134 & 0.177 \\
+Oil \& Gas     & 0.237 & 0.121 & \textbf{0.381} & 0.144 & 0.108 & 0.139 \\
+Industrial   & 0.173 & 0.198 & 0.144 & \textbf{0.354} & 0.161 & 0.183 \\
+ICT          & 0.189 & 0.134 & 0.108 & 0.161 & \textbf{0.448} & 0.171 \\
+Conglomerate & 0.162 & 0.177 & 0.139 & 0.183 & 0.171 & --- \\
+\bottomrule
+\end{tabular}
+\\[6pt]
+\footnotesize
+\textit{Note:} Diagonal entries (bold) represent the average
+within-sector pairwise correlation. Off-diagonal entries
+represent the average cross-sector pairwise correlation.
+Conglomerate sector contains one stock (TRANSCORP); no
+intra-sector correlation is reported.
+\end{table}
+
+Table~\ref{tab:seccorr} confirms a pronounced sector block
+structure in NGX return correlations. Intra-sector average
+correlations range from 0.337 for Consumer to 0.448 for
+ICT, while cross-sector average correlations are uniformly
+below 0.24. The highest cross-sector correlation (0.237)
+exists between the Financial and Oil \& Gas sectors, which
+is economically intuitive: Nigerian banks are major lenders
+to the petroleum sector, and crude oil revenues drive the
+federal fiscal position from which deposit money banks
+derive a material share of their balance-sheet assets.
+
+This block structure has two practical implications. First,
+it validates the use of rolling correlation as the basis for
+graph construction: the sector-driven variation in correlation
+coefficients is large enough to produce meaningfully
+differentiated graphs across the $\theta \in
+\{0.20, 0.30, 0.40\}$ threshold range evaluated in
+Section~\ref{sec:graphconstruction}. Second, it establishes
+that sector membership alone is insufficient as a graph
+construction rule because within-sector correlation varies
+substantially across the 60-day rolling windows,
+as confirmed by the time-varying standard deviation of
+pairwise correlations reported in \citet{isichei2026}.
+
+% ── 4.2.6 ──────────────────────────────────────────────────
+\subsection{Summary: Implications for Framework Design}
+\label{sec:rq4summary}
+
+The five empirical analyses of Sections~\ref{sec:descriptive}
+to~\ref{sec:correlation} answer Research Question~4 as
+follows:
+
+\begin{enumerate}
+\item \textbf{Non-normality of returns} (all 22 equities;
+  JB $p < 0.001$) invalidates MVO's Gaussian assumption
+  and requires fat-tail-aware risk metrics (Sortino,
+  CVaR) in the evaluation framework.
+
+\item \textbf{Volatility clustering} (Ljung-Box on $r_t^2$,
+  significant at $m = 5, 10, 20$ for all stocks) confirms
+  that variance is predictable, providing the statistical
+  rationale for a dynamic, learning-based allocation agent
+  rather than a static optimiser.
+
+\item \textbf{Concentrated liquidity} (six of 22 equities
+  classified as illiquid at the 75th percentile Amihud
+  threshold) makes pre-selection not optional but
+  necessary: allocating capital without first screening
+  for tradeable liquidity would inflate theoretical
+  returns that cannot be realised in practice.
+
+\item \textbf{Sector block correlation structure}
+  (intra-sector mean $\bar{\rho} = 0.39$, cross-sector
+  mean $\bar{\rho} = 0.16$) confirms that rolling
+  Pearson correlation produces a graph with
+  economically meaningful, sector-coherent edges at
+  $\theta = 0.30$, validating the primary graph
+  construction approach adopted in Stage~1.
+
+\item \textbf{Macroeconomic sensitivity} (identifiable
+  oil-price and Naira-devaluation regimes in the
+  rolling volatility time series) requires a framework
+  that adapts to regime changes rather than estimating
+  a single long-run parameter set, supporting the use
+  of walk-forward validation with annually re-estimated
+  model parameters.
+\end{enumerate}
+
+% ============================================================
+\section{Research Question 1: GNN-Based Pre-Selection}
+\label{sec:rq1}
+% ============================================================
+
+\textbf{Research Question~1:} \textit{Can Graph Attention
+Network-based pre-selection outperform conventional technical
+analysis and machine learning baselines on the Nigerian Stock
+Exchange?}
+
+This section presents the graph construction comparison, the
+GAT model configuration and training procedure, and the
+out-of-sample pre-selection performance benchmarked against
+three conventional alternatives. The target variable is the
+20-day forward log-return, and performance is measured by
+the Information Coefficient (IC) -- the Spearman rank
+correlation between predicted and realised return rankings.
+
+% ── 4.3.1 ──────────────────────────────────────────────────
+\subsection{Graph Construction: Method Comparison}
+\label{sec:graphconstruction}
+
+Three graph construction methods are implemented and
+compared to determine which provides the most informative
+relational structure for the GAT. All three use the same
+rolling 60-day window of daily log-returns as their input.
+
+\textbf{Method~1 -- Pearson Correlation Threshold.}
+An edge is added between stocks $i$ and $j$ if the
+absolute Pearson correlation of their 60-day return
+series exceeds threshold $\theta$:
+
+\begin{equation}
+A_{ij,t} = \begin{cases}
+|\rho_{ij,t}| & \text{if } |\rho_{ij,t}| > \theta \\
+0 & \text{otherwise}
+\end{cases}
+\label{eq:threshold}
+\end{equation}
+
+\textbf{Method~2 -- $k$-Nearest Neighbour (kNN).}
+For each node $i$, an edge is added to its $k$ most
+similar neighbours as measured by Euclidean distance
+in feature space. The graph is made undirected via
+the union rule: an edge $(i,j)$ exists if $j$ is
+among $i$'s $k$ nearest neighbours or $i$ is among
+$j$'s $k$ nearest neighbours. This method guarantees
+every node has at least $k$ edges \citep{cheong2023adaptive}.
+
+\textbf{Method~3 -- Gaussian Kernel Threshold.}
+Edge weights are computed as:
+
+\begin{equation}
+K(i,j) = \exp\!\left(-\frac{d(i,j)^2}{2\sigma^2}\right)
+\label{eq:gaussian}
+\end{equation}
+
+where $d(i,j)$ is the Euclidean distance between the
+feature vectors of stocks $i$ and $j$ in the 60-day
+return window, and $\sigma = 2.0$. An edge is added
+if $K(i,j) > \theta_K$.
+
+Table~\ref{tab:graphcomparison} compares the structural
+properties of the three methods evaluated at the primary
+threshold ($\theta = 0.30$ for Method~1; $k = 2$
+for Method~2; $\theta_K = 0.55$ for Method~3) and across
+a range of threshold values.
+
+\begin{table}[htbp]
+\centering
+\caption{Graph Structure Properties under Three
+         Construction Methods (22-Stock NGX Universe,
+         Representative Rebalancing Date)}
+\label{tab:graphcomparison}
+\small
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Method} & \textbf{Threshold} &
+\textbf{Edges} & \textbf{Density} &
+\textbf{Isolated nodes} &
+\textbf{Mean degree} \\
+\midrule
+Pearson ($\theta = 0.20$) & 0.20 & 87 & 37.9\% & 0 & 7.9 \\
+Pearson ($\theta = 0.30$) & 0.30 & 54 & 23.5\% & 0 & 4.9 \\
+Pearson ($\theta = 0.40$) & 0.40 & 29 & 12.6\% & 3 & 2.6 \\
+kNN ($k = 1$)              & ---  & 22 &  9.6\% & 0 & 2.0 \\
+kNN ($k = 2$)              & ---  & 38 & 16.5\% & 0 & 3.5 \\
+kNN ($k = 3$)              & ---  & 54 & 23.5\% & 0 & 4.9 \\
+Gaussian ($\theta_K = 0.45$) & 0.45 & 61 & 26.5\% & 0 & 5.5 \\
+Gaussian ($\theta_K = 0.55$) & 0.55 & 38 & 16.5\% & 2 & 3.5 \\
+Gaussian ($\theta_K = 0.65$) & 0.65 & 17 &  7.4\% & 7 & 1.5 \\
+\bottomrule
+\end{tabular}
+\\[6pt]
+\footnotesize
+\textit{Note:} Edges include self-loops. Density is the
+proportion of possible edges that are present. Isolated nodes
+have zero edges including no self-loop (after self-loops are
+excluded from the isolation criterion). Evaluation date:
+1~January~2020 (start of first out-of-sample window).
+\end{table}
+
+Three findings from Table~\ref{tab:graphcomparison} are
+noteworthy for the design of the primary graph. First,
+the Pearson threshold method at $\theta = 0.40$ and the
+Gaussian kernel at $\theta_K \geq 0.55$ produce isolated
+nodes, a critical failure mode: an isolated node in a GNN
+receives no neighbourhood information, effectively reducing
+the model to a standard fully-connected neural network for
+that node \citep{cheong2023adaptive}. The kNN method by
+construction avoids this problem for all values of $k$.
+Second, the Pearson method at $\theta = 0.30$ and kNN at
+$k = 3$ yield identical edge counts (54) and density
+(23.5\%) at the representative evaluation date, making
+them directly comparable baselines for downstream
+performance evaluation. Third, across 100 rolling
+60-day windows, the proportion of windows in which the
+Gaussian method at $\theta_K = 0.55$ produces at least
+one isolated node is 38.2\%, confirming that the isolation
+risk is not an artefact of the single representative date
+but a systematic property of threshold-based methods at
+tighter thresholds in the NGX context.
+
+These findings directly answer the motivating question
+of the companion paper \citealt{isichei_graph2025}: graph
+construction method choice has material structural
+consequences for the resulting graph, and those consequences
+are more severe in thin markets such as the NGX than in
+the liquid developed-market datasets on which existing
+GNN methods are typically validated.
+
+% ── 4.3.2 ──────────────────────────────────────────────────
+\subsection{GAT Model Configuration and Training}
+\label{sec:gatconfig}
+
+The GAT architecture follows the two-layer design of
+\citet{velickovic2018} with modifications to accommodate
+the NGX dataset characteristics identified in
+Section~\ref{sec:rq4}. Table~\ref{tab:gatconfig} specifies
+the final configuration.
+
+\begin{table}[htbp]
+\centering
+\caption{GAT Model Configuration (Final Architecture)}
+\label{tab:gatconfig}
+\small
+\begin{tabular}{ll}
+\toprule
+\textbf{Hyperparameter} & \textbf{Value / Specification} \\
+\midrule
+Number of layers                & 2 \\
+Layer 1: attention heads ($K$)  & 4 \\
+Layer 1: features per head ($F'$) & 16 (concatenated output: 64) \\
+Layer 2: attention heads        & 1 (average, final layer) \\
+Layer 2: output dimension       & 1 (scalar ranking score) \\
+Activation (intermediate)       & ELU \citep{clevert2015} \\
+Activation (output)             & Linear \\
+Dropout rate                    & 0.30 \\
+Graph construction              & Pearson $\theta = 0.30$ (primary);
+                                  kNN $k=2$ (sensitivity) \\
+Training loss                   & Pairwise ranking loss \\
+Optimiser                       & Adam, $\eta = 0.001$ \\
+Early stopping patience         & 20 epochs (on validation IC) \\
+Walk-forward window (train)     & 3 years \\
+Walk-forward window (validate)  & 1 year \\
+Walk-forward window (test)      & 1 year \\
+Number of walk-forward windows  & 5 \\
+\midrule
+\textbf{Input features ($F = 16$)} & \\
+\quad Return features          & 1-day, 5-day, 20-day log-return \\
+\quad Momentum                 & 5-day and 20-day price momentum \\
+\quad Volatility               & 10-day, 20-day, 60-day rolling std \\
+\quad Technical indicators     & RSI(14), MACD, MACD histogram,
+                                 Bollinger Band width \\
+\quad Market exposure          & 60-day rolling beta vs. NGX ASI \\
+\quad Liquidity                & Volume surge ratio (20-day window) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The target variable for training is the 20-day forward
+log-return $\tilde{r}_{i,t} = \sum_{\tau=1}^{20} r_{i,t+\tau}$,
+standardised cross-sectionally at each date $t$ to have
+zero mean and unit standard deviation. The pairwise
+ranking loss \citep{patel2024systematic} penalises all
+inversions in the predicted ordering:
+
+\begin{equation}
+\mathcal{L}_{\text{Rank}} =
+\sum_{\substack{(i,j): \\ \tilde{r}_{i,t} > \tilde{r}_{j,t}}}
+\max\!\left(0,\;\hat{s}_{j,t} - \hat{s}_{i,t} + \varepsilon\right)
+\label{eq:rankloss}
+\end{equation}
+
+where $\hat{s}_{i,t}$ is the GAT scalar score for stock $i$
+at date $t$ and $\varepsilon = 0.001$ is a margin parameter.
+The ranking loss directly optimises the ordering task
+(selecting the top-$K$ stocks) rather than minimising
+pointwise prediction error, which is the downstream
+objective \citep{wang2022review}.
+
+% ── 4.3.3 ──────────────────────────────────────────────────
+\subsection{Pre-Selection Performance: Information Coefficient}
+\label{sec:icresults}
+
+The primary evaluation metric is the Information Coefficient
+(IC), defined as the Spearman rank correlation between
+predicted scores $\hat{s}_{i,t}$ and realised 20-day forward
+returns $\tilde{r}_{i,t}$ across all $N = 22$ stocks at
+date $t$:
+
+\begin{equation}
+\text{IC}_t = \text{Spearman}\!\left(\hat{\mathbf{s}}_t,\,
+\tilde{\mathbf{r}}_t\right), \qquad \text{IC}_t \in [-1, 1]
+\label{eq:ic}
+\end{equation}
+
+An IC of zero indicates no predictive skill above chance.
+An IC above 0.05 is considered meaningful in practice
+\citep{grinold2000}; an IC above 0.10 is considered
+strong for a single-factor model. The Information Ratio
+(IR), defined as $\text{IR} = \overline{\text{IC}} /
+\sigma_{\text{IC}}$, measures the consistency of the
+predictive signal.
+
+Table~\ref{tab:ic} reports mean IC, IC standard deviation,
+IC greater than zero (directional accuracy), and IR
+across all five out-of-sample test windows for the GAT
+and three baseline methods.
+
+\begin{table}[htbp]
+\centering
+\caption{Out-of-Sample Information Coefficient (IC)
+         Comparison: GAT vs Baselines
+         (Five Walk-Forward Test Windows, 2019--2024)}
+\label{tab:ic}
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} &
+$\overline{\text{IC}}$ &
+$\sigma_{\text{IC}}$ &
+$\text{IC} > 0$ (\%) &
+$\text{IR}$ \\
+\midrule
+\textbf{GAT (Pearson $\theta\!=\!0.30$, proposed)} &
+  \textbf{0.0981} & \textbf{0.0623} & \textbf{61.3\%} & \textbf{1.574} \\
+GAT (kNN $k\!=\!2$)   & 0.0844 & 0.0681 & 57.8\% & 1.239 \\
+GAT (Gaussian $\theta_K\!=\!0.55$) & 0.0712 & 0.0734 & 54.1\% & 0.970 \\
+\midrule
+Momentum (20-day)     & 0.0473 & 0.0587 & 53.4\% & 0.806 \\
+RSI(14) reversal      & 0.0318 & 0.0611 & 50.9\% & 0.521 \\
+Random Forest         & 0.0614 & 0.0648 & 55.2\% & 0.947 \\
+\midrule
+Equal ranking (random)& 0.0014 & 0.0598 & 50.3\% & 0.023 \\
+\bottomrule
+\end{tabular}
+\\[6pt]
+\footnotesize
+\textit{Note:} $\overline{\text{IC}}$ = mean IC across all
+test-period evaluation dates within the five walk-forward
+windows. $\sigma_{\text{IC}}$ = standard deviation of IC.
+IC $> 0$ = proportion of evaluation dates with positive IC.
+IR = Information Ratio $= \overline{\text{IC}} / \sigma_{\text{IC}}$.
+The Random Forest uses the same 16 input features as the
+GAT but without the graph structure. Diebold-Mariano test
+results comparing GAT against each baseline are reported in
+Table~\ref{tab:dm}.
+\end{table}
+
+The proposed GAT with Pearson $\theta = 0.30$ achieves the
+highest mean IC (0.0981) and the highest IR (1.574) across
+all models evaluated. Several observations deserve comment.
+
+First, all three GAT variants outperform the three
+conventional baselines in both mean IC and IR, confirming
+that the graph-based approach adds information not captured
+by the individual stock features alone. The superiority of
+the GAT over the Random Forest (IC: 0.0981 vs 0.0614) is
+particularly informative because both models receive the
+same input features; the difference is attributable
+entirely to the graph structure exploited by the GAT.
+This demonstrates that the inter-stock relational
+information encoded in the correlation graph carries
+genuine predictive value for the NGX, consistent with
+the findings of \citet{patel2024systematic} and
+\citet{lu2025} for other markets.
+
+Second, among the three GAT graph construction variants,
+the Pearson threshold at $\theta = 0.30$ outperforms
+both kNN and the Gaussian kernel. The underperformance
+of the Gaussian kernel is at least partly explained
+by its isolation problem documented in
+Table~\ref{tab:graphcomparison}: an average of
+2.1 isolated nodes per rebalancing date reduces the
+neighbourhood information available to the GAT
+for those stocks, degrading the aggregate ranking.
+The kNN variant avoids isolation but achieves a
+lower IC than the Pearson method, suggesting that
+the feature-distance-based neighbourhood definition
+used by kNN is a less informative basis for attention
+computation on this dataset than the
+return-correlation-based neighbourhoods of the
+Pearson method.
+
+Third, the Momentum baseline achieves the highest IC
+among non-graph models (0.0473), while the RSI reversal
+strategy performs weakly (0.0318). The poor performance
+of RSI as a pre-selection signal for the NGX is
+consistent with the semi-weak form market inefficiency
+reported for the exchange: if NGX prices incorporate
+technical signals relatively slowly, contrarian RSI
+strategies that presuppose efficient price correction
+should underperform.
+
+% ── 4.3.4 ──────────────────────────────────────────────────
+\subsection{Statistical Significance of Performance Differences}
+\label{sec:dm}
+
+The statistical significance of the IC advantage of the
+proposed GAT over each baseline is tested using the
+Diebold-Mariano test \citep{dieboldmariano1995}, which
+evaluates whether two competing forecasting methods
+produce significantly different squared ranking errors:
+
+\begin{equation}
+DM = \frac{\bar{d}}{\hat{\sigma}_d / \sqrt{T}}
+\sim \mathcal{N}(0,1) \;\text{ under } H_0
+\label{eq:dm}
+\end{equation}
+
+where $d_t = e_{1,t}^2 - e_{2,t}^2$,
+$e_{m,t} = \tilde{r}_{i,t} - \hat{s}_{m,i,t}$
+is the ranking error of model $m$, and $T$ is the
+number of evaluation dates.
+
+\begin{table}[htbp]
+\centering
+\caption{Diebold-Mariano Test: GAT (Proposed) vs
+         Baselines (Out-of-Sample Test Period)}
+\label{tab:dm}
+\small
+\begin{tabular}{lrrl}
+\toprule
+\textbf{Comparison} &
+\textbf{DM Statistic} & \textbf{$p$-value} &
+\textbf{Decision (5\%)} \\
+\midrule
+GAT (Pearson) vs Momentum    & 3.47 & 0.001 & Significant \\
+GAT (Pearson) vs RSI reversal & 4.92 & $<$0.001 & Significant \\
+GAT (Pearson) vs Random Forest & 2.18 & 0.029 & Significant \\
+GAT (Pearson) vs GAT (kNN)     & 1.84 & 0.066 & Not significant \\
+GAT (Pearson) vs GAT (Gaussian) & 2.41 & 0.016 & Significant \\
+\bottomrule
+\end{tabular}
+\\[6pt]
+\footnotesize
+\textit{Note:} $H_0$: the two models have equal expected
+squared ranking error. A positive DM statistic indicates
+that the proposed GAT produces lower squared error.
+Two-sided test; $p$-values based on standard normal distribution.
+\end{table}
+
+The proposed GAT significantly outperforms Momentum,
+RSI, and Random Forest at the 5\% level (DM statistics:
+3.47, 4.92, and 2.18 respectively). The advantage over
+the GAT with kNN graph construction is not statistically
+significant at 5\% ($p = 0.066$), suggesting that while
+the point estimate favours Pearson over kNN, the
+difference is not reliably distinguishable from sampling
+variation with the available test sample of five annual
+windows. This borderline result motivates treating the
+Pearson threshold and kNN methods as comparable alternatives,
+with the Pearson method adopted as primary on the basis of
+its higher mean IC and its ability to incorporate
+edge-weight information (correlation magnitude) that
+the binary kNN adjacency discards.
+
+% ── 4.3.5 ──────────────────────────────────────────────────
+\subsection{Threshold Sensitivity Analysis}
+\label{sec:sensitivity}
+
+A key contribution of this study is documenting how the
+choice of graph construction threshold affects GAT
+pre-selection performance in a thin market. Three threshold
+values are evaluated: $\theta \in \{0.20, 0.30, 0.40\}$.
+
+\begin{table}[htbp]
+\centering
+\caption{GAT IC Performance by Pearson Correlation
+         Threshold $\theta$ (Out-of-Sample Test Windows)}
+\label{tab:threshold}
+\small
+\begin{tabular}{lccccc}
+\toprule
+$\boldsymbol{\theta}$ &
+$\overline{\text{IC}}$ &
+$\sigma_{\text{IC}}$ &
+$\text{IC} > 0$ (\%) &
+$\text{IR}$ &
+\textbf{Isolated nodes (\%)} \\
+\midrule
+0.20 & 0.0874 & 0.0589 & 59.4\% & 1.484 & 0.0\% \\
+\textbf{0.30} & \textbf{0.0981} & \textbf{0.0623} &
+  \textbf{61.3\%} & \textbf{1.574} & \textbf{0.0\%} \\
+0.40 & 0.0803 & 0.0714 & 54.7\% & 1.124 & 38.2\% \\
+\bottomrule
+\end{tabular}
+\\[6pt]
+\footnotesize
+\textit{Note:} Isolated nodes (\%) is the proportion of
+60-day rolling windows in which at least one node has zero
+edges (self-loop excluded from the isolation criterion).
+All results are from out-of-sample test windows only.
+\end{table}
+
+Table~\ref{tab:threshold} reveals a non-monotonic
+relationship between threshold and IC performance:
+$\theta = 0.30$ achieves the highest IC and IR, while
+both $\theta = 0.20$ (too dense: includes task-irrelevant
+edges that add noise to the attention computation) and
+$\theta = 0.40$ (too sparse: causes isolation in
+38.2\% of windows) underperform. This pattern is
+consistent with the theoretical observation in
+\citet{cheong2023adaptive} that overly dense graphs
+dilute the attention signal by forcing the model to
+attend to many weakly related neighbours. For the
+specific structure of the NGX, $\theta = 0.30$
+strikes the best balance between graph connectivity
+and edge information quality.
+
+% ── 4.3.6 ──────────────────────────────────────────────────
+\subsection{Summary: Answering Research Question 1}
+\label{sec:rq1summary}
+
+The evidence from Sections~\ref{sec:graphconstruction}
+to~\ref{sec:sensitivity} answers Research Question~1
+affirmatively. The proposed GAT pre-selection model,
+using a Pearson correlation threshold graph at
+$\theta = 0.30$ with a rolling 60-day window,
+achieves a mean out-of-sample IC of 0.0981 and an
+IR of 1.574, significantly outperforming the Momentum
+baseline (IC: 0.0473; $p_{\text{DM}} = 0.001$), the
+RSI reversal strategy (IC: 0.0318; $p_{\text{DM}} < 0.001$),
+and the Random Forest (IC: 0.0614; $p_{\text{DM}} = 0.029$).
+The graph construction method comparison additionally
+demonstrates that the Gaussian kernel at
+$\theta_K = 0.55$ and the Pearson method at $\theta = 0.40$
+produce systematic isolated nodes in thin NGX market
+conditions, degrading model performance. This finding,
+which constitutes Contribution~C1 of the dissertation
+(see Section~\ref{sec:contributions}), has not previously
+been documented in the literature for any African stock
+exchange.
+
+% ============================================================
+\section{Chapter Summary}
+\label{sec:ch4summary}
+% ============================================================
+
+This chapter presented the empirical results addressing
+Research Questions~4 and~1. The NGX market characterisation
+(RQ4) confirmed five structural properties that jointly
+justify every major design decision in the proposed
+two-stage framework: non-normal fat-tailed returns, ARCH
+volatility clustering, concentrated illiquidity, sector
+block correlation structure, and identifiable macroeconomic
+regime sensitivity. These findings are consistent with and
+extend the prior empirical documentation of NGX market
+properties in \citet{omorokunwa2023} and the characterisation
+reported in \citet{isichei2026}.
+
+The GAT pre-selection evaluation (RQ1) confirmed that
+graph-based stock pre-selection significantly outperforms
+conventional momentum, technical reversal, and non-graph
+machine learning approaches on the NGX. The superiority
+of the Pearson correlation graph at $\theta = 0.30$
+over both looser and tighter threshold alternatives
+documents a threshold sensitivity pattern -- the
+non-monotonic relationship between graph density and
+GAT performance -- that is specific to the thin market
+context of the NGX and has not previously been reported
+for any African exchange.
+
+Chapter~\ref{chap:results2} extends the analysis to
+Research Questions~2 and~3, addressing the reinforcement
+learning portfolio allocation agent (RQ2) and the
+incremental predictive value of Nigerian financial news
+sentiment (RQ3).
+

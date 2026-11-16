@@ -1,0 +1,229 @@
+% ============================================================
+% CHAPTER FIVE: SUMMARY, CONCLUSION AND RECOMMENDATIONS — general structure, Part Three §3.5
+% Style: British English; no personal pronouns; reporting verbs in the present tense.
+% ============================================================
+\chapter[SUMMARY, CONCLUSION AND RECOMMENDATIONS]{Summary, Conclusion and Recommendations}
+\label{ch:conclusion}
+
+\section{Summary}
+\label{sec:summary}
+
+The study develops and evaluates a two-stage machine learning framework for portfolio
+optimisation on the Nigerian Exchange, in which a graph attention network pre-selects stocks and
+a reinforcement-learning agent allocates capital among them. Chapter One sets out the problem:
+standard portfolio methods rest on assumptions that NGX data violate, and the machine learning
+methods that have improved portfolios in deep, liquid markets have not been tested on the NGX. It
+states four research questions, the corresponding objectives and four null hypotheses. Chapter Two
+defines the concepts of the study, reviews the empirical literature on frontier and African
+markets, ML stock prediction, RL allocation and news sentiment, and presents the theories that
+underpin each research question; it identifies six gaps, chiefly the absence of an ML-oriented
+characterisation of the NGX and of any test of graph-based pre-selection, RL allocation or news
+sentiment on an African market. Chapter Three describes the design science research design, the
+point-in-time panel of the stocks that were NGX-30 members between 2012 and 2025 (38 of the 42
+members, those with valid price data), the data, and the specification of every model and test, together with the revisions
+made to the approved proposal. Chapter Four presents the results.
+
+The major findings, by research question, are as follows.
+
+\begin{enumerate}
+	\item \textbf{RQ1 (market characteristics).} NGX-30 returns are non-normal for all 37 stocks
+	tested, uniformly positively skewed and heavy-tailed, with a tail index below four for 32
+	stocks. Conditional heteroskedasticity is present in all 37 and serial correlation in 21.
+	Liquidity risk takes the form of stale prices: closing prices are unchanged on 44 per cent of
+	days for the median stock, and since 2018 the market has divided into a liquid banking tier and
+	an illiquid remainder. Daily data understate co-movement by about two-thirds, correlation rises
+	with volatility, volatility is persistent but symmetric, and illiquidity is not priced. The
+	composite's Sharpe ratio of 1.62 in naira falls to 0.44 in US dollars, below that of the
+	S\&P~500.
+
+	\item \textbf{RQ2 (GAT pre-selection).} Over 68 out-of-sample months, the GAT has a mean
+	information coefficient of 0.042 and the highest quintile spread (1.87 per cent a month), but it
+	does not predict returns significantly better than momentum or a Random Forest; the Random
+	Forest has the only significantly positive information coefficient (0.066).
+
+	\item \textbf{RQ3 (PPO allocation).} The prototype PPO agent achieves a Sharpe ratio of 1.071
+	after costs, statistically indistinguishable from the equally weighted portfolio (1.072) and the
+	minimum-variance portfolio (1.024). It trades far less than the minimum-variance portfolio (5.3
+	against 32.9 per cent of value a month in rebalancing months) and almost exactly replicates equal
+	weighting.
+
+	\item \textbf{RQ4 (news sentiment).} Adding VADER-scored headline sentiment to a momentum ranking
+	lowers the annual return by 1.39 percentage points in 2021--2025, an insignificant difference
+	($t=-0.28$), raises turnover, and is never significantly beneficial in sixteen robustness
+	specifications.
+\end{enumerate}
+
+At the time of this report, the data pipeline, the market characterisation and the sentiment
+study are complete, and prototype evaluations of both model stages and their significance tests
+have been carried out. The characterisation has produced a published conference paper and a journal
+manuscript, and the sentiment study a further conference paper. The integration of the two stages,
+the extended model runs and the robo-advisory platform remain; Appendix~\ref{app:workplan} sets out
+the plan for completing them.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+The study set out to determine how a two-stage machine learning framework can improve portfolio
+construction on the NGX. Its conclusions to date are as follows.
+
+First, H$_{01}$ is rejected: the NGX violates the assumptions of normality, independence and constant
+variance on which classical portfolio methods rely. This conclusion is final. The characteristics
+measured, in particular stale prices that understate correlation and a currency that converts naira
+returns into much weaker dollar returns, are not details of implementation but determine what
+models learn and how good they appear. This agrees with the evidence of heavy tails and volatility
+persistence in other frontier and African markets \citep{aslam2023investigating,aawaar2023equity} and
+extends it to stock-level data on the NGX.
+
+Second, H$_{02}$ is not rejected: graph-based pre-selection, as specified in the prototype, does not
+outperform the baselines. This differs from the gains reported for graph attention models in larger
+markets \citep{feng2022relation,song2023stock}, and the characterisation of RQ1 explains why: a graph
+built from daily correlations has little relational information to offer when stale prices depress
+those correlations. The conclusion is provisional, because the graph, the training budget and the
+number of seeds will be extended.
+
+Third, H$_{03}$ is not rejected: the prototype RL agent does not beat the benchmarks on risk-adjusted
+return, in line with the persistent difficulty of beating the equally weighted portfolio
+\citep{gelmini2024equally}. It does, however, match the best benchmark at a fraction of the turnover of
+the minimum-variance portfolio, which matters in a high-cost market. This conclusion is also
+provisional.
+
+Fourth, H$_{04}$ is not rejected: publicly available English-language headline sentiment does not
+improve NGX portfolios at current levels of news coverage. This differs from findings in markets with
+dense news coverage \citep{gambarelli2025news,katsafados2023twitter}, and is consistent with
+semi-strong efficiency with respect to the information tested. The binding constraint is data rather
+than method. This conclusion is final for the data available.
+
+Taken together, the results imply that, on a thin frontier market, the value of an ML portfolio
+framework lies less in sophisticated prediction than in respecting the market's data: robust ranking
+targets, correlation estimates that allow for stale prices, explicit control of turnover and
+evaluation in more than one currency.
+
+\subsection{Contribution to Knowledge}
+\label{sec:contribution}
+
+The study contributes to knowledge in the following ways.
+
+\begin{enumerate}
+	\item \textbf{An ML-oriented, survivorship-aware characterisation of the NGX.} It provides the
+	first stock-level characterisation of the NGX-30 universe that includes former index members,
+	uses point-in-time membership and translates each statistical property into a requirement for the
+	design of ML portfolio systems. It documents a two-tier liquidity structure that has emerged since
+	2018, the understatement of co-movement in daily data, uniform positive skewness, the absence of a
+	leverage effect and of an illiquidity premium, and the currency composition of NGX returns.
+
+	\item \textbf{Evidence on graph-based pre-selection in a frontier market.} It provides the first
+	out-of-sample test of graph attention pre-selection on an African market, against a strong
+	non-graph baseline, and identifies stale prices as the mechanism that limits correlation-based
+	graphs.
+
+	\item \textbf{Evidence on RL allocation with formal inference.} It evaluates a PPO agent on an
+	African market with formal tests of Sharpe-ratio differences, which much of the RL portfolio
+	literature omits, and shows that the agent's advantage, where it exists, lies in turnover rather
+	than in risk-adjusted return.
+
+	\item \textbf{The first portfolio-level test of news sentiment on the NGX.} It provides a
+	look-ahead-free ablation of news sentiment with coverage diagnostics and a reported robustness
+	grid, establishing a reproducible null result and the data conditions under which it could change.
+
+	\item \textbf{Methodological and data contributions.} It provides a reproducible pipeline for a
+	point-in-time NGX panel, a procedure for cleaning daily naira--dollar quotes, and an evaluation
+	protocol that combines walk-forward testing with formal statistical inference.
+\end{enumerate}
+
+The research has produced one published paper \citep{isichei2026characterising}, a journal manuscript
+on the characterisation of the NGX-30 universe prepared for \textit{Borsa Istanbul Review}, and a
+conference paper on the sentiment study prepared for IndabaX Nigeria 2027.
+
+\section{Recommendations}
+\label{sec:recommendations}
+
+On the basis of the findings, the following recommendations are made.
+
+\textbf{For investors and fund managers on the NGX:}
+\begin{enumerate}
+	\item Model-based strategies should be compared with an equally weighted portfolio after realistic
+	transaction costs before they are adopted; in the period studied, neither complex allocation nor
+	news sentiment improved on it.
+	\item Risk should not be judged from daily volatility, value-at-risk or correlations alone, because
+	stale prices make illiquid stocks look less risky and less correlated than they are; weekly or
+	monthly measures and liquidity screens should be used alongside them.
+	\item Performance should be assessed in real or US-dollar terms as well as in nominal naira, since
+	most of the naira return premium compensates for inflation and depreciation.
+\end{enumerate}
+
+\textbf{For regulators and the exchange (the Securities and Exchange Commission, Nigeria and the NGX):}
+\begin{enumerate}
+	\item Dividend-adjusted total-return price histories and corporate-action records for listed
+	companies should be published in an accessible form, so that investors and researchers can
+	compute correct returns.
+	\item The rise in unchanged closing prices among non-bank stocks since 2018 should be investigated,
+	since it reduces price discovery for a large part of the market.
+	\item Historical index-membership data should be published, so that survivorship-free research is
+	possible without reconstructing membership from announcements.
+\end{enumerate}
+
+\textbf{For researchers applying machine learning to frontier markets:}
+\begin{enumerate}
+	\item Data should be audited for impossible returns and instrument mismatches before any model is
+	trained; in this study both problems were found.
+	\item Models should be evaluated out of sample over several periods and compared with simple
+	benchmarks using formal tests, not point estimates.
+	\item Correlation-based inputs should be estimated at frequencies that allow for stale prices.
+\end{enumerate}
+
+\section{Limitations of the Study}
+\label{sec:limitations}
+
+The study has the following limitations, several of which are addressed in the remaining work
+(Appendix~\ref{app:workplan}).
+
+\begin{enumerate}
+	\item \textbf{Price-only returns.} Prices are not adjusted for dividends, so returns exclude
+	dividend income and understate total returns, especially for high-yield stocks. Total-return data
+	will be sought; if unavailable, results will be reported as price returns throughout.
+	\item \textbf{Data cleaning in the model pipeline.} The screen for impossible returns is applied in
+	the market characterisation but not yet in the model pipeline, so a few unadjusted capital events
+	may affect the prototype results for RQ2 to RQ4. The screen will be applied before the final runs.
+	\item \textbf{Prototype models.} Each model is trained with a single random seed, the PPO agent with a
+	small training budget, and the annual test windows contain six to twelve months. Results for RQ2 and
+	RQ3 may change with multiple seeds and longer training.
+	\item \textbf{Statistical power.} With 68 test months, the tests of H$_{02}$, of H$_{03}$ against the
+	minimum-variance portfolio and of H$_{04}$ can detect only large differences
+	(Section~\ref{sec:disc_power}); their non-rejections show the absence of large improvements, not
+	the absence of any improvement. The pre-specified plan of Section~\ref{sec:analysis_plan} extends the
+	test period to about 120 months and adds an untouched confirmation year.
+	\item \textbf{Separate evaluation of the stages.} The two stages have so far been evaluated
+	separately; the integrated framework has not yet been tested.
+	\item \textbf{Sentiment data.} News coverage before 2021 is sparse, only headlines are scored, with a
+	general-purpose lexicon, and the ablation does not yet impose point-in-time index membership.
+	\item \textbf{Exchange rate.} The daily naira--dollar series comes from a commercial aggregator and
+	has been cleaned of erroneous quotes; before June 2023, the official rate overstates what a foreign
+	investor could realise. The series will be checked against the Central Bank of Nigeria's published
+	rates.
+	\item \textbf{Residual survivorship bias.} Price histories could not be obtained for three of the 42
+	NGX-30 members, all of which left the index through merger or delisting. Because stocks that exit
+	in this way often perform poorly before they leave, their absence may bias average returns upwards.
+	In addition, the history of Access Bank before the 2022 restructuring into Access Holdings is
+	missing, so a large bank is absent from the panel before 2022. These histories will be sought from
+	the NGX and from archived sources.
+	\item \textbf{Scope.} The universe covers large stocks only, membership dates were reconstructed from
+	public announcements, and the findings may not extend to smaller NGX stocks or to other markets.
+\end{enumerate}
+
+\section{Suggestions for Further Studies}
+\label{sec:further}
+
+The following extensions are suggested for future research beyond the present study.
+
+\begin{enumerate}
+	\item Extend the characterisation and the framework to other African frontier markets, such as
+	those of Kenya, Ghana and Egypt, to test whether the findings generalise.
+	\item Build stock graphs from information less affected by stale prices, such as weekly or monthly
+	correlations, sector and ownership links, or supply-chain relations where data exist, and compare
+	them with the correlation graph used here.
+	\item Score news with finance-specific and large language models, include article bodies and local
+	languages, and study whether sentiment helps at shorter horizons than one month.
+	\item Investigate the cause of the rise in zero-return days among non-bank NGX stocks after 2018.
+	\item Study portfolios that combine NGX equities with fixed income or foreign assets, where the
+	currency findings of this study are most relevant.
+\end{enumerate}

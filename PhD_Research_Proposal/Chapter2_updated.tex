@@ -1,0 +1,223 @@
+% ============================================================
+% CHAPTER 2 — UPDATED SECTIONS
+% This file contains:
+%   (A) An updated preamble for the Literature Review chapter
+%   (B) The complete updated Research Gap Analysis section
+%   (C) A new Chapter Summary section
+%
+% INTEGRATION NOTE:
+%   In Chapter2_part2.tex, replace the entire \section{Research
+%   Gap Analysis} block and everything after it with this file.
+%   Keep all content in Chapter2_part1.tex and Chapter2_part2.tex
+%   before the \section{Research Gap Analysis} line unchanged.
+% ============================================================
+
+
+% ─────────────────────────────────────────────────────────────────
+\chapter{Research Gap Analysis}
+\label{sec:gap_analysis}
+
+The empirical review and theoretical framework presented in preceding
+sections establish both the breadth of existing scholarship and its
+systematic limitations relative to the research objectives of this
+study. Six research gaps are identified below. For each gap,
+the current status of this study's response is documented to reflect
+progress at the time of submission of this progress report.
+
+\section{Gap 1: Absence of Integrated Two-Stage Frameworks for
+Emerging Markets}
+\label{sec:gap1}
+
+The predominant pattern in existing ML portfolio literature is to
+address either the stock selection problem or the weight allocation
+problem in isolation. \citet{huang2024} identified this fragmentation
+explicitly, demonstrating that the pre-selection stage is not merely
+a computational convenience but a substantive contributor to portfolio
+performance, particularly in markets where the investable universe
+contains a significant proportion of illiquid equities. Despite this
+evidence, no validated two-stage framework integrating GNN-based
+pre-selection with RL-based allocation existed for African markets at
+the time this study was designed. The NGX context heightens the
+urgency of this gap: with thin average daily trading volumes and
+concentration of market capitalisation in a narrow set of premium-board
+equities, pre-filtering the universe before optimisation is not
+optional but essential to producing portfolios that can be executed at
+reasonable transaction costs.
+
+\textbf{Current status:} This gap has been substantially addressed. A
+complete two-stage pipeline has been implemented and evaluated through
+a seven-fold walk-forward protocol spanning 2019 to 2025. The
+prototype GAT pre-selection achieves a mean monthly top-minus-bottom
+quintile return spread of 2.22\%, compared with 0.93\% for price-only
+momentum and 0.82\% for a Random Forest using identical features. The
+prototype PPO allocation agent achieves a pooled Sharpe ratio of 1.077
+at 15.2\% monthly turnover across 68 out-of-sample months, compared
+with minimum-variance MVO at Sharpe 1.024 and turnover 39.8\%. Final
+multi-seed and full-budget evaluations are planned for the completed
+dissertation.
+
+\section{Gap 2: Scarcity of ML Portfolio Research in African Markets}
+\label{sec:gap2}
+
+The empirical review confirms that the overwhelming body of ML
+portfolio optimisation research uses data from developed markets or
+large emerging economies. The most context-relevant existing study
+\citep{orra2025} validates multi-reward deep RL in the Indian market,
+which shares some structural characteristics with Nigeria but differs
+substantially in market depth, data quality, and technological
+infrastructure. No existing study, prior to this one, implemented and
+validated a complete ML portfolio optimisation framework on NGX data.
+This absence is not merely a geographical curiosity but a substantive
+methodological concern: the idiosyncratic risk factors governing NGX
+returns may render models trained on structurally different markets
+unreliable without local re-validation.
+
+\textbf{Current status:} This gap has been addressed. The NGX market
+characterisation (RQ4), covering 39 equities across a 14-year panel
+(2012--2025), has been completed and published as a co-authored
+conference paper \citep{isichei2026}. All 39 study equities reject
+normality at the one per cent significance level; ARCH volatility
+clustering is confirmed at all tested lag lengths; concentrated
+illiquidity (27\% of equities at the 75th percentile Amihud threshold)
+is documented by sector; and the block correlation structure
+(intra-sector mean: 0.39, cross-sector mean: 0.16) is established.
+The prototype ML framework has been executed on these data, producing
+the first published out-of-sample ML portfolio results grounded in NGX
+data.
+
+\section{Gap 3: Unexplored Sentiment Dynamics in African Financial
+Media}
+\label{sec:gap3}
+
+Sentiment analysis applied to Western financial news and social media
+has demonstrated robust predictive value for equity returns and
+volatility in developed markets \citep{ashtiani2023, deveikyte2022}.
+However, the information environment of African equity markets differs
+materially from that of the UK or US in terms of media ownership
+concentration, the proportion of coverage from international versus
+domestic sources, and the depth of company-specific versus
+macroeconomic reporting. Whether these structural differences attenuate,
+amplify, or qualitatively alter the sentiment-return relationship
+documented in Western settings was an empirically open question.
+
+\textbf{Current status:} This gap has been fully resolved. A 60-month
+controlled ablation study (January 2021 to December 2025) evaluated
+whether VADER-scored Google News and GDELT headline sentiment adds
+incremental predictive value beyond price-based momentum on the NGX.
+The null hypothesis of no incremental sentiment value is not rejected:
+the Newey-West HAC $t$-statistic is $-0.820$ ($p \approx 0.41$),
+with a 95\% confidence interval of $[-11.7\%, +4.8\%]$ annualised.
+Momentum-plus-sentiment underperforms price-only momentum by an
+annualised 3.45 percentage points and generates higher portfolio
+turnover (0.493 versus 0.431 monthly), eroding returns through
+additional transaction costs. This null result, robust across
+transaction cost assumptions from 5 to 50 basis points, constitutes
+the first systematic empirical investigation of this question for the
+NGX and contributes to the growing evidence that information
+incorporation dynamics differ materially between frontier markets and
+the liquid developed-market settings where sentiment predictability
+has been documented.
+
+\section{Gap 4: Limited Empirical Characterisation of NGX
+Microstructure}
+\label{sec:gap4}
+
+Comprehensive empirical characterisation of NGX market microstructure,
+covering its volatility clustering patterns, correlation dynamics
+across sectors, liquidity distribution across the capitalisation
+spectrum, and sensitivity to macroeconomic shocks, was sparse in the
+academic literature. \citet{omorokunwa2023} provide important evidence
+on the liquidity-volatility-return relationship for the top-30
+equities, but their analysis is confined to the most liquid segment
+of the market. The applicability of factor specifications from
+non-African settings to the Nigerian petroleum-dominated economic
+structure requires empirical verification.
+
+\textbf{Current status:} This gap has been addressed. The systematic
+characterisation of 39 NGX equities over 2012 to 2025 documents five
+structural properties with direct implications for framework design:
+(i)~universal rejection of return normality; (ii)~confirmed ARCH
+volatility clustering with mean GARCH persistence of 0.89; (iii)~a
+bimodal liquidity distribution concentrated in financial and ICT
+stocks; (iv)~a pronounced sector block correlation structure; and
+(v)~identifiable macro-regime breaks at the 2015--2016 oil crash,
+the 2020 COVID-19 shock, and the 2022--2024 Naira unification crisis.
+These findings are published in \citet{isichei2026}.
+
+\subsection{Gap 5: Absence of Explainability in Emerging Market ML
+Finance}
+\label{sec:gap5}
+
+The opacity of deep learning models constitutes a practical barrier
+to adoption in regulated financial environments \citep{weber2023}.
+While explainability methods such as SHAP and LIME have been applied
+to credit scoring and risk management in developed markets, their
+systematic application to portfolio management recommendations in
+emerging market settings has not been documented. This study
+incorporates explainability mechanisms into the framework design to
+address this gap.
+
+\textbf{Current status:} This gap remains partially open. The current
+prototype documents attention weights from the GAT at each rebalancing
+date, providing a form of structural interpretability: the model's
+reliance on specific inter-stock edges is observable from the attention
+coefficients. Formal SHAP or LIME analysis of feature importance for
+the PPO agent and GAT node embeddings is planned for the final
+dissertation stage.
+
+\section{Gap 6: Methodological Vacuum for Resource-Constrained ML
+Deployment}
+\label{sec:gap6}
+
+Existing ML portfolio frameworks are predominantly designed for
+environments with extensive historical data, stable internet
+connectivity, and abundant computational resources. The infrastructure
+constraints documented for Nigerian financial markets by
+\citet{ozili2022}, including intermittent connectivity, limited
+computational capacity at the firm level, and incomplete or irregular
+price histories for smaller-cap equities, create a deployment
+environment that existing frameworks are not designed to handle.
+
+\textbf{Current status:} This gap has been substantially addressed
+through architectural choices in the data pipeline and model design.
+The automated Investing.com data pipeline handles partial data coverage
+through a three-criterion screening rule, zero-volume day filtering,
+and forward-filling of macroeconomic series. The GAT architecture (two
+layers, 16 hidden units, two attention heads) and PPO implementation
+(MlpPolicy, 5,000 training timesteps) are computationally modest,
+executable on a standard personal computer without GPU acceleration.
+The planned robo-advisor web platform, deployed on a free-tier cloud
+service, operationalises the framework under the internet and compute
+constraints characteristic of the Nigerian deployment environment.
+
+\section{Summary of Literature Review}
+\label{sec:ch2summary}
+
+This chapter has established the conceptual, empirical, and theoretical
+foundations of the study. The conceptual framework integrates financial
+theory on portfolio construction with the computational paradigms of
+GNNs and RL into a two-stage architecture designed for the NGX
+context. The empirical review, progressing from broad ML financial
+forecasting literature through GNN-specific portfolio studies to
+sentiment analysis and African market research, confirms that no
+prior study has implemented and validated a complete ML portfolio
+framework on NGX data, and that the structural characteristics of
+African equity markets create distinct modelling challenges that
+warrant context-specific solutions. The theoretical framework grounds
+the GAT stage in graph attention theory and the PPO stage in MDP
+formalism, providing the mathematical foundations for the
+architecture described in Chapter~3.
+
+The six research gaps identified above collectively define the
+originality space of this study. Four of these gaps have been
+substantially or fully addressed as of the submission of this
+progress report. The sentiment dynamics gap (Gap~3) has been fully
+resolved with a definitive null result. The African ML gap (Gap~2)
+and the NGX microstructure gap (Gap~4) have been addressed and
+published. The two-stage framework gap (Gap~1) has been addressed
+through prototype implementation. The explainability gap (Gap~5) is
+partially addressed and will be completed in the final dissertation.
+The resource-constrained deployment gap (Gap~6) has been addressed
+through the design of the data pipeline and the planned robo-advisor
+platform. Chapter~3 provides the full methodological specification
+through which these gaps are addressed.

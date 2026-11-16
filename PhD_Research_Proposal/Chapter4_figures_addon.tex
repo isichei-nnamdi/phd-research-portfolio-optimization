@@ -1,0 +1,169 @@
+% ============================================================
+% CHAPTER 4 — FIGURE INTEGRATION PATCH
+% Insert these \begin{figure}...\end{figure} blocks into
+% Chapter4_updated.tex at the positions indicated by the
+% comment in each block.
+%
+% ALSO: Place all fig4_*.png files in the same folder as
+% your main.tex (or specify the path in \graphicspath{}).
+%
+% All figures are already referenced in Chapter4_updated.tex;
+% this file provides the complete \begin{figure} environments
+% for each one so you can paste them in.
+% ============================================================
+
+% ── PLACE AFTER \subsection{Descriptive Statistics...} ───────────
+% before the text "Several observations are immediately evident"
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig4_1_return_distributions}
+\caption[NGX return distribution analysis]{Return distribution analysis for the
+  39-stock NGX panel (January 2012 -- December 2025). Panel (a) shows the pooled
+  empirical return density against the fitted normal curve, confirming pronounced
+  fat tails and negative skew. Panel (b) plots the Jarque-Bera statistic for each
+  stock; all 37 included equities (WEMABANK and TRANSCORP excluded for scale) reject
+  normality at the 1\% level. Panel (c) compares annualised Sharpe ratios for the
+  NGX composite, S\&P~500, and MSCI Emerging Markets over the same period.}
+\label{fig:return_dist}
+\end{figure}
+
+
+% ── PLACE AFTER \subsection{Correlation Structure} ───────────────
+% before the text "Table~\ref{tab:seccorr} confirms"
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{fig4_2_correlation_heatmap}
+\caption[NGX full-sample Pearson correlation matrix]{Full-sample Pearson correlation
+  matrix for the 39-stock NGX panel (2012--2025), with stocks ordered by sector.
+  Gold vertical and horizontal lines demarcate sector boundaries. The pronounced
+  diagonal block structure confirms strong intra-sector co-movement
+  (mean $\bar{\rho}_{\text{intra}} = 0.39$) relative to cross-sector correlation
+  (mean $\bar{\rho}_{\text{cross}} = 0.16$), validating the rolling Pearson
+  threshold graph as the primary adjacency construction method.}
+\label{fig:corr_heatmap}
+\end{figure}
+
+
+% ── PLACE AFTER \subsection{Volatility Dynamics} ─────────────────
+% before the text "The Ljung-Box Q-statistic"
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig4_3_macro_regimes}
+\caption[Macroeconomic regime indicators and NGX rolling volatility]{Macroeconomic
+  context and NGX volatility clustering (2012--2025). Panel (a) plots the 60-day
+  rolling annualised volatility for the five most liquid equities; red shading
+  identifies the three principal macro-driven volatility regimes (2015--2016 oil
+  crash, 2020 COVID-19 shock, 2022--2024 Naira unification crisis). Panels (b) and
+  (c) show Brent crude oil prices (USD/bbl) and the official NGN/USD exchange rate,
+  whose movements co-incide with the identified regime boundaries.}
+\label{fig:macro_regimes}
+\end{figure}
+
+
+% ── PLACE AFTER \subsection{Market Liquidity Profile} ────────────
+% before "Liquidity is measured using the Amihud"
+% (or after the Amihud table)
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig4_4_liquidity}
+\caption[NGX liquidity profile: volume indicators]{NGX equity liquidity profile.
+  Panel (a) ranks stocks by the coefficient of variation of daily traded volume;
+  stocks in red exceed the 75th percentile threshold and are classified as
+  exhibiting high volume variability, a proxy for illiquidity. Panel (b) shows the
+  number of zero-volume trading days per stock, a direct measure of periods in which
+  the equity was completely untradeable.}
+\label{fig:liquidity}
+\end{figure}
+
+
+% ── PLACE AFTER \subsection{Information Coefficient Results} ──────
+% before "The Momentum baseline achieves"
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig4_5_gat_baselines}
+\caption[GAT pre-selection performance vs baselines]{GAT pre-selection performance
+  compared with baselines across seven walk-forward folds (2019--2025). Panel (a)
+  shows mean monthly Spearman Information Coefficient (IC); panel (b) shows the
+  mean top-minus-bottom quintile return spread. The GAT's quintile spread of 2.22\%
+  per month substantially exceeds both the Random Forest (0.82\%) and Momentum
+  (0.93\%) baselines despite a marginally lower mean IC, indicating that the
+  attention mechanism is particularly effective at identifying tail performers.}
+\label{fig:gat_baselines}
+\end{figure}
+
+
+% ── PLACE AFTER \subsection{Pooled Performance} ──────────────────
+% before or after Table~\ref{tab:rq2_pooled}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig4_6_ppo_performance}
+\caption[PPO cumulative wealth and annual Sharpe ratio]{PPO portfolio agent
+  performance (2019--2025, 68 pooled monthly observations, 10~bps one-way cost).
+  Panel (a) plots the cumulative growth of \textsterling1~NGN invested at the start
+  of the first test fold for the PPO agent, minimum-variance MVO, and equal-weight
+  benchmark. Panel (b) reports the annual Sharpe ratio for each strategy by test
+  year; PPO consistently outperforms MVO on a Sharpe basis in high-momentum years
+  (2023, 2024) where MVO's low-variance concentration penalises participation in the
+  broad market rally.}
+\label{fig:ppo_performance}
+\end{figure}
+
+
+% ── PLACE AFTER Table~\ref{tab:rq2_costs} ────────────────────────
+% before \subsection{Discussion and Answer to RQ2}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{fig4_7_cost_sensitivity}
+\caption[Transaction cost sensitivity: Sharpe ratio by strategy]{Sharpe ratio as a
+  function of assumed one-way transaction cost for the three allocation strategies,
+  pooled across 68 monthly observations (2019--2025). The PPO agent exhibits the
+  flattest degradation gradient (2.9 basis points of Sharpe loss per 10-bps cost
+  increment) compared with MVO (7.8 bps/increment), reflecting PPO's substantially
+  lower portfolio turnover (15.2\% versus 39.8\% monthly). At 50~bps one-way cost,
+  PPO remains the highest-Sharpe strategy.}
+\label{fig:cost_sensitivity}
+\end{figure}
+
+
+% ── PLACE AFTER \subsection{Ablation Design} (RQ3) ───────────────
+% before \subsection{Results}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig4_8_sentiment_analysis}
+\caption[Sentiment data coverage and ablation results (RQ3)]{Research Question~3
+  sentiment analysis results. Panel (a) plots annual article counts (bars) and
+  trading-day coverage rates (line) for the combined Google News and GDELT sentiment
+  corpus; coverage rises from under 3\% in 2012--2015 to 85\% by 2025.
+  Red shading indicates years with fewer than 20\% daily coverage, amber indicates
+  20--42\%, and green indicates adequate coverage ($\geq42\%$). Panel (b) reports
+  cumulative CAGR and Sharpe ratio for the three ablation strategies over January
+  2021 to December 2025; adding sentiment reduces CAGR by 5.0 percentage points
+  relative to price-only momentum (HAC $t = -0.820$, $p \approx 0.41$).}
+\label{fig:sentiment_coverage}
+\end{figure}
+
+
+% ── PLACE AFTER the HAC table (Table~\ref{tab:rq3_increment}) ────
+% replacing the reference to fig_rq3_wealth_2021_2025.png
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig4_9_sentiment_wealth}
+\caption[Sentiment ablation: growth of \textsterling1 NGN (2021--2025)]{Growth of
+  \textsterling1~NGN invested in each sentiment ablation strategy from January 2021
+  to December 2025. The price-only momentum strategy (green) consistently
+  outperforms the momentum-plus-sentiment strategy (orange) throughout the
+  evaluation window, confirming that VADER-scored headline sentiment adds no
+  incremental value and imposes a measurable drag through higher portfolio turnover.
+  Both strategies outperform the equal-weight benchmark (blue) from mid-2024,
+  coinciding with the NGX bull run.}
+\label{fig:sentiment_wealth}
+\end{figure}

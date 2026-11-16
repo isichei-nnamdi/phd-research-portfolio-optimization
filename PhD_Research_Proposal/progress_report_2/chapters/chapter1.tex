@@ -1,0 +1,317 @@
+% ============================================================
+% CHAPTER ONE: INTRODUCTION — general structure, Part Three §3.1
+% Sources: ../Chapter1.tex (proposal), ../Chapter1_updated.tex (Progress Report 1),
+% journal manuscript (paper/journal_submission/rq4_ngx_characterisation)
+% Style: British English; no personal pronouns (§1.5(g)); reporting verbs in the present tense (§1.5(d)).
+% ============================================================
+\chapter[INTRODUCTION]{Introduction}
+\label{ch:introduction}
+
+\section{Background to the Study}
+\label{sec:background}
+
+Portfolio optimisation is the problem of dividing capital among risky assets so as to obtain the
+best attainable trade-off between expected return and risk. The modern treatment of the problem
+begins with \citet{markowitz1952}, whose mean--variance framework measures risk by the variance of
+portfolio returns and selects weights from estimates of expected returns and of the covariance
+matrix. The framework remains the reference point of both theory and practice, but its usefulness
+depends on two conditions: that variance is an adequate summary of risk, and that the required
+moments can be estimated with tolerable error. Estimation error is severe even in developed
+markets, to the extent that the naive equally weighted portfolio remains difficult to outperform
+out of sample \citep{gelmini2024equally}, and shrinkage estimators are often needed before a
+sample covariance matrix can be used at all \citep{ledoit2022quadratic}. Reviews of the
+field document a wide range of extensions intended to make the framework more robust in practice
+\citep{gunjan2023,lolic2024}.
+
+Over the past decade, machine learning (ML) has become a second route to better portfolios.
+Flexible models now predict the cross-section of stock returns more accurately than linear factor
+models in the United States \citep{chen2024deep}, and theoretical work shows that
+highly parameterised models can capture predictability that simple models miss
+\citep{kelly2024virtue}. The evidence extends to China \citep{leippold2022machine}, to a panel of
+32 emerging markets \citep{hanauer2023machine} and to international markets more generally
+\citep{cakici2023machine}. Two families of models are particularly relevant to portfolio
+construction. Graph neural networks represent stocks as nodes connected by economic or statistical
+relations, and graph attention networks (GATs) learn how much weight each neighbouring stock should
+carry \citep{velickovic2018,feng2022relation,patel2024,lei2024drgat}. Deep reinforcement learning
+(RL), in turn, treats allocation as a sequential decision problem in which an agent learns
+portfolio weights by interacting with a market environment \citep{jiang2024portfolio,choudhary2025risk}. Proximal policy
+optimisation (PPO) \citep{schulman2017} is one of the standard agents in comparative studies of
+such systems \citep{espiga2024}. Because most studies address either stock selection or weight
+optimisation alone, two-stage approaches that pair a learned pre-selection model with a portfolio
+optimiser have recently been proposed \citep{huang2024}.
+
+Almost all of this evidence comes from deep, liquid markets with continuous trading. Frontier
+markets differ in ways that bear directly on the assumptions of both classical and ML methods:
+trading is thin, so recorded prices can remain unchanged for days; daily price movements are
+capped; return distributions are heavy-tailed and often positively skewed; and returns earned in
+local currency are exposed to large and sometimes abrupt depreciation
+\citep{aslam2023investigating,korley2021regime,thomas2022role}. Thin trading biases measured
+correlations downwards \citep{epps1979comovements,chang2021epps}, and price limits distort both the
+distribution and the time-series dependence of daily returns \citep{aktas2021volatility}. An ML model trained on such data without regard to these
+features is likely to learn artefacts of the data rather than economic regularities.
+
+The Nigerian Exchange (NGX), known as the Nigerian Stock Exchange until its demutualisation in
+2021, is the largest equity market in West Africa and one of the most important frontier markets
+in Africa. Its characteristics make it a demanding test case. Market capitalisation and trading are
+concentrated in a small number of banking, industrial and consumer stocks; many listed companies
+trade infrequently; and the market is exposed to oil-price cycles and to the naira, which lost more
+than half of its value against the United States dollar after the unification of Nigeria's
+exchange-rate windows in June 2023. Studies of African markets document predictability that varies
+over time \citep{ferrouhi2021calendar,aslam2023investigating}, persistent volatility
+\citep{aawaar2023equity}, close links between trading volume,
+returns and volatility \citep{ngene2022stock}, and strong exposure to global shocks such as the
+COVID-19 pandemic \citep{raifu2021reaction,akhtaruzzaman2022covid}. On the NGX itself, inadequate
+liquidity raises trading costs and affects stock volatility \citep{yahaya2023stock}. Yet ML portfolio methods
+have barely been applied to the market, and no study has established which properties of NGX data
+a learning-based portfolio system must respect in order to work out of sample.
+
+The present study responds to this situation by developing and evaluating a two-stage ML framework
+for the NGX. In the first stage, a GAT ranks the stocks in the investable universe each month and
+pre-selects those with the strongest expected performance; in the second stage, a PPO agent
+allocates capital among them. The framework is evaluated on a survivorship-aware, point-in-time
+panel of the stocks that were members of the NGX-30 index between 2012 and 2025, against
+established benchmarks, under a strictly chronological walk-forward protocol. A first
+characterisation of 22 liquid NGX stocks, carried out as part of this study, has been published
+\citep{isichei2026characterising}, and the extended characterisation of the full NGX-30 universe
+forms the first research question of the study.
+
+\section{Statement of the Problem}
+\label{sec:problem}
+
+Investors and fund managers on the NGX allocate capital in a market whose data violate the
+assumptions on which standard portfolio methods rest. Mean--variance optimisation requires stable
+estimates of expected returns and covariances, but NGX returns are heavy-tailed, volatility is
+time-varying, and thin trading leaves recorded prices stale on a large share of trading days, so
+that daily data understate the co-movement among stocks. Portfolios built from such estimates can
+concentrate in a few stocks, turn over heavily from month to month and carry tail risk that the
+optimiser does not see. These problems are not unique to Nigeria, but they are more severe on the
+NGX than on the developed markets for which the methods were designed.
+
+ML methods promise to learn useful structure from data without imposing the restrictive
+assumptions of classical models, and graph-based and reinforcement-learning methods in particular
+have shown promise elsewhere \citep{soleymani2021deep,huang2024,lu2025}. Their promise has not
+been tested on the NGX, however, and there are good reasons to doubt that it transfers unchanged.
+African markets have shorter and noisier price histories, lower trading volumes, higher trading
+costs and much less alternative data than the markets on which the published models were developed
+and validated. A model that ranks stocks well on United States or Chinese data may simply learn the
+stale-price and price-limit artefacts of the NGX, and an allocation policy that looks profitable
+before costs may lose its advantage once realistic turnover costs are charged.
+
+The knowledge gap therefore has four parts. First, there is no systematic, survivorship-aware
+characterisation of NGX stock data that states which properties a learning-based portfolio system
+must accommodate. Second, it is not known whether graph-based pre-selection, which exploits the
+relations among stocks, predicts NGX returns better than the simple and ML baselines that a
+practitioner would otherwise use. Third, it is not known whether a reinforcement-learning
+allocation policy improves risk-adjusted, after-cost performance relative to minimum-variance and
+equally weighted portfolios in a market with high trading frictions. Fourth, it is not known
+whether the sentiment of Nigerian financial news, which has been used to improve portfolios in
+developed markets \citep{gambarelli2025news,katsafados2023twitter}, adds information beyond prices on
+the NGX. Each part of the gap corresponds to one research question of the study.
+
+This study addresses the gap by building and testing, on a point-in-time panel of NGX-30 stocks
+from 2012 to 2025, a two-stage framework whose design is informed by the measured characteristics
+of the market, and by evaluating each stage and each data source against appropriate benchmarks
+with formal statistical tests. The outcome is evidence on what works, what does not and why, for
+ML portfolio construction on a frontier market, together with a working decision-support artefact
+for NGX investors.
+
+\section{Research Questions}
+\label{sec:rqs}
+
+The central question of the study is: how can a two-stage machine learning framework, combining
+graph-based stock pre-selection with reinforcement-learning allocation, improve portfolio
+construction on the Nigerian Exchange? The central question is addressed through four research
+questions.
+
+\begin{enumerate}
+	\item[\textbf{RQ1:}] What structural and behavioural characteristics of the NGX, in its return
+	distributions, volatility dynamics, liquidity and correlation structure, must a machine
+	learning portfolio framework accommodate?
+
+	\item[\textbf{RQ2:}] How does Graph Attention Network-based stock pre-selection compare with
+	price-momentum and Random Forest baselines in predicting the cross-section of NGX stock
+	returns?
+
+	\item[\textbf{RQ3:}] How does a Proximal Policy Optimisation reinforcement-learning agent
+	compare with minimum-variance and equally weighted portfolios in risk-adjusted performance and
+	turnover after transaction costs?
+
+	\item[\textbf{RQ4:}] To what extent does the sentiment of Nigerian financial news headlines
+	improve portfolio performance beyond what is achievable with price-based information alone?
+\end{enumerate}
+
+\section{Objectives of the Study}
+\label{sec:objectives}
+
+The aim of the study is to develop and evaluate a context-sensitive, two-stage machine learning
+framework for portfolio optimisation on the Nigerian Exchange. The specific objectives are to:
+
+\begin{enumerate}
+	\item characterise the return distributions, volatility dynamics, liquidity and correlation
+	structure of NGX-30 stocks over 2012--2025 on a survivorship-aware panel, and derive from them
+	requirements for the design of ML portfolio systems (RQ1);
+
+	\item develop a Graph Attention Network for monthly stock pre-selection and evaluate its
+	predictive ability against 60-session price momentum and a Random Forest using identical
+	input features (RQ2);
+
+	\item implement a Proximal Policy Optimisation agent for dynamic portfolio allocation and
+	evaluate its risk-adjusted performance, turnover and transaction-cost sensitivity against
+	minimum-variance and equally weighted portfolios (RQ3);
+
+	\item measure the incremental contribution of news-headline sentiment to portfolio performance
+	through a controlled ablation study (RQ4);
+
+	\item integrate the pre-selection and allocation stages into a single two-stage framework and
+	validate it under a strictly chronological walk-forward protocol over 2019--2025; and
+
+	\item implement the validated framework as a robo-advisory web platform, the design science
+	research artefact of the study.
+\end{enumerate}
+
+Objectives 1 to 4 answer the four research questions in turn. Objectives 5 and 6 serve the overall
+aim: Objective 5 combines the evidence from Objectives 2 to 4 into one framework, and Objective 6
+turns that framework into a usable artefact.
+
+\section{Statement of the Hypothesis}
+\label{sec:hypotheses}
+
+Each research question is associated with a null hypothesis that the analysis tests at the five
+per cent level of significance. The hypotheses limit each investigation to a definite target,
+determine which observations are required and provide the framework within which the results are
+interpreted.
+
+\begin{description}
+	\item[H$_{01}$:] The daily returns of NGX-30 stocks are normally distributed, serially
+	uncorrelated and free of conditional heteroskedasticity.
+
+	\item[H$_{02}$:] There is no significant difference between the out-of-sample predictive
+	ability of GAT-based pre-selection, measured by the monthly rank information coefficient and
+	the top-minus-bottom quintile return spread, and that of the price-momentum and Random Forest
+	baselines.
+
+	\item[H$_{03}$:] There is no significant difference between the out-of-sample Sharpe ratio of
+	the PPO portfolio and those of the minimum-variance and equally weighted portfolios, after
+	transaction costs.
+
+	\item[H$_{04}$:] Adding news-headline sentiment to price-based stock ranking does not
+	significantly change out-of-sample portfolio returns.
+\end{description}
+
+H$_{01}$ is tested stock by stock with the \citet{jarque1987} test of normality, the
+\citet{ljungbox1978} and \citet{lo1988stock} variance-ratio tests of serial dependence, and the
+ARCH Lagrange multiplier test of \citet{engle1982autoregressive}, with p-values adjusted for
+multiple testing by the method of \citet{holm1979simple}. H$_{02}$ and H$_{04}$ are tested with
+\citet{newey1987simple} heteroskedasticity- and autocorrelation-consistent (HAC) t-tests on
+monthly differences. H$_{03}$ is tested with the test of equal Sharpe ratios of
+\citet{jobson1981performance}, as corrected by \citet{memmel2003performance}, and with the HAC test
+of \citet{ledoit2008robust}. The tests are specified in Chapter Three.
+
+\section{Significance of the Study}
+\label{sec:significance}
+
+\subsection{Theoretical Significance}
+The study tests, on a frontier market, propositions that the literature has established mainly on
+developed markets: that ML improves return prediction, that graph structure adds information to
+stock-level features, and that learned allocation policies improve on classical optimisation. It
+also bears on the efficient market hypothesis \citep{fama1970} and its adaptive variant
+\citep{ronkko2024adaptive}: if neither price-based models nor publicly available news sentiment
+predict NGX returns reliably, the evidence is consistent with a market in which public information
+is largely reflected in prices despite thin trading.
+
+\subsection{Methodological Significance}
+The study constructs a point-in-time panel of NGX-30 constituents that includes stocks which later
+left the index, which reduces the survivorship bias of studies that use only current members. It
+applies a strictly chronological walk-forward protocol in which every reported result is out of
+sample, and it tests every model comparison formally rather than relying on point estimates. The
+data pipeline, models and tests are documented and reproducible, providing a template for ML
+portfolio research on other frontier markets.
+
+\subsection{Practical Significance}
+For fund managers, stockbrokers and individual investors on the NGX, the study identifies which
+model-based tools add value after transaction costs and which do not. Evidence that a method
+fails to beat a simple benchmark is as useful to a practitioner as evidence that it succeeds,
+because it prevents costly adoption of complex tools. The robo-advisory platform developed in the
+study turns the findings into a decision-support tool.
+
+\subsection{Policy and Regulatory Significance}
+The Securities and Exchange Commission, Nigeria and the NGX are developing rules for automated and
+algorithmic investment services. The study provides evidence on how such systems behave under NGX
+conditions and identifies data gaps, such as the absence of freely available total-return price
+histories and of systematic archives of Nigerian financial news, whose closure would support both
+research and market development.
+
+\subsection{Regional Significance}
+Many African and other frontier markets share the thin trading, price limits and currency exposure
+of the NGX. The framework and the design requirements derived in the study are therefore relevant
+to exchanges such as those of Kenya, Ghana and Egypt, and the study adds African evidence to a
+literature dominated by developed and large emerging markets.
+
+\section{Scope of the Study}
+\label{sec:scope}
+
+The study is confined to equities listed on the Nigerian Exchange. The population of interest is
+the set of NGX-listed equities; the sampling frame consists of the 42 stocks that were members of
+the NGX-30 index at any time between January 2012 and December 2025, of which 30 were members at
+the end of 2025 and 12 left the index. Price histories could not be obtained for three former
+members that left through merger or delisting (Diamond Bank, 11 Plc and Union Bank of Nigeria), and
+GSK Consumer Nigeria is excluded because the only available price series is that of a GSK plc
+depositary receipt rather than the NGX-listed stock, leaving 38 stocks with valid price data.
+
+The study period runs from 2 January 2012 to 31 December 2025 and covers several distinct market
+regimes: the boom of 2012--2014, the oil-price collapse and naira devaluation of 2015--2016, the
+recovery of 2017--2019, the COVID-19 shock of 2020, and the exchange-rate unification and
+subsequent rally of 2023--2025. Model evaluation uses seven annual out-of-sample test windows from
+2019 to 2025, and the sentiment analysis concentrates on 2021--2025, the period in which news
+coverage of individual NGX stocks is dense enough for inference.
+
+The study uses daily closing prices and trading volumes, six macroeconomic series (Brent crude oil
+price, the naira--dollar exchange rate, consumer price inflation, the Central Bank of Nigeria
+monetary policy rate, the broad United States dollar index and the CBOE volatility index), and
+English-language news headlines. Portfolios are long-only, rebalanced monthly and capped at 20 per
+cent per stock. The study excludes intraday trading, derivatives, short selling, fixed income and
+multi-currency portfolios, taxation and the operation of a live trading system.
+
+\section{Definition of Operational Terms and Acronyms}
+\label{sec:definitions}
+
+The following terms are used in the sense given below. Acronyms are listed in the preliminary
+pages.
+
+\begin{description}
+	\item[Stock pre-selection:] the monthly ranking of the stocks in the investable universe by
+	expected next-month return, and the retention of the highest-ranked stocks for allocation.
+
+	\item[Dynamic asset allocation:] the monthly determination of portfolio weights for the
+	pre-selected stocks in response to changing market conditions.
+
+	\item[Two-stage framework:] a portfolio system in which pre-selection (stage one) and
+	allocation (stage two) are performed by separate models in sequence.
+
+	\item[Point-in-time panel:] a data set in which a stock is included on a given date only if it
+	was an NGX-30 member on that date, so that no information unavailable at the time is used.
+
+	\item[Survivorship bias:] the upward bias in measured performance that results from studying
+	only stocks that survive to the end of the sample period.
+
+	\item[Walk-forward evaluation:] an evaluation protocol in which models are trained on data up
+	to a given date and tested on the following period, with the window then moved forward in
+	time.
+
+	\item[Information coefficient (IC):] the Spearman rank correlation between the scores a model
+	assigns to stocks at the end of a month and the stocks' realised returns in the following
+	month.
+
+	\item[Zero-return day:] a trading day on which a stock's closing price is unchanged from the
+	previous day; the share of such days is used as a measure of thin trading.
+
+	\item[Thin trading:] infrequent trading, or trading without price change, that leaves recorded
+	prices stale.
+
+	\item[Turnover:] the sum of the absolute changes in portfolio weights at a rebalancing date,
+	that is, purchases plus sales as a fraction of the portfolio; one-way turnover is half of this
+	sum.
+
+	\item[Frontier market:] an equity market that is investable by foreign investors but smaller
+	and less liquid than an emerging market.
+\end{description}

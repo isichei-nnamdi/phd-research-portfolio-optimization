@@ -215,7 +215,7 @@ def run() -> tuple[pd.DataFrame, pd.DataFrame]:
                         ("Momentum", momentum_by_ticker.get(row.ticker, np.nan)),
                         ("RandomForest", rf_by_ticker.get(row.ticker, np.nan)),
                     ):
-                        fold_predictions[model_name].append({**common, "prediction": prediction})
+                        fold_predictions[model_name].append({**common, "model": model_name, "prediction": prediction})
         for model_name, rows in fold_predictions.items():
             metrics_out.append({**metric_row(test_year, model_name, rows), "validation_year": validation_year, "selected_epoch": best_epoch if model_name == "GAT" else np.nan})
             predictions_out.extend(rows)

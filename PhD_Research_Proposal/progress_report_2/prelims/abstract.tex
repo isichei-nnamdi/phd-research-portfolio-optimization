@@ -1,0 +1,35 @@
+% ABSTRACT — §2.2(h): one paragraph, at most 350 words, single-spaced, covering
+% (i) background, (ii) purpose, (iii) methodology, (iv) results and (v) conclusion.
+% Keywords: at most six (§2.1(b)).
+\prelimchapter{Abstract}
+\begin{singlespace}
+Machine learning has improved portfolio construction in deep, liquid markets, but its value on
+frontier markets such as the Nigerian Exchange (NGX), where trading is thin, prices are capped and the
+currency is unstable, is unknown. This study develops and evaluates a two-stage framework for the NGX,
+in which a graph attention network (GAT) pre-selects stocks and a proximal policy optimisation (PPO)
+agent allocates capital, and tests whether news sentiment adds value. A design science research
+design is adopted. The data are a survivorship-aware, point-in-time panel of 38 of the 42 stocks that
+were NGX-30 index members between 2012 and 2025, with macroeconomic series and 1,947 dated news
+headlines. Market characteristics are measured with distributional, volatility, liquidity, correlation
+and Fama--MacBeth tests; the models are evaluated against benchmarks in seven annual walk-forward folds
+(68 out-of-sample months), with heteroskedasticity- and autocorrelation-consistent tests and
+multiple-testing adjustment. Returns are non-normal, positively skewed and conditionally
+heteroskedastic for all 37 stocks tested; closing prices are unchanged on 44 per cent of days for the
+median stock; daily data understate co-movement by about two-thirds; and the composite's Sharpe ratio
+of 1.62 in naira falls to 0.44 in US dollars. The GAT achieves the highest quintile spread (1.87 per
+cent a month) but does not predict returns significantly better than momentum or a Random Forest
+(adjusted $p\ge0.12$). The PPO agent's Sharpe ratio (1.07) does not differ significantly from those of
+the equally weighted (1.07) and minimum-variance (1.02) portfolios, but it trades far less than the
+latter. Headline sentiment does not improve momentum portfolios ($t=-0.28$). The null hypothesis of
+normal, independent and homoskedastic returns is rejected; the hypotheses of no improvement from graph
+pre-selection, reinforcement-learning allocation and sentiment are not rejected at the prototype stage.
+The study concludes that, on a thin frontier market, an ML portfolio framework adds value chiefly by
+respecting the market's data, through ranking targets, stale-price-aware correlations, turnover control
+and evaluation in more than one currency, and recommends that model-based strategies be compared with
+equal weighting after costs before adoption.
+
+\vspace{12pt}
+\noindent\textbf{Keywords:} Portfolio optimisation; graph attention networks; reinforcement
+learning; Nigerian Exchange; frontier markets; sentiment analysis
+\end{singlespace}
+\clearpage

@@ -1,0 +1,818 @@
+% ============================================================
+% GAT vs GCN — Complete Mathematical Worked Example
+% Veličković et al., ICLR 2018 (arXiv:1710.10903)
+% ============================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[a4paper,
+top=2.5cm,bottom=2.5cm,
+left=2.8cm,right=2.8cm]{geometry}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,
+	fit,backgrounds,decorations.pathreplacing,calc}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{mathtools}
+\usepackage{nicefrac}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage[hidelinks]{hyperref}
+
+% ── Colours ────────────────────────────────────────────────
+\definecolor{Navy}{HTML}{003366}
+\definecolor{Gold}{HTML}{C49A00}
+\definecolor{Green}{HTML}{006633}
+\definecolor{Red}{HTML}{CC2200}
+\definecolor{LightNavy}{HTML}{EAF0F8}
+\definecolor{LightGold}{HTML}{FDF8E6}
+\definecolor{LightGreen}{HTML}{E6F5ED}
+\definecolor{LightRed}{HTML}{FCECEA}
+\definecolor{BoxGray}{HTML}{F5F5F5}
+
+% ── tcolorbox styles ───────────────────────────────────────
+\tcbset{
+	defbox/.style={
+		colback=LightNavy, colframe=Navy, coltitle=white,
+		fonttitle=\bfseries, arc=3pt, boxrule=1pt,
+		left=6pt, right=6pt, top=4pt, bottom=4pt,
+	},
+	stepbox/.style={
+		colback=LightGold, colframe=Gold, coltitle=Navy,
+		fonttitle=\bfseries\small, arc=3pt, boxrule=1.2pt,
+		left=6pt, right=6pt, top=4pt, bottom=4pt,
+		breakable,
+	},
+	resultbox/.style={
+		colback=LightGreen, colframe=Green, coltitle=white,
+		fonttitle=\bfseries, arc=3pt, boxrule=1.2pt,
+		left=6pt, right=6pt, top=4pt, bottom=4pt,
+	},
+	warnbox/.style={
+		colback=LightRed, colframe=Red, coltitle=white,
+		fonttitle=\bfseries, arc=3pt, boxrule=1.2pt,
+		left=6pt, right=6pt, top=4pt, bottom=4pt,
+	},
+	intubox/.style={
+		colback=BoxGray, colframe=Gold!60, coltitle=Navy,
+		fonttitle=\bfseries\itshape, arc=3pt, boxrule=0.8pt,
+		left=6pt, right=6pt, top=4pt, bottom=4pt, breakable,
+	},
+}
+
+% ── Math helpers ───────────────────────────────────────────
+\newcommand{\bh}{\mathbf{h}}
+\newcommand{\bH}{\mathbf{H}}
+\newcommand{\bW}{\mathbf{W}}
+\newcommand{\ba}{\mathbf{a}}
+\newcommand{\bA}{\mathbf{A}}
+\newcommand{\N}{\mathcal{N}}
+\newcommand{\cat}{\,\|\,}
+
+% ── Section styling ────────────────────────────────────────
+\usepackage{titlesec}
+\titleformat{\section}
+{\large\bfseries\color{Navy}}{\thesection}{0.8em}{}
+[{\color{Gold}\titlerule[1.2pt]}]
+\titleformat{\subsection}
+{\normalsize\bfseries\color{Navy!80}}{\thesubsection}{0.6em}{}
+
+\setlength{\parskip}{5pt}
+
+% ============================================================
+\begin{document}
+	% ============================================================
+	
+	\begin{center}
+		{\LARGE\bfseries\color{Navy}
+			Graph Attention Networks vs Graph Convolutional Networks}\\[6pt]
+		{\large\color{Gold}
+			Complete Mathematical Worked Example with Full Arithmetic}\\[4pt]
+		{\normalsize Based on Veli\v{c}kovi\'{c} et al., ICLR 2018 
+			(\texttt{arXiv:1710.10903})}\\[2pt]
+		{\small\color{Navy!60}
+			Prepared for: Isichei, Nnamdi Augustus $\mid$ PHD25DTS0002 
+			$\mid$ CCS-NSUK}
+	\end{center}
+	
+	\vspace{-6pt}
+	{\color{Gold}\rule{\linewidth}{1.5pt}}
+	\vspace{4pt}
+	
+	% ============================================================
+	\section{The Toy Graph: Setup and Notation}
+	% ============================================================
+	
+	\subsection{The Graph Structure}
+	
+	We work with a simple undirected graph $\mathcal{G}=(\mathcal{V},\mathcal{E})$
+	of $N=6$ nodes representing six students in a study group.
+	
+	\begin{center}
+		\begin{tikzpicture}[
+			every node/.style={circle,draw=Navy,fill=LightNavy,
+				minimum size=1.1cm,font=\small\bfseries,
+				text=Navy,inner sep=0pt},
+			lbl/.style={draw=none,fill=none,font=\footnotesize,text=Gold!80!black},
+			edge/.style={draw=Gold!70,line width=1.8pt},
+			]
+			\node (v0) at (0,2)   {$v_0$};
+			\node (v1) at (2,3)   {$v_1$};
+			\node (v2) at (2,1)   {$v_2$};
+			\node (v3) at (4,3)   {$v_3$};
+			\node (v4) at (4,1)   {$v_4$};
+			\node (v5) at (6,0)   {$v_5$};
+			
+			% target node highlighted
+			\node[draw=Green,fill=LightGreen,text=Green,
+			line width=2pt] at (4,1) {$v_4$};
+			
+			\draw[edge] (v0)--(v1);
+			\draw[edge] (v0)--(v2);
+			\draw[edge] (v1)--(v3);
+			\draw[edge] (v2)--(v4);
+			\draw[edge] (v3)--(v4);
+			\draw[edge] (v4)--(v5);
+			
+			% Edges into v4 (coloured differently)
+			\draw[draw=Green!60,line width=2.2pt,dashed] (v2)--(v4);
+			\draw[draw=Green!60,line width=2.2pt,dashed] (v3)--(v4);
+			\draw[draw=Green!60,line width=2.2pt,dashed] (v4)--(v5);
+			
+			\node[lbl] at (1.0,2.7)  {$e_{01}$};
+			\node[lbl] at (1.0,1.3)  {$e_{02}$};
+			\node[lbl] at (3.0,3.2)  {$e_{13}$};
+			\node[lbl] at (3.0,0.7)  {$e_{24}$};
+			\node[lbl] at (4.8,2.2)  {$e_{34}$};
+			\node[lbl] at (5.3,0.3)  {$e_{45}$};
+			
+			\node[draw=none,fill=none,font=\small\itshape\color{Green}]
+			at (5.2,1.4) {target: $v_4$};
+		\end{tikzpicture}
+	\end{center}
+	
+	The edge set is $\mathcal{E} = \{(0,1),(0,2),(1,3),(2,4),(3,4),(4,5)\}$.
+	Including \textbf{self-loops} (every node attends to itself), the neighbourhood of
+	$v_4$ is:
+	\[
+	\mathcal{N}(4) = \{2,\;3,\;4,\;5\}
+	\]
+	
+	\subsection{Node Feature Matrix}
+	
+	Each node carries $F=2$ features: \emph{study\_hours} and
+	\emph{social\_score}.
+	
+	\[
+	\bH \;=\;
+	\begin{pmatrix}
+		3.0 & 2.0 \\
+		2.0 & 4.0 \\
+		5.0 & 1.0 \\
+		1.0 & 5.0 \\
+		4.0 & 3.0 \\
+		2.0 & 2.0
+	\end{pmatrix}
+	\leftarrow
+	\begin{array}{l}
+		v_0\\v_1\\v_2\\v_3\\v_4\;(\text{target})\\v_5
+	\end{array}
+	\qquad
+	\bH \in \mathbb{R}^{6 \times 2}
+	\]
+	
+	\subsection{Learned Parameters}
+	
+	We project each node from $F=2$ to $F'=3$ dimensions using a shared weight
+	matrix, and use a learned attention vector:
+	\[
+	\bW = \begin{pmatrix}
+		0.5 & -0.3 \\
+		0.2 &  0.8 \\
+		-0.1 & 0.6
+	\end{pmatrix}
+	\in \mathbb{R}^{3 \times 2}
+	\qquad\qquad
+	\ba = \begin{pmatrix}
+		0.2 \\ -0.1 \\ 0.3 \\ 0.4 \\ -0.2 \\ 0.1
+	\end{pmatrix}
+	\in \mathbb{R}^{6}
+	\]
+	
+	\begin{tcolorbox}[defbox, title={Key Insight Before We Begin}]
+		\textbf{GCN} aggregates neighbour information using weights determined
+		solely by the graph topology (node degrees). 
+		\textbf{GAT} computes attention weights $\alpha_{ij}$ from the actual
+		feature content of each node pair.
+		The next two sections solve both methods numerically so the difference
+		becomes concrete.
+	\end{tcolorbox}
+	
+	% ============================================================
+	\section{GCN Computation for $v_4$ (Graph Convolutional Network)}
+	% ============================================================
+	
+	\begin{tcolorbox}[warnbox, title={The GCN Limitation}]
+		GCN (Kipf \& Welling, 2017) aggregates neighbour features using
+		\textbf{fixed weights} derived from node degrees:
+		\[
+		\bh_i' = \sigma\!\left(\sum_{j \in \mathcal{N}(i)}
+		\frac{1}{\sqrt{d_i\,d_j}}\, \bW\bh_j\right)
+		\]
+		These weights are \textbf{pre-determined by the graph structure}. The
+		model cannot learn that one neighbour is more informative than another,
+		regardless of how different their feature vectors are.
+	\end{tcolorbox}
+	
+	\subsection{Node Degrees (including self-loops)}
+	
+	\[
+	d_0=3,\quad d_1=3,\quad d_2=3,\quad
+	d_3=3,\quad \mathbf{d_4=4},\quad d_5=2
+	\]
+	
+	\subsection{GCN Aggregation Weights for $v_4$}
+	
+	\begin{align*}
+		w_{4,2}^{\text{GCN}} &= \frac{1}{\sqrt{d_4\cdot d_2}} 
+		= \frac{1}{\sqrt{4 \times 3}} = \frac{1}{\sqrt{12}} = 0.2887\\[4pt]
+		w_{4,3}^{\text{GCN}} &= \frac{1}{\sqrt{d_4\cdot d_3}} 
+		= \frac{1}{\sqrt{4 \times 3}} = \frac{1}{\sqrt{12}} = 0.2887\\[4pt]
+		w_{4,4}^{\text{GCN}} &= \frac{1}{\sqrt{d_4\cdot d_4}} 
+		= \frac{1}{\sqrt{4 \times 4}} = \frac{1}{\sqrt{16}} = 0.2500\\[4pt]
+		w_{4,5}^{\text{GCN}} &= \frac{1}{\sqrt{d_4\cdot d_5}} 
+		= \frac{1}{\sqrt{4 \times 2}} = \frac{1}{\sqrt{8}}  = 0.3536
+	\end{align*}
+	
+	\begin{tcolorbox}[warnbox]
+		\textbf{Observation:} All four weights are within the narrow range
+		$[0.25, 0.35]$. The model assigns \emph{virtually equal importance}
+		to every neighbour. Node $v_2$ (study-heavy: $\bh_2=[5.0,1.0]$) and
+		node $v_3$ (social-heavy: $\bh_3=[1.0,5.0]$) receive the same weight
+		$0.2887$, even though their feature profiles are completely opposite.
+		The network has \textbf{no mechanism to learn which neighbour actually
+			predicts $v_4$'s behaviour better}.
+	\end{tcolorbox}
+	
+	% ============================================================
+	\section{GAT Computation for $v_4$ --- All Steps in Full}
+	% ============================================================
+	
+	\subsection{Step 1 --- Linear Transformation
+		$\widetilde{\bh}_i = \bW\bh_i$}
+	
+	\begin{tcolorbox}[intubox, title={Intuition}]
+		Before comparing nodes, we project each feature vector into a shared
+		learned space. Think of it as translating everyone's profile into the
+		same language before measuring similarity.
+	\end{tcolorbox}
+	
+	The projection formula is $\widetilde{\bh}_i = \bW\bh_i$
+	(a standard matrix--vector product):
+	
+	\medskip
+	
+	\textbf{Node $v_0$:}
+	\[
+	\bW\bh_0 = \begin{pmatrix}0.5&-0.3\\0.2&0.8\\-0.1&0.6\end{pmatrix}
+	\begin{pmatrix}3.0\\2.0\end{pmatrix}
+	=\begin{pmatrix}
+		0.5(3)+(-0.3)(2)\\
+		0.2(3)+(0.8)(2)\\
+		-0.1(3)+(0.6)(2)
+	\end{pmatrix}
+	=\begin{pmatrix}1.5-0.6\\0.6+1.6\\-0.3+1.2\end{pmatrix}
+	=\begin{pmatrix}\mathbf{0.9}\\2.2\\0.9\end{pmatrix}
+	\]
+	
+	\textbf{Node $v_2$:}
+	\[
+	\bW\bh_2 = \begin{pmatrix}0.5&-0.3\\0.2&0.8\\-0.1&0.6\end{pmatrix}
+	\begin{pmatrix}5.0\\1.0\end{pmatrix}
+	=\begin{pmatrix}
+		0.5(5)+(-0.3)(1)\\
+		0.2(5)+(0.8)(1)\\
+		-0.1(5)+(0.6)(1)
+	\end{pmatrix}
+	=\begin{pmatrix}2.5-0.3\\1.0+0.8\\-0.5+0.6\end{pmatrix}
+	=\begin{pmatrix}\mathbf{2.2}\\1.8\\0.1\end{pmatrix}
+	\]
+	
+	\textbf{Node $v_3$:}
+	\[
+	\bW\bh_3 = \begin{pmatrix}0.5&-0.3\\0.2&0.8\\-0.1&0.6\end{pmatrix}
+	\begin{pmatrix}1.0\\5.0\end{pmatrix}
+	=\begin{pmatrix}
+		0.5(1)+(-0.3)(5)\\
+		0.2(1)+(0.8)(5)\\
+		-0.1(1)+(0.6)(5)
+	\end{pmatrix}
+	=\begin{pmatrix}0.5-1.5\\0.2+4.0\\-0.1+3.0\end{pmatrix}
+	=\begin{pmatrix}\mathbf{-1.0}\\4.2\\2.9\end{pmatrix}
+	\]
+	
+	\textbf{Node $v_4$ (target):}
+	\[
+	\bW\bh_4 = \begin{pmatrix}0.5&-0.3\\0.2&0.8\\-0.1&0.6\end{pmatrix}
+	\begin{pmatrix}4.0\\3.0\end{pmatrix}
+	=\begin{pmatrix}
+		0.5(4)+(-0.3)(3)\\
+		0.2(4)+(0.8)(3)\\
+		-0.1(4)+(0.6)(3)
+	\end{pmatrix}
+	=\begin{pmatrix}2.0-0.9\\0.8+2.4\\-0.4+1.8\end{pmatrix}
+	=\begin{pmatrix}\mathbf{1.1}\\3.2\\1.4\end{pmatrix}
+	\]
+	
+	\textbf{Node $v_5$:}
+	\[
+	\bW\bh_5 = \begin{pmatrix}0.5&-0.3\\0.2&0.8\\-0.1&0.6\end{pmatrix}
+	\begin{pmatrix}2.0\\2.0\end{pmatrix}
+	=\begin{pmatrix}
+		0.5(2)+(-0.3)(2)\\
+		0.2(2)+(0.8)(2)\\
+		-0.1(2)+(0.6)(2)
+	\end{pmatrix}
+	=\begin{pmatrix}1.0-0.6\\0.4+1.6\\-0.2+1.2\end{pmatrix}
+	=\begin{pmatrix}\mathbf{0.4}\\2.0\\1.0\end{pmatrix}
+	\]
+	
+	\begin{center}
+		\begin{tabular}{c|rrr}
+			\toprule
+			Node & $[\bW\bh_i]_1$ & $[\bW\bh_i]_2$ & $[\bW\bh_i]_3$ \\
+			\midrule
+			$v_0$ & $0.9$ & $2.2$ & $0.9$ \\
+			$v_1$ & $-0.2$ & $3.6$ & $2.2$ \\
+			$v_2$ & $2.2$ & $1.8$ & $0.1$ \\
+			$v_3$ & $-1.0$ & $4.2$ & $2.9$ \\
+			\rowcolor{LightGreen}
+			$v_4$ (target) & $1.1$ & $3.2$ & $1.4$ \\
+			$v_5$ & $0.4$ & $2.0$ & $1.0$ \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\subsection{Step 2 --- Raw Attention Scores
+		$e_{ij} = \text{LeakyReLU}\!\left(\ba^\top [\bW\bh_i\cat\bW\bh_j]\right)$}
+	
+	\begin{tcolorbox}[intubox, title={Intuition}]
+		For every neighbour $j$ of our target node $v_4$, we concatenate
+		$v_4$'s projected features with $j$'s projected features to get a
+		$2F'=6$ dimensional vector.  The learnable attention vector
+		$\ba \in \mathbb{R}^6$ then computes a scalar score measuring
+		\emph{how relevant is $j$'s information to $v_4$}.
+		A large positive score means $j$ is highly relevant; negative means
+		less so.
+	\end{tcolorbox}
+	
+	The attention score formula is:
+	\[
+	\boxed{e_{ij} = \text{LeakyReLU}\!\left(
+		\underbrace{\ba^\top}_{\mathbb{R}^{1\times 6}}
+		\underbrace{[\bW\bh_i \;\|\; \bW\bh_j]}_{\mathbb{R}^6}
+		\right)}
+	\]
+	
+	where $[\,\cdot \;\|\; \cdot\,]$ denotes concatenation and
+	$\text{LeakyReLU}(x) = \max(0.2x,\, x)$ (negative slope $= 0.2$).
+	
+	\bigskip
+	
+	\textbf{Score $e_{4,2}$ (target $v_4$ attending to neighbour $v_2$):}
+	
+	\[
+	[\bW\bh_4 \;\|\; \bW\bh_2]
+	=\begin{pmatrix}1.1\\3.2\\1.4\end{pmatrix}\cat
+	\begin{pmatrix}2.2\\1.8\\0.1\end{pmatrix}
+	=\begin{pmatrix}1.1\\3.2\\1.4\\2.2\\1.8\\0.1\end{pmatrix}
+	\]
+	
+	\[
+	\ba^\top[\bW\bh_4\cat\bW\bh_2]
+	= (0.2)(1.1)+(-0.1)(3.2)+(0.3)(1.4)
+	+(0.4)(2.2)+(-0.2)(1.8)+(0.1)(0.1)
+	\]
+	\[
+	= 0.22 - 0.32 + 0.42 + 0.88 - 0.36 + 0.01
+	= \mathbf{0.85}
+	\]
+	\[
+	e_{4,2} = \text{LeakyReLU}(0.85) = \mathbf{0.85}
+	\quad \text{(positive, so unchanged)}
+	\]
+	
+	\bigskip
+	
+	\textbf{Score $e_{4,3}$ (target $v_4$ attending to neighbour $v_3$):}
+	
+	\[
+	[\bW\bh_4 \;\|\; \bW\bh_3]
+	=\begin{pmatrix}1.1\\3.2\\1.4\end{pmatrix}\cat
+	\begin{pmatrix}-1.0\\4.2\\2.9\end{pmatrix}
+	=\begin{pmatrix}1.1\\3.2\\1.4\\-1.0\\4.2\\2.9\end{pmatrix}
+	\]
+	
+	\[
+	\ba^\top[\bW\bh_4\cat\bW\bh_3]
+	= (0.2)(1.1)+(-0.1)(3.2)+(0.3)(1.4)
+	+(0.4)(-1.0)+(-0.2)(4.2)+(0.1)(2.9)
+	\]
+	\[
+	= 0.22 - 0.32 + 0.42 - 0.40 - 0.84 + 0.29
+	= \mathbf{-0.63}
+	\]
+	\[
+	e_{4,3} = \text{LeakyReLU}(-0.63) = 0.2 \times (-0.63)
+	= \mathbf{-0.1260}
+	\quad \text{(negative, slope 0.2 applied)}
+	\]
+	
+	\bigskip
+	
+	\textbf{Score $e_{4,4}$ (self-attention: $v_4$ attends to itself):}
+	
+	\[
+	[\bW\bh_4 \;\|\; \bW\bh_4]
+	=\begin{pmatrix}1.1\\3.2\\1.4\end{pmatrix}\cat
+	\begin{pmatrix}1.1\\3.2\\1.4\end{pmatrix}
+	=\begin{pmatrix}1.1\\3.2\\1.4\\1.1\\3.2\\1.4\end{pmatrix}
+	\]
+	
+	\[
+	\ba^\top[\bW\bh_4\cat\bW\bh_4]
+	= (0.2)(1.1)+(-0.1)(3.2)+(0.3)(1.4)
+	+(0.4)(1.1)+(-0.2)(3.2)+(0.1)(1.4)
+	\]
+	\[
+	= 0.22 - 0.32 + 0.42 + 0.44 - 0.64 + 0.14
+	= \mathbf{0.26}
+	\]
+	\[
+	e_{4,4} = \text{LeakyReLU}(0.26) = \mathbf{0.26}
+	\quad \text{(positive, unchanged)}
+	\]
+	
+	\bigskip
+	
+	\textbf{Score $e_{4,5}$ (target $v_4$ attending to neighbour $v_5$):}
+	
+	\[
+	[\bW\bh_4 \;\|\; \bW\bh_5]
+	=\begin{pmatrix}1.1\\3.2\\1.4\end{pmatrix}\cat
+	\begin{pmatrix}0.4\\2.0\\1.0\end{pmatrix}
+	=\begin{pmatrix}1.1\\3.2\\1.4\\0.4\\2.0\\1.0\end{pmatrix}
+	\]
+	
+	\[
+	\ba^\top[\bW\bh_4\cat\bW\bh_5]
+	= (0.2)(1.1)+(-0.1)(3.2)+(0.3)(1.4)
+	+(0.4)(0.4)+(-0.2)(2.0)+(0.1)(1.0)
+	\]
+	\[
+	= 0.22 - 0.32 + 0.42 + 0.16 - 0.40 + 0.10
+	= \mathbf{0.18}
+	\]
+	\[
+	e_{4,5} = \text{LeakyReLU}(0.18) = \mathbf{0.18}
+	\quad \text{(positive, unchanged)}
+	\]
+	
+	\begin{center}
+		\begin{tabular}{c|c|c|c}
+			\toprule
+			Pair $(i,j)$ & Raw dot product & LeakyReLU & $e_{ij}$\\
+			\midrule
+			$(4,2)$ & $+0.8500$ & positive $\Rightarrow$ unchanged & $\mathbf{+0.8500}$\\
+			$(4,3)$ & $-0.6300$ & negative $\Rightarrow$ $\times 0.2$ & $\mathbf{-0.1260}$\\
+			$(4,4)$ & $+0.2600$ & positive $\Rightarrow$ unchanged & $\mathbf{+0.2600}$\\
+			$(4,5)$ & $+0.1800$ & positive $\Rightarrow$ unchanged & $\mathbf{+0.1800}$\\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\begin{tcolorbox}[intubox, title={What the raw scores tell us so far}]
+		Even before normalisation, the scores already reveal something
+		interesting: $v_2$ (study-heavy, $e_{4,2}=0.85$) is far more relevant
+		to $v_4$ than $v_3$ (social-heavy, $e_{4,3}=-0.126$).
+		The network has detected that $v_4$'s features are more similar to
+		$v_2$'s than to $v_3$'s, based entirely on their feature content.
+		GCN would assign both the same weight $0.2887$ and would miss this distinction completely.
+	\end{tcolorbox}
+	
+	\subsection{Step 3 --- Softmax Normalisation
+		$\alpha_{ij} = \dfrac{\exp(e_{ij})}{\sum_{k\in\mathcal{N}(i)}\exp(e_{ik})}$}
+	
+	\begin{tcolorbox}[intubox, title={Intuition}]
+		The softmax converts raw scores into a proper probability distribution
+		over neighbours.  Each $\alpha_{ij} \in (0,1)$ and they sum to 1.
+		Think of it as: ``out of all the attention I have to distribute across
+		my neighbours, what fraction goes to each one?''
+	\end{tcolorbox}
+	
+	\[
+	\boxed{\alpha_{ij} = \frac{\exp(e_{ij})}
+		{\displaystyle\sum_{k \in \mathcal{N}(4)}\exp(e_{4k})}}
+	\]
+	
+	\medskip
+	First, compute the exponentials:
+	
+	\begin{align*}
+		\exp(e_{4,2}) &= \exp(0.8500)  &&= 2.3396 \\
+		\exp(e_{4,3}) &= \exp(-0.1260) &&= 0.8816 \\
+		\exp(e_{4,4}) &= \exp(0.2600)  &&= 1.2969 \\
+		\exp(e_{4,5}) &= \exp(0.1800)  &&= 1.1972
+	\end{align*}
+	
+	Sum of exponentials:
+	\[
+	Z = 2.3396 + 0.8816 + 1.2969 + 1.1972 = \mathbf{5.7154}
+	\]
+	
+	Normalised attention weights:
+	
+	\begin{align*}
+		\alpha_{4,2} &= \frac{2.3396}{5.7154} = \mathbf{0.4094}
+		\quad\longrightarrow\quad \text{40.9\% of attention on } v_2\\[6pt]
+		\alpha_{4,3} &= \frac{0.8816}{5.7154} = \mathbf{0.1543}
+		\quad\longrightarrow\quad \text{15.4\% of attention on } v_3\\[6pt]
+		\alpha_{4,4} &= \frac{1.2969}{5.7154} = \mathbf{0.2269}
+		\quad\longrightarrow\quad \text{22.7\% of attention on } v_4 \text{ (self)}\\[6pt]
+		\alpha_{4,5} &= \frac{1.1972}{5.7154} = \mathbf{0.2094}
+		\quad\longrightarrow\quad \text{20.9\% of attention on } v_5
+	\end{align*}
+	
+	\textbf{Verification:} $\;\alpha_{4,2}+\alpha_{4,3}+\alpha_{4,4}+\alpha_{4,5}
+	= 0.4094+0.1543+0.2269+0.2094
+	= \mathbf{1.0000}$ \checkmark
+	
+	\begin{tcolorbox}[intubox, title={Key contrast with GCN}]
+		\begin{center}
+			\renewcommand{\arraystretch}{1.4}
+			\begin{tabular}{c|c|c|c}
+				\toprule
+				& \textbf{GCN weight} & \textbf{GAT weight} $\alpha_{4,j}$ 
+				& \textbf{Difference}\\
+				\midrule
+				$v_2$ (study-heavy) & $0.2887$ & $\mathbf{0.4094}$ & GAT $\uparrow$ 42\%\\
+				$v_3$ (social-heavy) & $0.2887$ & $\mathbf{0.1543}$ & GAT $\downarrow$ 47\%\\
+				$v_4$ (self) & $0.2500$ & $0.2269$ & similar\\
+				$v_5$ & $0.3536$ & $0.2094$ & GAT $\downarrow$ 41\%\\
+				\bottomrule
+			\end{tabular}
+		\end{center}
+		The GAT has learned (from the feature vectors) that $v_2$ is the most
+		relevant neighbour of $v_4$ and has allocated nearly \textbf{three
+			times} more attention to $v_2$ than to $v_3$.  GCN would treat them
+		identically.
+	\end{tcolorbox}
+	
+	\subsection{Step 4 --- Weighted Aggregation
+		$\bh_i' = \sigma\!\left(\sum_{j\in\mathcal{N}(i)}\alpha_{ij}\,\bW\bh_j\right)$}
+	
+	\begin{tcolorbox}[intubox, title={Intuition}]
+		Now we compute the \emph{new representation} of $v_4$ as a weighted
+		average of its neighbours' projected features.  Neighbours with high
+		attention weights contribute more; neighbours with low weights
+		contribute less.  The nonlinearity $\sigma$ (ELU here) prevents the
+		network from collapsing to a purely linear model.
+	\end{tcolorbox}
+	
+	\[
+	\bh_4' = \text{ELU}\!\left(
+	\underbrace{\alpha_{4,2}\,\bW\bh_2}_{\text{from }v_2}
+	+\underbrace{\alpha_{4,3}\,\bW\bh_3}_{\text{from }v_3}
+	+\underbrace{\alpha_{4,4}\,\bW\bh_4}_{\text{self}}
+	+\underbrace{\alpha_{4,5}\,\bW\bh_5}_{\text{from }v_5}
+	\right)
+	\]
+	
+	Computing each weighted contribution:
+	
+	\medskip
+	\textbf{Contribution from $v_2$:}
+	\[
+	\alpha_{4,2}\,\bW\bh_2 
+	= 0.4094 \times \begin{pmatrix}2.2\\1.8\\0.1\end{pmatrix}
+	= \begin{pmatrix}
+		0.4094 \times 2.2\\0.4094 \times 1.8\\0.4094 \times 0.1
+	\end{pmatrix}
+	= \begin{pmatrix}0.9007\\0.7369\\0.0409\end{pmatrix}
+	\]
+	
+	\textbf{Contribution from $v_3$:}
+	\[
+	\alpha_{4,3}\,\bW\bh_3 
+	= 0.1543 \times \begin{pmatrix}-1.0\\4.2\\2.9\end{pmatrix}
+	= \begin{pmatrix}
+		0.1543 \times (-1.0)\\0.1543 \times 4.2\\0.1543 \times 2.9
+	\end{pmatrix}
+	= \begin{pmatrix}-0.1543\\0.6481\\0.4475\end{pmatrix}
+	\]
+	
+	\textbf{Self-contribution from $v_4$:}
+	\[
+	\alpha_{4,4}\,\bW\bh_4 
+	= 0.2269 \times \begin{pmatrix}1.1\\3.2\\1.4\end{pmatrix}
+	= \begin{pmatrix}
+		0.2269 \times 1.1\\0.2269 \times 3.2\\0.2269 \times 1.4
+	\end{pmatrix}
+	= \begin{pmatrix}0.2496\\0.7261\\0.3177\end{pmatrix}
+	\]
+	
+	\textbf{Contribution from $v_5$:}
+	\[
+	\alpha_{4,5}\,\bW\bh_5 
+	= 0.2094 \times \begin{pmatrix}0.4\\2.0\\1.0\end{pmatrix}
+	= \begin{pmatrix}
+		0.2094 \times 0.4\\0.2094 \times 2.0\\0.2094 \times 1.0
+	\end{pmatrix}
+	= \begin{pmatrix}0.0838\\0.4188\\0.2094\end{pmatrix}
+	\]
+	
+	\medskip
+	\textbf{Sum (before activation):}
+	\[
+	\mathbf{z}_4 = 
+	\begin{pmatrix}0.9007\\0.7369\\0.0409\end{pmatrix}
+	+\begin{pmatrix}-0.1543\\0.6481\\0.4475\end{pmatrix}
+	+\begin{pmatrix}0.2496\\0.7261\\0.3177\end{pmatrix}
+	+\begin{pmatrix}0.0838\\0.4188\\0.2094\end{pmatrix}
+	=\begin{pmatrix}
+		0.9007-0.1543+0.2496+0.0838 \\
+		0.7369+0.6481+0.7261+0.4188 \\
+		0.0409+0.4475+0.3177+0.2094
+	\end{pmatrix}
+	=\begin{pmatrix}
+		1.0798 \\ 2.5299 \\ 1.0155
+	\end{pmatrix}
+	\]
+	
+	\textbf{Apply ELU activation:}
+	
+	Since all components are positive, $\text{ELU}(x)=x$ for $x>0$:
+	
+	\begin{tcolorbox}[resultbox, title={Final Result --- New Representation of $v_4$}]
+		\[
+		\bh_4' = \text{ELU}(\mathbf{z}_4)
+		= \text{ELU}\!\begin{pmatrix}1.0798\\2.5299\\1.0155\end{pmatrix}
+		= \begin{pmatrix}\mathbf{1.0798}\\\mathbf{2.5299}\\\mathbf{1.0155}\end{pmatrix}
+		\in \mathbb{R}^3
+		\]
+		
+		Node $v_4$'s representation has been transformed from
+		$\bh_4 = [4.0,\;3.0]^\top \in \mathbb{R}^2$ to
+		$\bh_4' = [1.0798,\;2.5299,\;1.0155]^\top \in \mathbb{R}^3$.
+		The new $3$-dimensional embedding \emph{encodes not only $v_4$'s own
+			features but also the context provided by its neighbours,
+			weighted by how relevant each neighbour was deemed to be.}
+	\end{tcolorbox}
+	
+	% ============================================================
+	\section{The Full Picture: GCN vs GAT Side-by-Side}
+	% ============================================================
+	
+	\begin{center}
+		\renewcommand{\arraystretch}{1.6}
+		\begin{tabular}{p{4.8cm}|p{4.8cm}|p{4.8cm}}
+			\toprule
+			\textbf{Property} & \textbf{GCN} & \textbf{GAT} \\
+			\midrule
+			Weight formula &
+			$\dfrac{1}{\sqrt{d_i d_j}}$ &
+			$\alpha_{ij} = \dfrac{\exp(e_{ij})}{\sum_k \exp(e_{ik})}$ \\
+			\midrule
+			Weight for $v_2$ (re $v_4$) &
+			$0.2887$ &
+			$\mathbf{0.4094}$ \\
+			\midrule
+			Weight for $v_3$ (re $v_4$) &
+			$0.2887$ &
+			$\mathbf{0.1543}$ \\
+			\midrule
+			Ratio $w_{v_2}/w_{v_3}$ &
+			$1.00$ (equal) &
+			$\mathbf{2.65\times}$ (GAT prefers $v_2$) \\
+			\midrule
+			Depends on features? &
+			No &
+			\textbf{Yes} \\
+			\midrule
+			Learnable? &
+			No &
+			\textbf{Yes} ($\bW$, $\ba$ trained) \\
+			\midrule
+			Inductive? &
+			No &
+			\textbf{Yes} \\
+			\midrule
+			Interpretable? &
+			Limited &
+			\textbf{Yes} (inspect $\alpha_{ij}$) \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	% ============================================================
+	\section{Building the Intuition: What Did the GAT Learn?}
+	% ============================================================
+	
+	\begin{tcolorbox}[defbox, title={The Central Intuition}]
+		Study the three nodes most relevant to $v_4$:
+		\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+			\item $\bh_{v_4} = [4.0,\;3.0]$: target, moderate on both dimensions.
+			\item $\bh_{v_2} = [5.0,\;1.0]$: study-heavy, socially low.
+			\item $\bh_{v_3} = [1.0,\;5.0]$: socially heavy, low study.
+		\end{itemize}
+		Node $v_4$ has more in common (in feature space) with $v_2$ than with
+		$v_3$.  After the linear transform $\bW$, $v_2$'s projected first
+		component $(2.2)$ is close to $v_4$'s $(1.1)$, while $v_3$'s $(-1.0)$
+		is far away.\\[4pt]
+		The attention vector $\ba$ detected this through the raw dot product:
+		$e_{4,2}=+0.85$ versus $e_{4,3}=-0.63$.  After softmax:
+		$\alpha_{4,2}=0.409$ versus $\alpha_{4,3}=0.154$ --- the GAT allocates
+		\textbf{2.65$\times$ more attention} to $v_2$ than to $v_3$.\\[4pt]
+		GCN cannot make this distinction.  Both get $0.2887$.
+		This is the entire point of using attention.
+	\end{tcolorbox}
+	
+	\subsection{Why Does This Matter for the NGX?}
+	
+	In your stock portfolio problem, suppose $v_4$ is GUARANTY TRUST BANK and its
+	neighbours (correlated stocks) include:
+	\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+		\item $v_2$: ZENITH BANK --- similar capitalisation, similar sector,
+		RSI and MACD profiles are close to GTB's.
+		\item $v_3$: DANGOTE CEMENT --- in the same correlation cluster
+		during a specific oil-price regime but with completely different
+		fundamental drivers.
+	\end{itemize}
+	
+	A GCN would aggregate ZENITH and DANGOTE with equal weight.
+	A GAT, after training, would learn to weight ZENITH's features much
+	more heavily because their projected representations are similar
+	(high $e_{i,\text{ZENITH}}$), while DANGOTE's features point in a
+	different direction (low or negative $e_{i,\text{DANGOTE}}$).
+	
+	The resulting $\bh_{\text{GTB}}'$ would be dominated by ZENITH's
+	current market conditions, which is economically sensible.
+	
+	\subsection{The Self-Loop and Why It Matters}
+	
+	Notice that $\alpha_{4,4}=0.2269$ --- node $v_4$ devotes 22.7\% of its
+	attention budget to its \emph{own} representation.  Without self-loops,
+	the node would completely overwrite its own information with its
+	neighbours'.  The self-loop ensures the node's identity is preserved
+	through the aggregation.  In the NGX context, this prevents a stock
+	from ``forgetting'' its own price history just because its neighbours
+	are having a dramatic day.
+	
+	% ============================================================
+	\section{Summary of All Numerical Results}
+	% ============================================================
+	
+	\begin{center}
+		\renewcommand{\arraystretch}{1.5}
+		\begin{tabular}{lc}
+			\toprule
+			\textbf{Quantity} & \textbf{Value}\\
+			\midrule
+			Input $\bh_4$    & $[4.0,\; 3.0]^\top$\\
+			Projected $\bW\bh_4$ & $[1.1,\; 3.2,\; 1.4]^\top$\\
+			\midrule
+			$e_{4,2}$ (raw score, $v_2$) & $+0.8500$\\
+			$e_{4,3}$ (raw score, $v_3$) & $-0.1260$ (after LeakyReLU)\\
+			$e_{4,4}$ (raw score, self) & $+0.2600$\\
+			$e_{4,5}$ (raw score, $v_5$) & $+0.1800$\\
+			\midrule
+			$Z$ (softmax denominator) & $5.7154$\\
+			\midrule
+			$\alpha_{4,2}$ & $2.3396/5.7154 = \mathbf{0.4094}$\\
+			$\alpha_{4,3}$ & $0.8816/5.7154 = \mathbf{0.1543}$\\
+			$\alpha_{4,4}$ & $1.2969/5.7154 = \mathbf{0.2269}$\\
+			$\alpha_{4,5}$ & $1.1972/5.7154 = \mathbf{0.2094}$\\
+			$\sum\alpha$ & $\mathbf{1.0000}$ \checkmark\\
+			\midrule
+			$\bh_4'$ (output representation) 
+			& $[1.0798,\; 2.5299,\; 1.0155]^\top$\\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\bigskip
+	
+	\noindent\textbf{Reference:}
+	Veli\v{c}kovi\'{c}, P., Cucurull, G., Casanova, A., Romero, A.,
+	Li\`{o}, P., \& Bengio, Y. (2018).
+	Graph Attention Networks.
+	\textit{Proceedings of ICLR 2018}.
+	\texttt{arXiv:1710.10903}.
+	
+\end{document}

@@ -1,0 +1,364 @@
+\documentclass[twoside,11pt]{article}
+
+% Template: PMLR / JMLR style, as used for the IndabaX Nigeria 2026 paper (PMLR Vol. 319).
+% All numbers come from ../../results/tables (see the Reproducibility statement).
+
+\usepackage{jmlr2e}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{graphicx}
+
+% Shorthands
+\newcommand{\ngx}{\textsc{ngx}}
+
+\usepackage{lastpage}
+\jmlrheading{}{2027}{1-\pageref{LastPage}}{}{}{}{Isichei \& Oduwole}
+\ShortHeadings{Does News Sentiment Add Value on the Nigerian Exchange?}{Isichei \& Oduwole}
+\firstpageno{1}
+
+\begin{document}
+
+	\title{Does Headline Sentiment Add Value to Momentum Portfolios on the
+		Nigerian Exchange? A Look-Ahead-Free Ablation with Coverage Diagnostics}
+
+	% ==================================================
+	% Authors (anonymise if the venue requires double-blind review)
+	% ==================================================
+	\author{\name Nnamdi A. Isichei \email augustus@miva.university \\
+		\addr Department of Data Science,\\
+		School of Computing\\
+		Miva Open University, \\
+		Abuja, Nigeria
+		\AND
+		\name Prof. H. K. Oduwole \email oduwolekh@nsuk.edu.ng \\
+		\addr Department of Mathematics,\\
+		Faculty of Natural \& Applied Sciences\\
+		Nasarawa State University,\\
+		Keffi, Nigeria}
+
+	\editor{}
+	\maketitle
+
+	% ==================================================
+	% Abstract
+	% ==================================================
+	\begin{abstract}%
+		News sentiment is widely reported to predict stock returns in developed markets, and prior work links investor
+		sentiment to returns on the Nigerian Exchange (\ngx). Whether ticker-level news sentiment improves a \emph{tradable
+		portfolio} on the \ngx\ has not been tested. We score 1,954 dated financial headlines (2012--2025) with VADER and run a
+		look-ahead-free monthly ablation on a 38-stock \ngx\ panel: a top-quintile 60-day momentum portfolio is compared with the
+		same portfolio ranked on an equal blend of momentum and prior-month headline sentiment. News coverage is the binding
+		constraint: before 2021 fewer than one held stock per month has recent news and 67\% of monthly portfolios are identical
+		to price-only momentum. In the adequately covered 2021--2025 window (60 months), adding sentiment lowers the compound
+		annual growth rate from 53.0\% to 51.2\% and raises turnover; the paired return difference is $-1.39$ percentage points a
+		year (95\% HAC interval $-11.1\%$ to $+8.3\%$; $t=-0.28$). Across a 16-cell robustness grid of blend weights and look-back
+		windows, the point estimate is negative in 15 cells and never significantly positive; four cells are nominally
+		significantly negative, none after a Bonferroni correction. Sentiment alone performs far worse than momentum. We conclude
+		that lexicon-scored headline sentiment does not add portfolio value on the \ngx\ at current coverage, and we set out the data
+		and modelling conditions under which the question should be revisited.
+	\end{abstract}
+
+	\begin{keywords}
+		Nigerian Exchange, news sentiment, VADER, momentum, portfolio ablation, look-ahead bias, frontier markets,
+		African finance, machine learning, null result
+	\end{keywords}
+
+	% ==================================================
+	\section{Introduction}
+	% ==================================================
+
+	Text-based measures of investor mood are among the most studied alternative data in finance. Media pessimism predicts
+	short-horizon market returns \citep{tetlock2007giving}, market-wide sentiment shapes the cross-section of returns
+	\citep{baker2006investor}, the effect is stronger in recessions \citep{garcia2013sentiment}, and text-trained models extract
+	return-relevant signal at scale \citep{ke2019predicting}. Almost all of this evidence comes from the United States and
+	other deep, liquid markets with dense news coverage.
+
+	Frontier markets differ on exactly the dimensions that matter for a news signal. On the Nigerian Exchange (\ngx), returns
+	are fat-tailed, volatility is highly persistent, trading is episodic, and stock co-movement is sparse outside a banking
+	cluster \citep{isichei2026characterising}. Investor sentiment has been linked to \ngx\ returns \citep{john2022}, but that work does not ask the practical question an investor or an automated portfolio
+	system faces: \emph{does adding ticker-level news sentiment to a stock-selection rule improve the portfolio, after
+	accounting for when the news was actually available?} Machine-learning return prediction has been extended to emerging
+	markets \citep{hanauer2023machine} but not to African stocks, and no portfolio-level test of news sentiment on the \ngx\
+	exists to our knowledge.
+
+	This paper provides that test. It is part of a larger programme that builds a two-stage graph attention network and
+	reinforcement learning framework for \ngx\ portfolio construction \citep{velickovic2019,schulman2019,huang2024}; the
+	question here is whether sentiment deserves a place among that framework's inputs. Our contributions are:
+
+	\begin{enumerate}
+		\item \textbf{A look-ahead-free portfolio ablation.} We compare price-only momentum with momentum blended with
+		prior-month headline sentiment on a 38-stock \ngx\ panel, using only headlines dated before each portfolio month and a
+		heteroskedasticity- and autocorrelation-consistent (HAC) test of the paired return difference \citep{newey1987simple}.
+		\item \textbf{A coverage diagnostic.} We show that headline coverage, not the scoring model, is the first-order
+		constraint: before 2021 the sentiment signal rarely changes the portfolio at all, so full-sample results are diluted
+		towards zero.
+		\item \textbf{A robustness grid.} We vary the sentiment weight and look-back window across 16 specifications and report
+		all of them, with a multiple-testing correction \citep{harvey2016cross}.
+		\item \textbf{A reproducible null result} with an explicit list of conditions under which it could change, intended as
+		a baseline for future African-market sentiment research.
+	\end{enumerate}
+
+	% ==================================================
+	\section{Related Work}
+	% ==================================================
+
+	\textbf{Sentiment and returns.} \citet{tetlock2007giving} shows that the pessimism of a widely read market column predicts
+	next-day returns, with reversal consistent with a temporary sentiment effect; \citet{garcia2013sentiment} finds the effect
+	concentrated in recessions. \citet{baker2006investor} show that market-wide sentiment matters most for hard-to-value,
+	speculative stocks, a description that fits many frontier-market equities. For Nigeria, \citet{john2022} relate investor
+	sentiment to \ngx\ returns, but not at the level of individual stock selection.
+
+	\textbf{Measuring sentiment in text.} General-purpose lexicons such as VADER \citep{hutto2014vader} are transparent and
+	need no training data, but finance language differs from everyday language: words such as ``liability'' or ``tax'' are
+	neutral in filings yet negative in general dictionaries \citep{loughran2011liability}. Domain-specific transformers such as
+	FinBERT \citep{araci2019finbert} and supervised text-return models \citep{ke2019predicting} address this, at the cost of
+	labelled data and compute. We deliberately start from the simplest, most reproducible scorer so that the result is a
+	clean baseline.
+
+	\textbf{Momentum as the base signal.} Cross-sectional momentum \citep{jegadeesh1993returns} is the most widely documented
+	price-based anomaly and a natural base for an \emph{increment} test: if sentiment carries information beyond recent
+	prices, blending it into a momentum ranking should improve the selected portfolio.
+
+	\textbf{Frontier-market constraints.} Liquidity is an important driver of expected returns in emerging markets
+	\citep{bekaert2007liquidity}; on the \ngx, inadequate liquidity raises trading costs and affects volatility
+	\citep{yahaya2023stock}, and liquidity is episodic,
+	arriving in bursts rather than as constant thin trading \citep{isichei2026characterising}. Any
+	signal that raises turnover is penalised more heavily in such a market, a point we return to in Section~\ref{sec:results}.
+
+	% ==================================================
+	\section{Data}
+	% ==================================================
+
+	\textbf{Prices.} We use daily closing prices for 38 \ngx\ equities from January 2012 to December 2025 (3,653 trading days),
+	covering current and former NGX-30 index members across the financial, consumer, oil and gas, industrial, ICT and
+	agricultural sectors \citep{isichei2026characterising}. These are the 38 of the 42 index members of 2012--2025 with valid price data:
+	histories could not be obtained for three former members that left through merger or delisting, and GSK Consumer
+	Nigeria is excluded because the only available price series is that of a GSK plc depositary receipt rather than the
+	\ngx-listed stock. Daily simple returns
+	are compounded to calendar-month returns.
+
+	\textbf{Headlines.} Ticker-specific headlines were collected from Google News searches of the form
+	``\textit{TICKER} NGX Nigeria stock'', giving 1,821 unique dated articles; a further 126 GDELT records are market-wide
+	rather than ticker-attributed and are used only for coverage statistics. After title-and-date de-duplication, 1,947
+	article-days remain from 1,954 raw records. Thirty-seven of the 38 stocks have at least one headline (median 20 per stock,
+	range 7--38). Each headline title is scored with the VADER compound score in $[-1, 1]$ \citep{hutto2014vader}.
+
+	\textbf{Coverage.} Coverage grows sharply over time (Figure~\ref{fig:coverage}). Fewer than a quarter of trading days have
+	any ticker-specific headline before 2021; from 2021 onwards coverage exceeds 42\% of trading days and reaches 85\% in
+	2025. We therefore treat 2021--2025 as the primary evaluation window and the full 2012--2025 sample as a secondary,
+	coverage-diluted check.
+
+	\begin{figure}[ht]
+		\centering
+		\includegraphics[width=\textwidth]{figures/fig1_coverage.pdf}
+		\caption{Headline coverage by year. (a) Unique ticker-level headlines (all sources); darker bars mark years with at
+			least 42\% trading-day coverage. (b) Share of trading days with at least one scored headline.}
+		\label{fig:coverage}
+	\end{figure}
+
+	% ==================================================
+	\section{Method}
+	% ==================================================
+
+	\subsection{Signals and timing}
+	At the start of each calendar month $m$, a stock is eligible if it has a return in month $m$ and at least 40 valid daily
+	returns in the 60 trading days before the month. For each eligible stock $i$:
+
+	\begin{itemize}
+		\item \textbf{Momentum} $M_{i,m}$ is the compounded return over the 60 trading days ending the day before month $m$
+		begins \citep{jegadeesh1993returns}.
+		\item \textbf{Sentiment} $S_{i,m}$ is the mean VADER compound score of stock $i$'s headlines dated in the 30 calendar
+		days ending the day before month $m$ begins.
+	\end{itemize}
+
+	Only information dated strictly before month $m$ enters the signals, so the test is free of look-ahead bias at the
+	portfolio level. Both signals are converted to cross-sectional percentile ranks $r(\cdot)\in(0,1]$ among eligible stocks;
+	a stock with no recent headline receives the neutral sentiment rank $0.5$. The blended score is
+	\begin{equation}
+		B_{i,m} = (1 - w)\, r(M_{i,m}) + w\, r(S_{i,m}), \qquad w = 0.5 \text{ in the primary specification.}
+	\end{equation}
+
+	\subsection{Portfolios}
+	Each month we form three equally weighted, long-only portfolios held for one month:
+	(i) \textbf{price-only momentum}, the top quintile (top $\lceil 0.2N_m \rceil$ of $N_m$ eligible stocks) by $M_{i,m}$;
+	(ii) \textbf{momentum + sentiment}, the top quintile by $B_{i,m}$; and
+	(iii) \textbf{equal weight}, all eligible stocks, as market context. One-way turnover is half the sum of absolute weight
+	changes. Headline results are gross of costs; Section~\ref{sec:costs} applies one-way costs of 5--50 basis points (bps) to
+	turnover.
+
+	\subsection{Inference}
+	The quantity of interest is the monthly return difference $d_m = R^{\text{sent}}_m - R^{\text{mom}}_m$. We regress $d_m$ on
+	a constant and use Newey--West HAC standard errors with three lags \citep{newey1987simple}, reporting the annualised mean
+	($12\bar d$), its 95\% interval and the $t$-statistic. Because the two portfolios share most holdings, the paired test is
+	far more powerful than comparing their Sharpe ratios separately.
+
+	\subsection{Robustness}
+	We re-run the test for sentiment weights $w \in \{0.25, 0.5, 0.75, 1\}$ ($w=1$ is sentiment only) and look-back windows of
+	14, 30, 60 and 90 days, in both periods. With 16 tests per period, we report a Bonferroni threshold of $|t| > 2.96$
+	($\alpha = 0.05/16$) alongside the nominal 1.96 \citep{harvey2016cross}. All cells use identical universes and timing; the
+	primary cell reproduces the main result exactly.
+
+	% ==================================================
+	\section{Results}
+	\label{sec:results}
+	% ==================================================
+
+	\subsection{The sentiment signal rarely changes the portfolio before 2021}
+
+	In the full sample, an average month has 31.1 eligible stocks but only 2.7 with any headline in the preceding 30 days, and
+	the sentiment portfolio holds on average 0.95 stocks with recent news out of about 6.8. In 66.9\% of months it holds
+	\emph{exactly the same stocks} as price-only momentum. In 2021--2025, 7.0 of 36.1 eligible stocks have recent news, 2.37 of
+	about 7.7 held stocks do, and the two portfolios coincide in 26.7\% of months. The 2021--2025 window is therefore the only period in
+	which the ablation has real power.
+
+	\subsection{Main result: sentiment does not improve the portfolio}
+
+	Table~\ref{tab:main} reports both periods. In 2021--2025, price-only momentum compounds at 53.0\% a year against 51.2\% for
+	the sentiment blend, with a marginally higher Sharpe ratio (1.427 vs 1.420) and similar drawdowns; the blend also trades more
+	(49.0\% vs 43.1\% monthly one-way turnover). The paired difference is $-1.39$ percentage points a year, with a 95\% HAC
+	interval of $[-11.1\%, +8.3\%]$ and $t = -0.28$ ($p \approx 0.78$). Figure~\ref{fig:wealth} shows that the two momentum
+	paths track each other closely until 2025, when price-only momentum pulls slightly ahead. Over 2012--2025 the difference
+	shrinks to $-0.06$ percentage points ($t = -0.03$, $p \approx 0.97$), as expected when most portfolios are unchanged.
+
+	Equal weighting has the highest Sharpe ratio (1.636) and the smallest drawdown in 2021--2025, consistent with the
+	difficulty of beating naive diversification \citep{demiguel2009optimal}; momentum's higher return comes with roughly
+	60\% more volatility and about 23 times the turnover.
+
+	\begin{table}[ht]
+		\centering
+		\small
+		\caption{Portfolio results, gross of costs. CAGR: compound annual growth rate; Vol: annualised volatility; MDD: maximum
+			drawdown; Turnover: mean monthly one-way turnover. The last row tests sentiment minus price-only momentum.}
+		\label{tab:main}
+		\begin{tabular}{llrrrrr}
+			\toprule
+			Period & Strategy & CAGR & Vol & Sharpe & MDD & Turnover\\
+			\midrule
+			\multirow{3}{*}{\shortstack[l]{2021--2025\\(60 months)}}
+			& Price-only momentum   & \textbf{53.0\%} & 33.9\% & 1.427 & $-25.3\%$ & 43.1\%\\
+			& Momentum + sentiment  & 51.2\% & 33.1\% & 1.420 & $-23.6\%$ & 49.0\%\\
+			& Equal weight          & 38.1\% & 21.3\% & \textbf{1.636} & $\mathbf{-19.0\%}$ & 1.9\%\\
+			\midrule
+			\multirow{3}{*}{\shortstack[l]{2012--2025\\(166 months)}}
+			& Price-only momentum   & 8.8\% & 33.2\% & 0.409 & $-84.9\%$ & 48.2\%\\
+			& Momentum + sentiment  & 8.8\% & 32.8\% & 0.413 & $-84.7\%$ & 50.7\%\\
+			& Equal weight          & \textbf{11.6\%} & 25.8\% & \textbf{0.553} & $\mathbf{-75.0\%}$ & 2.8\%\\
+			\midrule
+			\multicolumn{7}{l}{\textbf{Sentiment increment} (annualised mean difference, 95\% HAC interval, $t$)}\\
+			\multicolumn{2}{l}{\quad 2021--2025} & \multicolumn{5}{l}{$-1.39$ pp \quad $[-11.1, +8.3]$ \quad $t=-0.28$, $p\approx0.78$}\\
+			\multicolumn{2}{l}{\quad 2012--2025} & \multicolumn{5}{l}{$-0.06$ pp \quad $[-3.7, +3.6]$ \quad $t=-0.03$, $p\approx0.97$}\\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+
+	\begin{figure}[ht]
+		\centering
+		\includegraphics[width=\textwidth]{figures/fig2_wealth.pdf}
+		\caption{Growth of one naira, January 2021 to December 2025, gross of costs, rebalanced monthly.}
+		\label{fig:wealth}
+	\end{figure}
+
+	\subsection{Transaction costs}
+	\label{sec:costs}
+	Because the sentiment blend trades more, costs widen the gap (Table~\ref{tab:costs}). At 50 bps one-way, the highest cost we test (actual \ngx\ dealing costs should be verified), the 2021--2025 CAGR gap
+	grows from 1.8 to 2.2 percentage points; over the
+	full sample the two strategies are indistinguishable (5.6\% against 5.7\% for price-only momentum).
+
+	\begin{table}[ht]
+		\centering
+		\small
+		\caption{CAGR net of assumed one-way transaction costs applied to monthly turnover.}
+		\label{tab:costs}
+		\begin{tabular}{llrrrr}
+			\toprule
+			Period & Strategy & 5 bps & 10 bps & 25 bps & 50 bps\\
+			\midrule
+			\multirow{2}{*}{2021--2025} & Price-only momentum  & 52.6\% & 52.2\% & 51.1\% & 49.2\%\\
+			                            & Momentum + sentiment & 50.8\% & 50.3\% & 49.1\% & 47.0\%\\
+			\midrule
+			\multirow{2}{*}{2012--2025} & Price-only momentum  & 8.5\% & 8.2\% & 7.2\% & 5.7\%\\
+			                            & Momentum + sentiment & 8.5\% & 8.2\% & 7.2\% & 5.6\%\\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+
+	\subsection{Robustness}
+	Figure~\ref{fig:robust} reports the HAC $t$-statistic for every specification. In 2021--2025 the sentiment increment is
+	negative in 15 of 16 cells. Four cells are nominally significant at the 5\% level, all of them \emph{negative}, but none
+	passes the Bonferroni threshold ($|t| > 2.96$; the most extreme is $-2.82$). Using sentiment alone ($w=1$) is clearly
+	worse: CAGR falls to 22--32\% against 53\% for price-only momentum, with $t$ between $-1.39$ and $-2.12$. Over 2012--2025
+	the estimates are small, mixed in sign and never significant, again reflecting sparse coverage. No specification produces a
+	significantly positive sentiment effect.
+
+	\begin{figure}[ht]
+		\centering
+		\includegraphics[width=0.95\textwidth]{figures/fig3_robustness.pdf}
+		\caption{HAC $t$-statistics of the sentiment increment (blend minus price-only momentum) across sentiment weights and
+			look-back windows. Blue: sentiment helps; red: sentiment hurts. * nominal $|t| > 1.96$; none exceeds the Bonferroni
+			threshold of 2.96.}
+		\label{fig:robust}
+	\end{figure}
+
+	% ==================================================
+	\section{Discussion}
+	% ==================================================
+
+	\textbf{Why does sentiment not help?} Three explanations are consistent with the evidence. First, \emph{coverage}: even in
+	2021--2025 most eligible stocks have no recent headline and receive a neutral rank, so the blend mostly reshuffles the
+	handful of covered names, which are typically large, well-followed banks whose news is already in the price. Second,
+	\emph{measurement}: VADER is a general-purpose lexicon applied to short English headlines, and finance-specific wording is
+	known to be misread by general dictionaries \citep{loughran2011liability}. Third, \emph{timing}: a 30-day average aligned
+	to a monthly holding period may be too slow for news that the \ngx\ prices within days, consistent with the weak results
+	at every look-back tested.
+
+	\textbf{Implications for ML portfolio design.} For the two-stage graph attention and reinforcement learning framework this
+	study feeds into, the result argues against adding lexicon sentiment as a naive ranking input: it raises turnover in a
+	market where trading is costly and episodic \citep{isichei2026characterising} without improving returns. If sentiment is
+	revisited, it should enter as a learned node feature scored by a finance-specific model, so that the model can assign it
+	zero weight where coverage is absent.
+
+	\textbf{Implications for investors.} At current coverage, trading \ngx\ stocks on headline tone did not improve on a simple
+	momentum rule, and a diversified equal-weight portfolio delivered the best risk-adjusted outcome in 2021--2025.
+
+	% ==================================================
+	\section{Limitations}
+	% ==================================================
+
+	The sample is short: 60 well-covered months, so the test cannot exclude moderate effects in either direction. Google News
+	results are capped search results rather than a complete archive, and timestamps are at the day level. Only headlines are
+	scored, not article bodies, with a general-purpose lexicon. The base strategy is momentum rather than the graph attention
+	model, so the result concerns sentiment's increment over prices, not over a learned ranker. The universe is the 38-stock
+	research panel without a point-in-time index-membership filter, returns are price-only (not dividend-adjusted) and in
+	nominal naira, and transaction costs are assumptions rather than measured \ngx\ fees. The robustness grid is exploratory;
+	we report all cells to limit selective reporting \citep{harvey2016cross}.
+
+	% ==================================================
+	\section{Conclusion}
+	% ==================================================
+
+	On the Nigerian Exchange, ticker-level headline sentiment scored with VADER does not add value to a momentum portfolio.
+	In the only period with adequate news coverage, adding sentiment lowers returns, raises turnover and is never significantly
+	beneficial across 16 specifications; before 2021 the signal is too sparse to matter. The binding constraint is data, not
+	method. We recommend that future African-market sentiment studies (i) report coverage diagnostics before performance,
+	(ii) use finance-specific and, where relevant, local-language models, (iii) test against strong naive baselines, and
+	(iv) evaluate increments with paired, autocorrelation-robust tests on look-ahead-free portfolios.
+
+	% ==================================================
+	\section*{Reproducibility}
+	% ==================================================
+	{\sloppy All results are produced by three scripts in the authors' research repository:
+	\texttt{analyze\_\allowbreak sentiment\_\allowbreak increment.py} (main ablation),
+	\texttt{analyze\_\allowbreak historical\_\allowbreak sentiment\_\allowbreak coverage.py} (coverage) and
+	\texttt{sentiment\_\allowbreak robustness.py} (robustness grid; its primary cell is asserted to reproduce the main
+	result). Figures are generated by \texttt{make\_\allowbreak figures.py} from the resulting tables.\par}
+
+	\begin{acks}
+		The authors thank the Centre for Cyberspace Studies, Nasarawa State University, Keffi, for supporting this research.
+	\end{acks}
+
+	\bibliography{references}
+
+\end{document}

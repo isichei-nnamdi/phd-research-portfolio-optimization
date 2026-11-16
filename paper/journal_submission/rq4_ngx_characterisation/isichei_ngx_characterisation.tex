@@ -1,0 +1,486 @@
+\documentclass[preprint,12pt,authoryear]{elsarticle}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{threeparttable}
+\usepackage{setspace}
+\usepackage{lineno}
+\usepackage[hidelinks]{hyperref}
+\usepackage[margin=2.5cm]{geometry}
+
+\newcommand{\ngx}{NGX}
+\pdfstringdefDisableCommands{\def\ngx{NGX}}
+\setlength{\emergencystretch}{2em}
+\journal{Borsa Istanbul Review}
+
+% Borsa Istanbul Review uses double-anonymised review: submit this file compiled with \anonymoustrue,
+% and the author details and declarations separately in title_page.tex. Use \anonymousfalse for the named version.
+\newif\ifanonymous
+\anonymousfalse
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Thin Trading, Currency Risk and Hidden Co-movement on the Nigerian Exchange: Stylised Facts for Machine-Learning Portfolio Design}
+
+\ifanonymous\else
+\author[miva]{Nnamdi Augustus Isichei\corref{cor1}}
+\ead{augustus@miva.university}
+\author[nsuk]{H. K. Oduwole}
+\ead{oduwolekh@nsuk.edu.ng}
+\author[chaku]{S. E. Chaku}
+\ead{chakushammah@nsuk.edu.ng}
+\author[bassey]{S. I. Bassey}
+\ead{dr.stevenba@gmail.com}
+\cortext[cor1]{Corresponding author.}
+\affiliation[miva]{organization={Department of Data Science, School of Computing, Miva Open University},
+	city={Abuja}, country={Nigeria}}
+\affiliation[nsuk]{organization={Department of Mathematics, Faculty of Natural and Applied Sciences, Nasarawa State University},
+	city={Keffi}, country={Nigeria}}
+\affiliation[chaku]{organization={[Department to confirm], Nasarawa State University},
+	city={Keffi}, country={Nigeria}}
+\affiliation[bassey]{organization={[Department and institution to confirm]},
+	city={[City]}, country={Nigeria}}
+\fi
+
+\begin{abstract}
+Machine-learning portfolio models inherit the statistical assumptions of the markets on which they are developed, yet the Nigerian Exchange (NGX), the largest equity market in West Africa, has rarely been characterised for this purpose. We document the stylised facts of 38 of the 42 stocks that were members of the NGX-30 index at any point between 2012 and 2025, including eight former constituents. Returns are non-normal for every stock and positively skewed for every stock; the Student-$t$ tail index is below four for 32 of 37 stocks, so return kurtosis is not reliably estimable. Zero-volume days are rare (median 0.09\%), but zero-return days are common (median 44\%), and since 2019 thin trading has split the market into two tiers: in each year the median bank has 14--28\% zero-return days and the median stock in other sectors 66--82\%. Thin trading hides co-movement: the mean pairwise correlation rises from 0.08 with daily returns to 0.23 with monthly returns, and rolling correlation nearly doubles in high-volatility windows. Volatility is persistent (median GARCH persistence 0.90) but shows no leverage effect; three stocks show the reverse. The illiquidity premium is not significant cross-sectionally. Finally, the composite's Sharpe ratio of 1.62 in naira falls to 0.44 in US dollars, below that of the S\&P 500, because the naira premium largely compensates for devaluations. We translate each fact into a design requirement for machine-learning portfolio systems on frontier markets.
+\end{abstract}
+
+\begin{keyword}
+Nigerian Exchange \sep frontier markets \sep thin trading \sep currency risk \sep machine learning \sep portfolio optimization
+\JEL G11 \sep G12 \sep G14 \sep G15 \sep C58
+\end{keyword}
+
+\end{frontmatter}
+
+\linenumbers
+\onehalfspacing
+
+% ======================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Portfolio models encode assumptions about the markets they are built for. Mean--variance optimisation \citep{markowitz1952portfolio} assumes that variance summarises risk and that the covariance matrix can be estimated reliably. Machine-learning (ML) portfolio systems, which learn asset rankings or portfolio weights from historical returns \citep{gu2020empirical,jiang2017deep}, add a further assumption: that the historical data faithfully record how prices move. In large developed markets these assumptions are imperfect but workable. In frontier markets, where trading is thin, prices can be stale for days, daily price movements are capped, and the currency can lose more than half its value within a year, each one can fail in ways that matter for investors.
+
+The Nigerian Exchange (\ngx) is the largest equity market in West Africa, yet it remains thinly studied in the empirical finance literature and almost absent from the ML portfolio literature. Studies of African markets have examined efficiency and predictability \citep{jefferis2005changing,mlambo2007efficient,ferrouhi2021calendar}, volatility \citep{alagidede2009modelling,aawaar2023equity}, the relation between trading volume, returns and volatility \citep{ngene2022stock}, the link between liquidity and efficiency \citep{smith2008liquidity}, and the response to the COVID-19 shock \citep{raifu2021reaction,akhtaruzzaman2022covid}. Most of this work uses index-level data, and none of it covers the 2023 unification of Nigeria's exchange-rate windows. Machine-learning return prediction has meanwhile been extended from the United States to emerging markets \citep{leippold2022machine,hanauer2023machine}, but not to African stocks. None of these studies asks the question an ML practitioner needs answered: \emph{what properties of NGX stock data must a learning-based portfolio system respect to work out of sample?}
+
+An earlier conference study by \citet{isichei2026characterising} took a first step by characterising 22 large, liquid \ngx\ stocks over 2015--2025. This article extends that work in five ways. First, we move from a hand-picked sample to 38 of the 42 stocks that were members of the NGX-30 index at any time between 2012 and 2025, including eight stocks that later left the index, which substantially reduces survivorship bias. Second, we add thin-trading measures: zero-return days \citep{lesmond1999new}, the \citet{amihud2002illiquidity} illiquidity ratio, and the share of returns at the daily price limit. Third, we add asymmetric GJR-GARCH \citep{glosten1993relation} and weekly-frequency volatility models, \citet{lo1988stock} variance-ratio tests, correlations at three sampling frequencies, rolling correlations, and a \citet{fama1973risk} test of whether illiquidity is priced. Fourth, we restate composite performance in US dollars and across exchange-rate regimes. Fifth, we audit the data and correct two conclusions of that study that were artefacts of unadjusted corporate actions and of comparing a naira-denominated composite with dollar-denominated benchmarks.
+
+The main findings are as follows.
+\begin{enumerate}
+	\item \textbf{Non-normality is universal and tails are extreme.} All 37 stocks with sufficient history reject normality and all are positively skewed. A Student-$t$ fit gives a tail index below four for 32 stocks, so the fourth moment, and hence kurtosis, may not exist.
+	\item \textbf{Liquidity risk is stale prices, not missing trades.} The median stock has a zero-volume day only 0.09\% of the time but a zero-return day 44\% of the time. From 2018 the zero-return share of the median non-bank stock rose from below 20\% to around 80\%, while that of the median bank stayed between 9\% and 28\%: the market has become two-tiered.
+	\item \textbf{Daily data hide co-movement.} The mean pairwise correlation is 0.08 with daily returns, 0.15 with weekly returns and 0.23 with monthly returns, and the average rolling correlation in high-volatility windows (0.14) is almost twice that in other windows (0.08).
+	\item \textbf{Volatility is persistent but not asymmetric.} The median GARCH(1,1) persistence is 0.90 (half-life about seven trading days), lower with weekly data (0.82), and no stock has a significant leverage effect; three have a significant \emph{inverse} effect.
+	\item \textbf{Illiquidity is not priced in the cross-section.} Neither the Amihud ratio nor the zero-return share significantly predicts next-month returns.
+	\item \textbf{The naira return premium is mostly currency compensation.} An equal-weighted NGX-30 composite earned 28.2\% a year in naira (Sharpe ratio 1.62) but 8.4\% in US dollars (0.44), against 12.8\% (0.80) for the S\&P 500. In dollars its volatility rises from 16\% to 27\% and its returns become strongly negatively skewed, because devaluations arrive as large one-day losses.
+\end{enumerate}
+
+These facts matter beyond Nigeria. Many frontier and smaller emerging markets share thin trading, price limits and managed currencies \citep{bekaert2002research,bekaert2007liquidity,lesmond2005liquidity,sterenczak2024illiquidity}, and ML models trained on such data will learn the artefacts unless the pipeline is designed for them. We therefore close by translating each fact into a concrete requirement for ML portfolio design.
+
+The rest of the paper is organised as follows. Section~\ref{sec:lit} reviews related work. Section~\ref{sec:data} describes the data and cleaning. Section~\ref{sec:method} sets out the methods. Section~\ref{sec:results} reports the results, Section~\ref{sec:robust} reconciles them with the earlier study, Section~\ref{sec:implications} draws the implications for ML portfolio design, and Section~\ref{sec:conclusion} concludes.
+
+% ======================================================================
+\section{Related literature}
+\label{sec:lit}
+
+\paragraph{Return distributions in emerging markets} Fat tails in asset returns have been recognised since \citet{mandelbrot1963variation}; \citet{cont2001empirical} summarises the stylised facts of heavy tails, volatility clustering and aggregational Gaussianity. Emerging-market returns depart further from normality than developed-market returns and are often positively skewed \citep{bekaert1998distributional}. Fat tails and volatility clustering are also present in the daily returns of frontier markets \citep{aslam2023investigating}, and the tail index of individual stock returns varies over time \citep{nicolau2023tail}. Heavy tails weaken variance as a risk measure and motivate tail-based measures such as conditional value-at-risk (CVaR) \citep{rockafellar2000optimization}.
+
+\paragraph{Thin trading and non-synchronous prices} When a stock does not trade, or trades without its price changing, its recorded return is zero and the price adjustment is deferred. \citet{scholes1977estimating} show that such non-synchronous trading biases betas, \citet{epps1979comovements} shows that correlations measured over short intervals understate co-movement, an effect that persists whether time is measured in calendar time, trade time or volume time \citep{chang2021epps}, and \citet{lo1990econometric} show that non-synchronous trading induces spurious autocorrelation. \citet{lesmond1999new} use the proportion of zero-return days as a transaction-cost proxy, and \citet{bekaert2007liquidity} and \citet{lesmond2005liquidity} show that it is a useful liquidity measure in emerging markets where volume data are poor. For African markets, \citet{ngene2022stock} study the joint dynamics of returns, trading volume and volatility. \citet{amihud2002illiquidity} relates price impact per unit of trading value to expected returns, and \citet{amihud2021pricing} show that the risk of the illiquidity factor is priced with a time-varying premium. Evidence for less developed markets is weaker: across fourteen Central and Eastern European emerging and frontier markets, the illiquidity--return relation depends on how long investors hold their positions \citep{sterenczak2024illiquidity}.
+
+\paragraph{Price limits} Daily price limits truncate observed returns and spill volatility into later days \citep{kim1997price}. On Borsa Istanbul, whether a limit hit dampens or spills over volatility depends on whether the upper or lower limit is hit and on when the hit begins and ends \citep{aktas2021volatility}. Price limits therefore distort both the distribution and the time-series dependence of daily returns.
+
+\paragraph{Volatility dynamics} GARCH models \citep{engle1982autoregressive,bollerslev1986generalized} capture volatility clustering and remain hard to beat in forecasting comparisons \citep{hansen2005forecast}. The leverage effect, whereby negative shocks raise volatility more than positive shocks \citep{black1976studies}, is captured by asymmetric specifications such as GJR-GARCH \citep{glosten1993relation}. For eight major African markets, \citet{aawaar2023equity} select among symmetric and asymmetric GARCH models and find that index volatility is persistent and driven by exchange rates, interest rates, oil prices and the COVID-19 shock.
+
+\paragraph{Efficiency and predictability in African markets} Evidence on weak-form efficiency in African markets is mixed. \citet{jefferis2005changing} and \citet{mlambo2007efficient} report predictability in several markets, with efficiency improving over time in some, \citet{smith2008liquidity} links inefficiency to illiquidity, and \citet{alagidede2009modelling} document volatility clustering and departures from the random walk. More recent studies find day-of-the-week and month-of-the-year effects in several African markets over 2009--2019 \citep{ferrouhi2021calendar} and long-range dependence in frontier markets \citep{aslam2023investigating}. Consistent with the adaptive markets view, efficiency varies over time, and small market size alone does not make a market less efficient \citep{ronkko2024adaptive}. Efficiency can also deteriorate in crises, as it did in developed markets during the COVID-19 outbreak \citep{ozkan2021impact}.
+
+\paragraph{Correlation structure} Correlations rise in down markets and periods of stress \citep{longin2001extreme,ang2002asymmetric}, although measured increases in correlation are partly a mechanical consequence of higher volatility \citep{forbes2002no}. Both effects reduce diversification exactly when it is needed. Contagion across markets intensified during the COVID-19 crisis \citep{akhtaruzzaman2021financial}, and risk spilled over from the United States to African markets, with Nigeria a net recipient \citep{akhtaruzzaman2022covid}. Within Nigeria, the returns of listed firms reacted negatively to global COVID-19 cases and deaths \citep{raifu2021reaction}. Regional links are weak: the Nigerian market is only loosely connected to the other West African exchanges \citep{emenike2021interdependence}.
+
+\paragraph{Currency risk and frontier-market diversification} For an international investor, frontier-market returns are inseparable from exchange-rate risk. In Sub-Saharan African frontier markets, stock prices and exchange rates move between distinct low- and high-volatility regimes \citep{korley2021regime}. Frontier markets offer greater diversification opportunities than emerging markets, but mainly for investors with a high risk appetite \citep{thomas2022role}. Whether the local-currency premium survives conversion into a common currency is therefore central to the case for investing in them.
+
+\paragraph{ML portfolio design} ML methods have improved return prediction in the United States \citep{gu2020empirical,chen2024deep}, and \citet{kelly2024virtue} show theoretically that highly parameterised models can capture more predictability than simple ones. The evidence now extends beyond the United States. In China, liquidity is the most important predictor and transaction costs matter for performance \citep{leippold2022machine}. In 32 emerging markets, ML long--short strategies earn significant returns after transaction costs \citep{hanauer2023machine}, and ML predictability holds internationally \citep{cakici2023machine}. Deep reinforcement learning has been applied to portfolio allocation \citep{jiang2017deep}, including with graph convolutions that encode relations between assets \citep{soleymani2021deep}. Graph attention networks \citep{velickovic2018graph} have been adapted to model time-varying relations between stocks \citep{lei2024drgat}. For a frontier market, \citet{ngo2023reinforcement} compare reinforcement learning with deep learning and mean--variance portfolios on Vietnamese and US data. Most of these methods are developed on deep, liquid markets with continuous trading. Simple benchmarks such as the equal-weighted portfolio remain hard to beat once estimation error is considered \citep{demiguel2009optimal}, and shrinkage estimators, linear \citep{ledoit2004honey} or nonlinear \citep{ledoit2022quadratic}, are often needed to make covariance matrices usable. Our contribution is to establish, for a frontier market, which properties of the data such methods must respect.
+
+% ======================================================================
+\section{Data}
+\label{sec:data}
+
+\subsection{Universe}
+
+The universe consists of every stock that was a member of the NGX-30 index, which tracks the 30 most capitalised and liquid stocks on the exchange, at any time between January 2012 and December 2025. Membership dates were reconstructed from index rebalancing announcements. The reconstructed membership has 42 stocks: 30 members at the end of 2025 and 12 former members, of which eight left the index through rebalancing, three through delisting and one through merger. Daily open, high, low and close prices and share volume were collected from Investing.com and checked against the \ngx\ data portal. Price histories could not be obtained for three former members, Diamond Bank (merged into Access Bank in 2019), 11 Plc (formerly Mobil Oil Nigeria, delisted in 2021) and Union Bank of Nigeria (delisted in 2023), because the data provider removes the history of delisted securities.
+
+A further former member, GSK Consumer Nigeria, is excluded because the only available price file corresponds to a GSK plc depositary-receipt series rather than the \ngx-listed stock, which leaves 38 stocks. Because the three stocks without data left the index through merger or delisting, the sample reduces survivorship bias substantially but does not remove it. In addition, the price history of Access Holdings begins in March 2022, when the holding company replaced Access Bank Plc on the exchange, so the Access group is absent from the panel before 2022. Stock-level statistics require at least 500 daily returns; this excludes Aradel Holdings (listed in October 2024), leaving 37 stocks for stock-level analysis. All 38 stocks enter the correlation and composite analyses for the periods in which they have data. Table~\ref{tab:universe} summarises the sample by sector.
+
+\begin{table}[ht]
+	\centering
+	\caption{Sample composition. Former constituents left the NGX-30 index before the end of 2025 but remain in the sample for the period in which they have data.}
+	\label{tab:universe}
+	\small
+	\begin{tabular}{lccp{6.2cm}}
+		\toprule
+		Sector & Stocks & Former & Examples \\
+		\midrule
+		Financial & 11 & 1 & Zenith Bank, GTCO, Access, UBA, FBN Holdings \\
+		Consumer goods & 10 & 5 & Nestl\'e, Dangote Sugar, Nigerian Breweries \\
+		Oil and gas & 5 & 1 & Seplat, TotalEnergies, Oando \\
+		Industrial and agro-ind. & 6 & 1 & Dangote Cement, Lafarge (WAPCO), Presco \\
+		ICT & 2 & 0 & MTN Nigeria, Airtel Africa \\
+		Conglomerate and agriculture & 4 & 0 & Transcorp, NASCON, Okomu Oil \\
+		\midrule
+		Total & 38 & 8$^{a}$ & \\
+		\bottomrule
+	\end{tabular}
+
+	\vspace{2pt}
+	\footnotesize $^{a}$ Conoil, Julius Berger, Flour Mills, Sterling Financial Holdings, Unilever Nigeria, PZ Cussons, Cadbury Nigeria and Honeywell Flour Mills. Four other former members are not in the sample: GSK Consumer Nigeria (excluded, see text) and Diamond Bank, 11 Plc and Union Bank of Nigeria (no price history available).
+\end{table}
+
+\subsection{Cleaning}
+
+Simple daily returns are computed from closing prices; returns are not computed across missing days. The \ngx\ limits daily price movements to $\pm$10\%, so a daily return larger than 20\% in absolute value cannot be a genuine price move. Seven such returns occur, all associated with unadjusted capital reconstructions or data errors (two consecutive reversals for ETI in October 2012, one return for Zenith Bank in March 2020, a 206\% return for Wema Bank in August 2020, and three returns between $-75$\% and $+340$\% for Transcorp in 2022 and 2024). We set these returns to missing. This step matters: in the sample of \citet{isichei2026characterising}, Transcorp's unadjusted returns produced an excess kurtosis of 968 and a variance process with a unit root; after cleaning, its excess kurtosis is 1.1. We report all flagged returns in the replication package.
+
+\subsection{Composite, exchange rate and benchmarks}
+
+We construct an equal-weighted composite of the stocks that are members of the NGX-30 on each day. This composite is not the official NGX All-Share Index, which is capitalisation-weighted; it represents the investable large-capitalisation universe faced by a domestic investor who diversifies equally. US-dollar returns are $r^{\mathrm{USD}}_{t}=(1+r^{\mathrm{NGN}}_{t})\,S_{t-1}/S_{t}-1$, where $S_t$ is the daily naira-per-dollar rate from Yahoo Finance (NGN=X). This series contains isolated erroneous quotes and short spells in which the quote switches between the Central Bank of Nigeria's official rate and the investors' and exporters' window rate; we remove quotes more than 20\% from their 11-day rolling median and jumps of more than 8\% that reverse within ten trading days, and carry the previous rate forward. Genuine devaluations, which do not reverse, are retained. Before June 2023 the official rate was overvalued relative to parallel-market rates and foreign investors faced repatriation delays, so dollar returns before that date overstate what a foreign investor could actually realise. The S\&P 500 index and the iShares MSCI Emerging Markets ETF (EEM), both in US dollars and from Yahoo Finance, serve as developed and emerging benchmarks. Sharpe ratios use a zero risk-free rate for comparability across currencies, as in \citet{isichei2026characterising}.
+
+% ======================================================================
+\section{Methods}
+\label{sec:method}
+
+\paragraph{Distributions} For each stock we report the annualised mean and volatility of daily returns, skewness, excess kurtosis, the \citet{jarque1980efficient} test, and the one-day 95\% historical value-at-risk (VaR) and CVaR. Because sample kurtosis is unreliable when tails are very heavy, we also fit a Student-$t$ GARCH(1,1) model and report the estimated degrees of freedom $\nu$, the tail index: moments of order $\nu$ and above do not exist, so $\nu<4$ implies an infinite fourth moment.
+
+\paragraph{Liquidity} We report the share of zero-volume days; the share of zero-return days \citep{lesmond1999new}; the coefficient of variation of daily volume and the median-to-mean volume ratio, which measure how episodic trading is; the \citet{amihud2002illiquidity} ratio $|r_t|/(P_t V_t)$ per million naira traded; and the share of returns within half a percentage point of the $\pm$10\% limit.
+
+\paragraph{Volatility} We estimate a GARCH(1,1) model \citep{bollerslev1986generalized}
+\begin{equation}
+	\sigma_t^2=\omega+\alpha\varepsilon_{t-1}^2+\beta\sigma_{t-1}^2
+\end{equation}
+by Gaussian quasi-maximum likelihood with robust standard errors \citep{bollerslev1992quasi}, and report persistence $\alpha+\beta$ and the half-life, $\ln 0.5$ divided by $\ln(\alpha+\beta)$. To test for asymmetry we estimate the GJR-GARCH(1,1) model \citep{glosten1993relation}
+\begin{equation}
+	\sigma_t^2=\omega+(\alpha+\gamma\,\mathbf{1}[\varepsilon_{t-1}<0])\,\varepsilon_{t-1}^2+\beta\sigma_{t-1}^2,
+\end{equation}
+where $\gamma>0$ indicates a leverage effect and $\gamma<0$ an inverse one. Because stale prices and price limits can create spurious clustering in daily data, we re-estimate GARCH(1,1) on weekly returns.
+
+\paragraph{Efficiency} We apply augmented Dickey--Fuller tests \citep{dickey1979distribution} to log prices, report first-order autocorrelation of daily log returns and the \citet{ljung1978measure} $Q(10)$ statistic, and compute the \citet{lo1988stock} variance ratio $\text{VR}(q)$ for $q=2,5,10$ with the heteroskedasticity-robust statistic $z^{*}(q)$. Under a random walk $\text{VR}(q)=1$; values above one indicate positive autocorrelation.
+
+\paragraph{Correlation} We compute pairwise Pearson correlations of daily, weekly and monthly log returns, built by summing cleaned daily log returns, using all overlapping observations (at least 250 days, 52 weeks or 24 months). If the low daily correlations reflect non-synchronous trading rather than genuine independence, correlations should rise with the sampling interval \citep{epps1979comovements,lo1990econometric}. We also compute the average pairwise correlation among index members in rolling 126-day windows and compare windows in the top quintile of composite volatility with the rest.
+
+\paragraph{Pricing of illiquidity} Each month we regress the next month's stock return on standardised values of the stock's log Amihud ratio, zero-return share, return and return volatility measured in the current month, using index members only, and average the coefficients over months \citep{fama1973risk}, with \citet{newey1987simple} standard errors (three lags).
+
+% ======================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Return distributions and price limits}
+
+Table~\ref{tab:summary} summarises the cross-section of stock-level statistics; Table~\ref{tab:appendix} in the Appendix reports them stock by stock. Annualised volatility averages 44\% and ranges from 28\% (Airtel Africa, BUA Foods) to 63\% (Livestock Feeds). The Jarque--Bera test rejects normality for all 37 stocks at the 1\% level, and all 37 are positively skewed, the opposite of the negative skewness typical of developed-market indices (the S\&P 500's daily skewness over the same period is $-0.37$). Median excess kurtosis is 3.9, but this understates the tail problem: the Student-$t$ tail index is below four for 32 stocks (median 2.5), so the population kurtosis is likely infinite and sample kurtosis is not a stable statistic.
+
+\begin{table}[ht]
+	\centering
+	\caption{Cross-sectional summary of stock-level statistics (37 stocks, daily data, 2012--2025).}
+	\label{tab:summary}
+	\small
+	\begin{threeparttable}
+	\begin{tabular}{lrrrr}
+		\toprule
+		Statistic & Median & Min & Max & Stocks meeting criterion \\
+		\midrule
+		Annualised volatility (\%) & 45.7 & 27.9 & 63.1 & --- \\
+		Skewness & 0.29 & 0.04 & 1.86 & 37 positive \\
+		Excess kurtosis & 3.89 & 0.47 & 22.9 & 37 reject normality (JB, 1\%) \\
+		Student-$t$ tail index $\nu$ & 2.47 & 2.05 & 7.02 & 32 with $\nu<4$ \\
+		CVaR minus VaR, 95\% (pp) & $-2.1$ & $-3.4$ & $-0.1$ & --- \\
+		Returns at $\pm$10\% limit (\%) & 2.1 & 0.7 & 6.8 & mean 2.4\% \\
+		\midrule
+		Zero-volume days (\%) & 0.09 & 0.00 & 3.8 & --- \\
+		Zero-return days (\%) & 44.0 & 10.2 & 92.0 & --- \\
+		Median/mean volume & 0.38 & 0.01 & 0.69 & 13 below 0.30 \\
+		\midrule
+		GARCH persistence, daily & 0.90 & 0.74 & 1.00 & 19 above 0.90 \\
+		GARCH persistence, weekly & 0.82 & 0.25 & 1.00 & 10 above 0.90 \\
+		GJR asymmetry $\gamma$ & $-0.02$ & $-0.16$ & 0.10 & 0 positive, 3 negative (5\%) \\
+		\midrule
+		Lag-1 autocorrelation & 0.04 & $-0.12$ & 0.25 & 26 significant (20 positive) \\
+		$z^{*}$, VR(2) & 1.39 & $-4.2$ & 7.3 & 17 reject random walk (5\%) \\
+		\bottomrule
+	\end{tabular}
+	\begin{tablenotes}\footnotesize
+		\item Autocorrelation is significant if $|\hat\rho_1|>2/\sqrt{n}$. VaR and CVaR are one-day historical estimates of simple returns; the CVaR--VaR gap is in percentage points. Weekly persistence is from GARCH(1,1) on weekly log returns.
+	\end{tablenotes}
+	\end{threeparttable}
+\end{table}
+
+Tail measures confirm that VaR alone is a poor risk summary. The expected loss beyond the 95\% VaR exceeds the VaR by a median of 2.1 percentage points a day. For three stocks with more than 85\% zero-return days (BUA Foods, Geregu Power and Airtel Africa) the historical 95\% VaR is exactly zero: on most days the price does not move, so a risk model based on daily VaR would classify them as riskless. Their CVaR is near zero too, for the same reason. Thin trading therefore does not merely add noise to risk estimates; it can make a risky stock look riskless.
+
+The $\pm$10\% price limit is visible in the data: on average 2.4\% of daily returns lie within half a percentage point of the limit, and the share rose to 5.8\% in 2024. Limit-truncated returns spill into subsequent days \citep{kim1997price}, which contributes to the positive autocorrelation reported in Section~\ref{sec:efficiency}.
+
+\subsection{Liquidity: stale prices and a two-tier market}
+
+Zero-volume days, the conventional measure of illiquidity, are almost absent: the median stock records no trade on 0.09\% of days and the maximum is 3.8\% (Conoil). Zero-return days tell a different story. The median stock's closing price is unchanged on 44\% of trading days, and for BUA Foods, Geregu Power and Airtel Africa the share exceeds 85\%. Stocks therefore trade, but in quantities that frequently leave the recorded closing price unchanged. Trading is also episodic: the median-to-mean volume ratio is 0.38, and 13 stocks are below 0.30, so a typical day's volume is a small fraction of the average day's.
+
+Figure~\ref{fig:zero} shows how this has evolved. Until 2017 banks and other stocks had similar zero-return shares, between 9\% and 19\%. From 2018 the two groups diverged: the median non-bank stock's share rose to 70\% in 2019 and 82\% in 2025, while the median bank's stayed between 13\% and 28\%. The \ngx\ has become a two-tier market in which bank shares trade with genuine daily price discovery and most other large stocks do not. Because zero-volume days did not rise at the same time, the break reflects trades that do not move the official closing price rather than an absence of trading. We do not attribute it to a specific change in exchange rules or data recording; establishing the cause requires the exchange's rulebook history and is left for future work.
+
+\begin{figure}[ht]
+	\centering
+	\includegraphics[width=0.95\linewidth]{figures/fig1_zero_returns.pdf}
+	\caption{Share of trading days with a zero return, median across NGX-30 members, banks versus all other sectors, 2012--2025.}
+	\label{fig:zero}
+\end{figure}
+
+\subsection{Volatility dynamics}
+
+Volatility is persistent. The median daily GARCH(1,1) persistence is 0.90, 19 of 37 stocks exceed 0.90, and the median half-life of a volatility shock is 6.8 trading days. Only one stock, Geregu Power, is estimated at the integrated boundary; it also has 89\% zero-return days. With weekly returns, which are less affected by stale prices and price limits, median persistence falls to 0.82 and only 10 stocks exceed 0.90, so part of the daily persistence reflects microstructure rather than fundamental volatility clustering.
+
+There is no evidence of a leverage effect. The GJR asymmetry coefficient is not significantly positive for any stock and is significantly negative at the 5\% level for three (TotalEnergies, Presco and Conoil), where positive shocks raise volatility more than negative ones. The median $\gamma$ is $-0.02$, and the GJR model improves the Akaike information criterion for only 14 of 37 stocks. This inverse asymmetry is consistent with the universal positive skewness and with the price limit: large positive moves on thinly traded stocks tend to be followed by further limit moves as prices catch up. \citet{isichei2026characterising} proposed asymmetric GARCH as a necessary extension; the evidence here suggests that symmetric specifications are adequate for this market.
+
+\subsection{Market efficiency}
+\label{sec:efficiency}
+
+Prices behave like random walks in levels: the augmented Dickey--Fuller test fails to reject a unit root in log prices for 36 of 37 stocks at the 5\% level (the exception is Nestl\'e, $p=0.04$). Returns, however, are predictable in the short run. First-order autocorrelation is significant for 26 stocks, positive for 20 of them, and the Ljung--Box $Q(10)$ test rejects for 29. The robust variance-ratio test rejects the random walk at the 5\% level for 17 stocks at $q=2$, 14 at $q=5$ and 11 at $q=10$. Most rejections have VR$(q)>1$, indicating positive dependence (13, 10 and 8 stocks, respectively); a minority, including Lafarge (WAPCO), TotalEnergies and Flour Mills, show significant mean reversion.
+
+Positive autocorrelation is what non-synchronous trading and price limits would produce \citep{lo1990econometric,kim1997price}, so it need not indicate exploitable mispricing after costs. The rank correlation between a stock's zero-return share and its lag-1 autocorrelation is small ($-0.07$), however, so stale prices do not explain all of the dependence, which is consistent with the predictability reported for other African and frontier markets \citep{mlambo2007efficient,ferrouhi2021calendar,aslam2023investigating}.
+
+\subsection{Correlation structure}
+
+Table~\ref{tab:corr} and Figure~\ref{fig:corrfreq} show that daily correlations are low but misleading. Across 702 stock pairs, the mean daily correlation is 0.08 and 41\% of pairs are below 0.05. With weekly returns the mean doubles to 0.15, and with monthly returns it triples to 0.23, with 32\% of pairs above 0.30. Bank pairs are the most correlated at every frequency (0.26 daily, 0.43 monthly), and the highest monthly correlation is between Zenith Bank and GTCO (0.74). Figure~\ref{fig:heatmap} in the Appendix shows the banking cluster in the daily matrix.
+
+\begin{table}[ht]
+	\centering
+	\caption{Pairwise return correlations by sampling frequency, 2012--2025.}
+	\label{tab:corr}
+	\small
+	\begin{tabular}{lrrr}
+		\toprule
+		& Daily & Weekly & Monthly \\
+		\midrule
+		Stock pairs & 702 & 702 & 666 \\
+		Mean correlation & 0.079 & 0.151 & 0.227 \\
+		Median correlation & 0.064 & 0.148 & 0.243 \\
+		Share of pairs above 0.30 (\%) & 2.7 & 8.7 & 32.0 \\
+		Share of pairs below 0.05 (\%) & 40.9 & 18.8 & 12.8 \\
+		Mean, bank--bank pairs & 0.256 & 0.372 & 0.432 \\
+		Mean, all other pairs & 0.063 & 0.133 & 0.209 \\
+		Highest pair & Access--UBA & Zenith--GTCO & Zenith--GTCO \\
+		& 0.570 & 0.636 & 0.738 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+	\centering
+	\includegraphics[width=0.95\linewidth]{figures/fig2_correlation_frequency.pdf}
+	\caption{Distribution of pairwise return correlations by sampling frequency. Boxes show the interquartile range and median of all pairs; dots show bank--bank pairs.}
+	\label{fig:corrfreq}
+\end{figure}
+
+This is the \citet{epps1979comovements} effect in an acute form: when prices are stale on almost half of all days, daily returns record co-movement with a lag, and daily correlations understate the dependence relevant to a monthly investor by a factor of about three. A diversification analysis based on daily correlations would therefore overstate the benefits of holding many \ngx\ stocks.
+
+Correlation also varies over time (Figure~\ref{fig:rolling}). The rolling average pairwise correlation peaked above 0.20 in 2014 and around the 2020 COVID-19 shock, and rose again after the 2023 exchange-rate unification. Its correlation with rolling composite volatility is 0.83, and its average in the most volatile fifth of windows (0.14) is almost twice that in the remaining windows (0.08). Part of this co-movement may be mechanical \citep{forbes2002no}, but for an investor the consequence is the same: diversification weakens when volatility is high \citep{longin2001extreme,ang2002asymmetric}. Average correlation also fell after 2017, when zero-return days rose, which is consistent with stale prices suppressing measured daily correlation.
+
+\begin{figure}[ht]
+	\centering
+	\includegraphics[width=0.95\linewidth]{figures/fig3_rolling_correlation.pdf}
+	\caption{Average pairwise correlation of daily returns among NGX-30 members (top) and annualised volatility of the equal-weighted composite (bottom), 126-day rolling windows. Shaded areas mark the 2016 recession, the COVID-19 shock and the 2023--2024 exchange-rate unification.}
+	\label{fig:rolling}
+\end{figure}
+
+\subsection{Is illiquidity priced?}
+
+Table~\ref{tab:fm} reports the Fama--MacBeth regressions over 164 months. The coefficient on the log Amihud ratio is positive, 0.35 percentage points a month per standard deviation, but not significant ($t=1.28$), and the zero-return share has no predictive power ($t=0.23$). Neither the previous month's return nor its volatility predicts the cross-section. The average intercept of 1.95\% a month ($t=2.98$) reflects the strong naira-denominated market return. Unlike \citet{amihud2002illiquidity} for US stocks and \citet{bekaert2007liquidity} at the market level in emerging economies, we find no reliable illiquidity premium within the NGX-30, consistent with evidence that the illiquidity premium in emerging and frontier markets is not uniform and depends on investors' holding period \citep{sterenczak2024illiquidity}. The cross-section is small, so the test has limited power, but the practical implication is that the cost of trading illiquid \ngx\ stocks is not clearly compensated by higher returns.
+
+\begin{table}[ht]
+	\centering
+	\caption{Fama--MacBeth regressions of next-month stock returns on current-month characteristics, NGX-30 members, 2012--2025.}
+	\label{tab:fm}
+	\small
+	\begin{threeparttable}
+	\begin{tabular}{lrr}
+		\toprule
+		Variable (standardised) & Mean coefficient (\% per month) & Newey--West $t$ \\
+		\midrule
+		Intercept & 1.95 & 2.98 \\
+		Log Amihud illiquidity & 0.35 & 1.28 \\
+		Zero-return share & 0.05 & 0.23 \\
+		Current-month return & $-0.17$ & $-0.55$ \\
+		Current-month volatility & 0.18 & 0.57 \\
+		\midrule
+		Months & \multicolumn{2}{c}{164} \\
+		\bottomrule
+	\end{tabular}
+	\begin{tablenotes}\footnotesize
+		\item Each month the cross-section requires at least 15 stocks with complete data. Characteristics are standardised cross-sectionally each month; Newey--West standard errors use three lags.
+	\end{tablenotes}
+	\end{threeparttable}
+\end{table}
+
+\subsection{Currency and the composite return}
+
+\citet{isichei2026characterising} reported that the \ngx\ composite's Sharpe ratio was nearly twice the S\&P 500's. That comparison set naira returns against dollar returns. Table~\ref{tab:fx} and Figure~\ref{fig:fx} restate the comparison in a common currency. Over 2012--2025 the equal-weighted NGX-30 composite earned 28.2\% a year in naira with a Sharpe ratio of 1.62, but only 8.4\% a year in US dollars with a Sharpe ratio of 0.44, below the S\&P 500 (12.8\%, 0.80) though above the MSCI emerging markets ETF (4.7\%, 0.33). Conversion also raises the composite's volatility from 16\% to 27\% a year, turns its skewness from $+0.27$ to $-2.89$ because devaluations arrive as large one-day losses, and deepens its maximum drawdown from 52\% to 72\%.
+
+\begin{table}[ht]
+	\centering
+	\caption{Equal-weighted NGX-30 composite in naira and US dollars versus global benchmarks, by exchange-rate period.}
+	\label{tab:fx}
+	\small
+	\begin{threeparttable}
+	\begin{tabular}{llrrrr}
+		\toprule
+		Period & Series & CAGR (\%) & Vol. (\%) & Sharpe & Max DD (\%) \\
+		\midrule
+		\multirow{4}{*}{2012--2015} & NGX composite, naira & 27.0 & 17.8 & 1.43 & $-39.8$ \\
+		& NGX composite, US\$ & 19.9 & 23.4 & 0.89 & $-52.2$ \\
+		& S\&P 500 & 12.5 & 12.8 & 0.99 & $-12.4$ \\
+		& MSCI EM (EEM) & $-2.7$ & 18.8 & $-0.05$ & $-30.2$ \\
+		\midrule
+		\multirow{4}{*}{2016--2019} & NGX composite, naira & 9.9 & 15.3 & 0.69 & $-42.5$ \\
+		& NGX composite, US\$ & $-6.4$ & 25.6 & $-0.12$ & $-48.6$ \\
+		& S\&P 500 & 12.2 & 12.9 & 0.96 & $-19.8$ \\
+		& MSCI EM (EEM) & 11.1 & 18.1 & 0.67 & $-26.6$ \\
+		\midrule
+		\multirow{4}{*}{\shortstack[l]{2020 to\\13 Jun 2023}} & NGX composite, naira & 23.8 & 14.4 & 1.55 & $-32.1$ \\
+		& NGX composite, US\$ & 14.6 & 21.0 & 0.76 & $-32.9$ \\
+		& S\&P 500 & 9.2 & 24.3 & 0.48 & $-33.9$ \\
+		& MSCI EM (EEM) & $-1.1$ & 24.9 & 0.08 & $-39.8$ \\
+		\midrule
+		\multirow{4}{*}{\shortstack[l]{14 Jun 2023\\to 2025}} & NGX composite, naira & 73.3 & 16.8 & 3.35 & $-16.0$ \\
+		& NGX composite, US\$ & 7.8 & 39.8 & 0.40 & $-55.6$ \\
+		& S\&P 500 & 19.7 & 15.1 & 1.27 & $-18.9$ \\
+		& MSCI EM (EEM) & 15.9 & 16.3 & 0.99 & $-17.3$ \\
+		\midrule
+		\multirow{4}{*}{Full sample} & NGX composite, naira & 28.2 & 16.1 & 1.62 & $-52.4$ \\
+		& NGX composite, US\$ & 8.4 & 27.2 & 0.44 & $-71.8$ \\
+		& S\&P 500 & 12.8 & 16.8 & 0.80 & $-33.9$ \\
+		& MSCI EM (EEM) & 4.7 & 19.9 & 0.33 & $-39.8$ \\
+		\bottomrule
+	\end{tabular}
+	\begin{tablenotes}\footnotesize
+		\item Dollar returns use the daily naira--dollar rate described in Section~\ref{sec:data}. Sharpe ratios use a zero risk-free rate. The 14 June 2023 split marks the unification of Nigeria's official exchange-rate windows.
+	\end{tablenotes}
+	\end{threeparttable}
+\end{table}
+
+\begin{figure}[ht]
+	\centering
+	\includegraphics[width=0.95\linewidth]{figures/fig4_currency_wealth.pdf}
+	\caption{Growth of one unit invested in January 2012: equal-weighted NGX-30 composite in naira and in US dollars, the S\&P 500 and the MSCI emerging markets ETF (log scale). Shaded areas as in Figure~\ref{fig:rolling}.}
+	\label{fig:fx}
+\end{figure}
+
+The sub-periods show that the gap between the two currencies is concentrated in the devaluations. In 2016, when the naira was floated, the composite rose 2\% in naira but fell 36\% in dollars. From 2020 until the June 2023 unification, when the official rate was held nearly fixed, the composite returned 14.6\% a year in dollars, more than the S\&P 500; because that rate was overvalued and foreign investors faced repatriation delays, this figure overstates what a foreign investor could have realised. After the unification the naira lost about half its value in 2023 and a further 40\% in 2024: the composite rose 86\% and 64\% in naira in those years but fell 8\% and 5\% in dollars. In 2025, with the naira firmer, it gained 67\% in dollars. Over June 2023 to December 2025 as a whole, the composite returned 73.3\% a year in naira but only 7.8\% in dollars, with a dollar volatility of 40\% and a drawdown of 56\%. For a domestic investor whose liabilities are in naira, the naira figures are the relevant ones, but they largely compensate for inflation and depreciation. A model evaluated only on nominal naira returns will report impressive Sharpe ratios that say little about real or external purchasing power.
+
+The composite's annualised volatility in naira (16\%) is similar to the S\&P 500's despite stock volatilities averaging 44\%. This reflects low measured daily correlation, which, as shown above, is partly an artefact of stale prices, so the composite's daily volatility probably understates its true risk.
+
+% ======================================================================
+\section{Reconciliation with earlier results}
+\label{sec:robust}
+
+Table~\ref{tab:reconcile} compares the headline results of this paper with those of \citet{isichei2026characterising}. Most findings carry over to the larger universe and longer sample: universal non-normality, mean volatility of about 44\%, median GARCH persistence of about 0.90, rare zero-volume days, and a banking cluster as the only dense correlation structure. Three conclusions change. First, Transcorp's extreme kurtosis and unit-root variance were caused by unadjusted capital reconstructions, not by the stock's genuine behaviour; after cleaning it needs no special treatment. Second, the composite's Sharpe advantage over global benchmarks disappears when measured in a common currency. Third, the earlier recommendation of asymmetric GARCH is not supported: no stock shows a leverage effect. The new thin-trading, frequency and currency analyses add findings that the earlier study could not detect.
+
+\begin{table}[ht]
+	\centering
+	\caption{Headline results: \citet{isichei2026characterising} versus this article.}
+	\label{tab:reconcile}
+	\small
+	\begin{tabular}{p{4.6cm}p{4.3cm}p{5.4cm}}
+		\toprule
+		& Earlier study & This article \\
+		\midrule
+		Sample & 22 stocks, 2015--2025, selected for liquidity & 38 NGX-30 members, 2012--2025, incl.\ 8 former members \\
+		Normality rejected & 22 of 22 & 37 of 37 \\
+		Positive skewness & 19 of 20 (excl.\ outliers) & 37 of 37 \\
+		Median excess kurtosis & 4.79 & 3.89; tail index $<4$ for 32 stocks \\
+		Mean annualised volatility & 43.3\% & 44.1\% \\
+		Median GARCH persistence & 0.912 & 0.903 daily; 0.817 weekly \\
+		Leverage effect & Not tested & None; 3 inverse \\
+		Zero-volume days & 7 in total & Median 0.09\% of days \\
+		Zero-return days & Not measured & Median 44\%; two-tier since 2018 \\
+		Mean pairwise correlation & 0.109 (daily) & 0.08 daily, 0.15 weekly, 0.23 monthly \\
+		Lag-1 autocorrelation & 8 of 22 with $|\rho_1|>0.10$ & 26 of 37 significant; VR rejects for 17 \\
+		Transcorp & Outlier, kurtosis 968 & Data error; excess kurtosis 1.1 after cleaning \\
+		Composite Sharpe ratio & 1.40 (naira) & 1.62 naira; 0.44 US\$ (S\&P 500: 0.80) \\
+		Illiquidity premium & Not tested & Not significant \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+% ======================================================================
+\section{Implications for machine-learning portfolio design}
+\label{sec:implications}
+
+Each finding implies a design requirement for ML portfolio systems on the \ngx\ and similar frontier markets.
+
+\paragraph{1. Screen liquidity on stale prices, not on missing trades} A screen that excludes stocks with zero-volume days removes almost nothing on the \ngx, because zero-volume days are rare. The zero-return share identifies the stocks whose prices are not being discovered daily and whose recorded returns are therefore unreliable model inputs. Because the market became two-tiered after 2018, a filter fixed at the start of the sample would also miss the change; screens should be recomputed at each rebalancing date.
+
+\paragraph{2. Build dependence structures at the investment horizon} Graph-based models that connect stocks by daily return correlation \citep{velickovic2018graph,soleymani2021deep,lei2024drgat} will see a sparse, noisy graph that misses about two-thirds of the co-movement visible in monthly returns. Correlation-based graphs, covariance matrices and the features fed to learning models should be computed from weekly or monthly returns, or from daily returns corrected for non-synchronous trading \citep{scholes1977estimating}, and should be shrunk towards a structured target \citep{ledoit2004honey,ledoit2022quadratic}. Because correlation rises with volatility, a static correlation estimate will overstate diversification in stress periods.
+
+\paragraph{3. Use tail-based risk measures, and do not trust daily VaR for stale stocks} With tail indices below four and positive skewness, variance-based objectives are mis-specified. Reward functions and constraints should use CVaR or drawdown \citep{rockafellar2000optimization}, estimated at a horizon long enough for stale prices to catch up: daily VaR is exactly zero for three of the most thinly traded stocks.
+
+\paragraph{4. Include volatility state, but asymmetric terms are optional} Persistence of about 0.90 means volatility regimes last for weeks, so rolling realised volatility or GARCH conditional variance belongs in the state representation of a learning agent. Asymmetric volatility terms are not needed: there is no leverage effect to capture.
+
+\paragraph{5. Rebalance infrequently} With thin trading, episodic volume and a $\pm$10\% price limit, daily rebalancing would trade at stale or limit-bound prices. Monthly rebalancing with explicit transaction costs is the natural default, and the absence of an illiquidity premium means that holding illiquid stocks is not rewarded.
+
+\paragraph{6. Evaluate in more than one currency} Because most of the nominal naira return compensates for depreciation, and because both frontier stock markets and their exchange rates alternate between low- and high-volatility regimes \citep{korley2021regime}, ML portfolio results on the \ngx\ should be reported in naira and in US dollars, or in real terms, and compared with a benchmark in the same currency. Results should also be reported separately before and after the June 2023 exchange-rate unification, because the return environment changed sharply at that date.
+
+\paragraph{7. Treat data hygiene as part of the model} Unadjusted capital events produced the most extreme statistics in the earlier study, and one source file belonged to a different instrument. An automated audit that flags returns beyond the price limit and checks instrument identity should run before any model is trained.
+
+% ======================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We characterised 38 of the 42 stocks that were members of the NGX-30 index between 2012 and 2025, including former members, and extended the conference study of \citet{isichei2026characterising} with thin-trading, frequency, asymmetry and currency analyses. The \ngx\ is a market of heavy-tailed, positively skewed returns, persistent but symmetric volatility, and stale prices concentrated outside the banking sector. Daily data understate co-movement by about two-thirds, and correlation rises when volatility does. Illiquidity is not reliably priced, and most of the naira-denominated return premium compensates for currency depreciation.
+
+For ML portfolio research these facts mean that the choice of sampling frequency, liquidity screen, risk measure and evaluation currency is not a detail of implementation: each changes what a model learns and how good it appears. They also correct two earlier conclusions that rested on data artefacts.
+
+The study has limitations. The universe covers large stocks only, and NGX-30 membership dates were reconstructed from public announcements. Price histories are missing for three former members that left the index through merger or delisting, and for Access Bank before its 2022 restructuring; because stocks that exit through delisting often perform poorly before they leave, some survivorship bias remains. Prices and the daily exchange rate come from commercial aggregators, and the official exchange rate before 2023 overstates the dollar value of naira returns. We do not identify the cause of the post-2018 rise in zero-return days. Future work should extend the analysis to small stocks and other frontier markets, test whether ML models trained on horizon-matched, stale-price-aware inputs outperform those trained on raw daily data, and study the market's behaviour under the post-2023 exchange-rate regime as more data accumulate.
+
+% ======================================================================
+\section*{Data and code availability}
+Price and volume data were obtained from Investing.com and the NGX data portal, exchange rates from public central-bank series, and benchmark data from Yahoo Finance; redistribution is subject to the providers' terms. The code that reproduces every table and figure, the NGX-30 membership file and the list of flagged returns are available in a public research repository [link to be added on acceptance].
+
+\section*{Declaration of generative AI and AI-assisted technologies in the writing process}
+During the preparation of this work the authors used Claude (Anthropic) to assist with code, analysis and drafting. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.
+
+% Under double-anonymised review these declarations are in title_page.tex instead.
+\ifanonymous\else
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper, and hold no positions in NGX-listed securities.
+
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\section*{CRediT authorship contribution statement}
+\textbf{Nnamdi Augustus Isichei:} Conceptualization, Methodology, Software, Formal analysis, Data curation, Visualization, Writing -- original draft. \textbf{H. K. Oduwole:} Supervision, Methodology, Writing -- review \& editing. \textbf{S. E. Chaku:} [roles to confirm, e.g.\ Validation, Writing -- review \& editing]. \textbf{S. I. Bassey:} [roles to confirm, e.g.\ Validation, Writing -- review \& editing].
+
+\section*{Acknowledgements}
+The authors thank the supervisory team at the Centre for Cyberspace Studies, Nasarawa State University, Keffi, for guidance throughout this work.
+
+\section*{Prior publication}
+An earlier version of this research, using 22 stocks over 2015--2025, appeared as \citet{isichei2026characterising}. Sections~\ref{sec:data}--\ref{sec:implications} of this article use a new sample and new methods, and the reconciliation in Section~\ref{sec:robust} identifies where the conclusions differ.
+\fi
+
+\bibliographystyle{elsarticle-harv}
+\bibliography{references}
+
+% ======================================================================
+\clearpage
+\appendix
+\section{Stock-level statistics}
+\label{app:stocks}
+
+\begin{figure}[ht]
+	\centering
+	\includegraphics[width=0.85\linewidth]{figures/fig5_correlation_matrix.pdf}
+	\caption{Daily return correlation matrix of the 38 stocks, grouped by sector (financial stocks first). White lines separate sectors; blank cells are pairs with fewer than 250 overlapping days.}
+	\label{fig:heatmap}
+\end{figure}
+
+\clearpage
+\input{appendix_table.tex}
+
+\end{document}

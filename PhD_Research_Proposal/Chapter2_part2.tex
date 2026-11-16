@@ -1,0 +1,1044 @@
+% ============================================================
+% CHAPTER TWO: LITERATURE REVIEW (Part 2)
+% Empirical Review, Theoretical Framework, and Research Gap
+% Revised per NSUK SPGS 2023 Guidelines
+% \bibliographystyle removed -- defined once in main.tex
+% ============================================================
+
+\section{Empirical Review}
+
+This section synthesises existing empirical scholarship on machine learning
+applications in portfolio optimisation, financial prediction, sentiment analysis,
+and emerging market finance. Following a funnel logic, the review begins with
+broad studies on general ML-based financial prediction before narrowing
+progressively to portfolio optimisation, two-stage and reinforcement
+learning-specific approaches, sentiment analysis, emerging market studies, and
+finally the African and Nigerian market contexts most closely aligned with this
+research. This structure is designed to locate the present study within the
+evolving landscape of its field, identify what has already been established,
+and clarify the specific gaps it addresses.
+
+\subsection{Machine Learning-Based Stock Prediction and Financial Forecasting}
+
+The application of machine learning to financial prediction represents the
+broadest contextual strand of literature informing this study. \citet{kumbure2022}
+conducted a comprehensive systematic review of 138 journal articles published
+between 2000 and 2019, documenting the full range of ML techniques applied to
+stock market forecasting. Their analysis establishes that technical indicators,
+particularly the Relative Strength Index (RSI), moving averages, and volume
+metrics, are the most frequently employed input variables, while neural networks
+and support vector machines (SVMs) account for the majority of modelling
+choices. Critically, the review confirms that North American and Asian markets
+dominate the empirical base, with African markets entirely absent from the
+reviewed literature. This geographical bias represents a structural gap that
+limits the generalisability of existing insights to markets such as the Nigerian
+Stock Exchange (NGX).
+
+At the architectural level, \citet{he2023} proposed a deep learning ensemble
+combining Convolutional Neural Networks (CNNs), Long Short-Term Memory (LSTM)
+networks, and an Autoregressive Moving Average (ARMA) model for financial time
+series forecasting. Their framework was designed to capture both spatial and
+temporal dependencies in price data simultaneously, with the CNN-LSTM component
+modelling non-linear patterns and the ARMA component addressing autocorrelation
+in residuals. Empirical results demonstrated measurable improvements in
+mean-squared error over single-architecture baselines across multiple financial
+indices, establishing the superiority of ensemble approaches for sequential
+financial data. However, the study is confined to single-asset prediction
+without addressing the portfolio construction problem, and its experimental
+markets are limited to established exchanges with deep liquidity.
+
+The systematic review by \citet{patel2024}, published in ACM Computing Surveys,
+provides the most comprehensive synthesis to date of GNN-based approaches
+specifically applied to stock market prediction. Covering research published
+between 2016 and 2023, the review documents how GNNs leverage the relational
+structure of financial markets, modelling inter-stock dependencies that
+conventional time-series architectures cannot represent. The authors demonstrate
+that GNNs generally outperform non-relational baselines and that graph attention
+mechanisms further improve upon basic graph convolution by allowing models to
+differentiate between more and less informative relationships. Despite covering
+an extensive body of work, the review confirms that empirical studies are
+concentrated in developed and large Asian markets, with no systematic evidence
+from African exchanges.
+
+\subsection{Machine Learning in Portfolio Optimisation}
+
+\subsubsection{Two-Stage Optimisation Frameworks}
+
+The integration of stock pre-selection with portfolio weight optimisation within
+a unified framework constitutes one of the most methodologically significant
+recent developments in quantitative finance. \citet{huang2024} proposed a
+two-stage framework for the Chinese A-share market in which an Adaptive Graph
+Convolutional CNN (AGC-CNN) handles the stock pre-selection stage by capturing
+both individual stock features and inter-stock relational patterns, while a
+secondary deep neural network determines the final portfolio weights. A key
+contribution of this study is its explicit articulation of the conceptual gap
+created when researchers focus exclusively on portfolio weight optimisation
+without first filtering the investable universe. The authors demonstrate
+empirically that their integrated approach achieves superior Sharpe ratios and
+cumulative returns relative to baselines that apply the optimisation stage
+alone, underscoring the importance of the pre-selection stage in markets where
+many listed equities suffer from poor liquidity. This finding is particularly
+salient for the NGX context, where illiquid equities constitute a substantial
+proportion of listed securities.
+
+Complementing this work, \citet{masuda2024} examined a range of hybrid ML
+architectures for stock pre-selection followed by Mean-Variance Optimisation
+(MVO). Testing LSTM, BiLSTM, LightGBM, CNN-LSTM, and BiLSTM-BO-LightGBM
+combinations on the 50 largest US equities from 2019 to 2023, the study
+established that hybrid architectures consistently outperform single-model
+baselines across accuracy and portfolio performance metrics. A practically
+relevant finding is that optimal portfolio sizes of seven to ten stocks offer
+the best balance between diversification benefits and the managerial complexity
+of maintaining too many positions. However, the study is explicitly US-centric,
+employs MVO as the sole optimisation vehicle in the second stage, and makes no
+allowance for sentiment data or emerging market constraints.
+
+\citet{lolic2024} addressed the well-documented limitations of standard MVO
+through two regularisation-based improvements that reduce weight concentration
+and produce more stable allocations across rebalancing periods. Evaluating these
+enhancements on multi-asset class portfolios, the study demonstrates improved
+out-of-sample risk-adjusted returns relative to the classical Markowitz
+formulation. These practical improvements to the optimisation stage are relevant
+to this research because they offer a mature, theoretically grounded baseline
+against which the proposed RL-based allocation approach can be benchmarked
+fairly.
+
+\subsubsection{Reinforcement Learning Approaches}
+
+The formulation of portfolio management as a sequential decision-making problem
+within a Markov Decision Process has attracted substantial empirical attention.
+\citet{espiga2024} conducted a systematic comparative study of four RL
+architectures, specifically DQN, Deep Deterministic Policy Gradient (DDPG),
+PPO, and Soft Actor-Critic (SAC), evaluated across six major financial indices
+from 2016 to 2024. A key finding is that CNN-based feature extractors with
+longer lookback periods materially outperform Multi-Layer Perceptron (MLP)
+extractors, establishing the importance of temporal representation quality for
+the RL state input. DQN and DDPG agents consistently beat the S\&P~500
+benchmark by annualised return, though the study also confirms that continuous
+rebalancing raises transaction costs enough to erode performance advantages,
+making periodic rebalancing the preferred operational configuration. All
+experimental assets are developed market indices, leaving the behaviour of
+these algorithms under the structural constraints of emerging markets
+uncharacterised.
+
+The study most contextually proximate to the Nigerian setting is that of
+\citet{orra2025}, who proposed a multi-reward RL approach specifically for the
+Indian market. The authors trained three separate PPO agents, each optimised for
+a distinct objective: maximising log returns, maximising the Sharpe ratio, and
+minimising maximum drawdown respectively. An ensemble policy combining these
+three agents achieved a cumulative return of 124.83\% on Indian National Stock
+Exchange data, substantially outperforming the Nifty~50 benchmark and
+traditional MVO alternatives. This study is significant because it validates RL
+portfolio optimisation in an emerging market context, demonstrating that the
+approach is not confined to deep-liquidity, data-rich developed environments.
+However, the framework relies solely on OHLCV price features and does not
+incorporate a GNN-based pre-selection stage, sentiment signals, or explicit
+mechanisms to handle the infrastructure constraints characteristic of African
+markets.
+
+\subsubsection{Graph Neural Network Applications}
+
+The dual role of GNNs, as both a pre-selection filter and an inter-asset
+relationship modeller, has gained increasing empirical support. \citet{lu2025}
+developed a BiLSTM-GAT architecture that integrates bidirectional LSTM networks
+for capturing temporal dynamics with Graph Attention Networks for encoding
+inter-stock dependencies. The dual-graph design enables the model to
+simultaneously learn static sector-based relationships and dynamic
+correlation-based relationships, producing node embeddings that carry richer
+information than either graph type alone. Results across Chinese and
+international stock data demonstrate strong predictive accuracy, confirming that
+attention mechanisms can effectively prioritise the most informative
+inter-stock connections. The study, however, is primarily predictive rather than
+allocative, meaning the portfolio construction step is not the central
+contribution, and African market validation is absent.
+
+\subsection{Sentiment Analysis and Alternative Data in Finance}
+
+The growing body of evidence that textual information carries predictive content
+beyond price-based features is directly relevant to Research Question RQ3 of
+this study. \citet{ashtiani2023} conducted a systematic literature review of
+publications on news-based intelligent prediction of financial markets, covering
+a range of text mining and ML approaches including bag-of-words models,
+Latent Dirichlet Allocation, and transformer-based language models. The review
+establishes a broad consensus that NLP-extracted sentiment from financial news
+consistently improves predictive accuracy over price-only baselines, with
+transformer architectures such as FinBERT demonstrating the largest marginal
+gains. A critical observation in this review is that virtually all primary
+studies employ English-language Western media as their textual data source,
+with no studies examining the predictive dynamics of financial news in African
+media ecosystems. This absence represents a direct research gap addressed by
+RQ3 of the present study.
+
+At the empirical level, \citet{deveikyte2022} investigated the relationship
+between sentiment extracted from financial news headlines and tweets and
+subsequent FTSE100 market movements. Their experimental pipeline demonstrated a
+statistically significant negative correlation between negative news sentiment
+and closing prices, and a positive correlation between headline sentiment and
+next-day returns. Importantly, the study found that news headline sentiment
+carried predictive power for returns while Twitter sentiment did not survive
+controls for other variables, suggesting that source quality and editorial
+filtering matter significantly for signal extraction. These findings, while
+grounded in the UK equity market, provide a methodological blueprint for
+testing whether similar dynamics hold in the Nigerian context, where media
+ownership structures, editorial independence, and retail investor behaviour
+differ substantially from developed markets.
+
+\subsection{Emerging Market Characteristics and Asset Pricing}
+
+Understanding the systematic risk structure of emerging equity markets is a
+theoretical and empirical prerequisite for designing context-appropriate
+portfolio optimisation frameworks. \citet{fieberg2025} employed instrumented
+Principal Component Analysis (IPCA) to construct a four-factor conditional
+asset pricing model that explains the cross-section of equity risk premia across
+71 global markets, including a significant proportion of emerging economies.
+Their analysis identifies sovereign risk, momentum, size, and valuation as the
+most important cross-sectional predictors of country equity returns, with the
+IPCA model achieving notably stronger performance in emerging markets than
+prominent static factor models. This finding has direct implications for the
+proposed framework, confirming that standard factor specifications developed for
+developed markets are inadequate for emerging market settings and that
+data-driven, adaptive factor discovery offers substantive advantages.
+
+From an emerging market-specific perspective, \citet{candemir2022} examined
+time-varying equity risk premia for market, size, value, and momentum factors
+in the Turkish stock market using a conditional CAPM approach. Their analysis
+identifies local dividend yield, inflation, and exchange rates as the
+macroeconomic conditioning variables with the greatest explanatory power for
+time-varying premia over three decades. These findings echo the macroeconomic
+sensitivity arguments advanced in earlier sections of this study and are
+relevant to the NGX context, where oil price dynamics, currency volatility, and
+inflation cycles exercise analogous systematic influences on equity returns. The
+study demonstrates that factor loadings in emerging markets are genuinely
+time-varying, reinforcing the choice of adaptive RL-based allocation over
+static MVO as the second stage of the proposed framework.
+
+The work of \citet{gajurel2023} on contagion effects during the global
+financial crisis further documents that emerging equity markets exhibit
+significantly heightened correlation with world markets during periods of
+stress, precisely when portfolio diversification benefits are most urgently
+required. This correlation dynamics finding substantiates the framework
+design choice to use rolling, time-varying correlation matrices in the graph
+construction for the GNN stage, rather than fixed historical correlations that
+would underestimate tail risk in crisis periods.
+
+\subsection{African and Nigerian Market Studies}
+
+Empirical research specifically addressing portfolio investment in African
+markets remains comparatively scarce, representing both a gap in the scholarly
+literature and a practical motivation for this study. \citet{omorokunwa2023}
+investigated the relationship between liquidity and volatility on the NGX using
+monthly data for the top~30 capitalised equities from January 2014 to December
+2021. Employing Generalised Method of Moments (GMM) estimation, the study
+establishes that volatility exerts a significant negative effect on stock
+market returns, while liquidity depth, breadth, and immediacy each exhibit
+significant positive relationships with market performance. These empirical
+regularities provide quantitative benchmarks for the market characterisation
+component of the present study (RQ4) and confirm that the liquidity dimension
+must be treated as a first-order constraint in any portfolio construction
+framework designed for the NGX.
+
+The investment behaviour and information environment of the NGX is further
+illuminated by \citet{john2022}, who examined the relationship between investor
+sentiment and stock returns using Nigerian market data. Employing GMM
+estimation and constructing sentiment proxies from market-observable variables,
+the study documents a statistically significant relationship between prevailing
+investor sentiment and short-horizon equity returns on the NGX. This evidence
+provides empirical justification for the incorporation of sentiment analysis
+features in the proposed framework and establishes a quantitative baseline
+against which the predictive contribution of NLP-derived sentiment signals from
+Nigerian financial media can be benchmarked.
+
+The broader financial technology and infrastructure context of Nigerian markets
+is documented by \citet{ozili2022}, who examined the relationship between
+financial technology adoption and banking development across African markets.
+The study identifies persistent gaps in digital infrastructure, connectivity,
+and computational resource availability as structural constraints that inhibit
+the deployment of data-intensive analytical solutions in the African fintech
+ecosystem. These systemic infrastructure constraints directly motivate the
+framework design principle of computational efficiency and robustness to data
+sparsity adopted in this study. The development context for the NGX relative
+to other African markets is further elaborated by \citet{okonkwo2022}, who
+document the role of capital market depth, listing requirements, and investor
+base composition as determinants of market development trajectories across
+Nigerian and comparable sub-Saharan African exchanges.
+
+\subsection{Summary of Empirical Review}
+
+Table~\ref{tab:empirical_review} presents a structured synthesis of the key
+empirical studies reviewed in this section, arranged in order of decreasing
+thematic distance from the research focus of this study. This funnel
+arrangement, progressing from general ML-based financial prediction to
+Nigerian-specific market studies, provides a map of the empirical terrain and
+locates the present research within it. The ``Key Factors'' column captures the
+principal input variables or demand-side drivers examined by each study, whilst
+the ``Research Gap'' column summarises the specific limitation that the present
+study addresses or builds upon.
+
+
+%\begin{portrait}
+%\begin{longtable}{>{\raggedright\arraybackslash}p{2.8cm}
+%		>{\raggedright\arraybackslash}p{3.2cm}
+%		>{\raggedright\arraybackslash}p{2.5cm}
+%		>{\raggedright\arraybackslash}p{3.0cm}
+%		>{\raggedright\arraybackslash}p{2.2cm}
+%		>{\raggedright\arraybackslash}p{3.0cm}
+%		>{\raggedright\arraybackslash}p{3.2cm}}
+%	
+%	\caption{Summary of Empirical Review (Funnel: Broad to Highly Related)}
+%	\label{tab:empirical_review}\\
+%	
+%	\toprule
+%	\textbf{Authors} &
+%	\textbf{Focus} &
+%	\textbf{Dataset} &
+%	\textbf{Method} &
+%	\textbf{Accuracy/ Performance} &
+%	\textbf{Key Factors} &
+%	\textbf{Research Gap} \\
+%	\midrule
+%	\endfirsthead
+%	
+%	\multicolumn{7}{c}{\small\textit{Table \ref{tab:empirical_review} continued from previous page}}\\
+%	\toprule
+%	\textbf{Authors} &
+%	\textbf{Focus} &
+%	\textbf{Dataset} &
+%	\textbf{Method} &
+%	\textbf{Accuracy/ Performance} &
+%	\textbf{Key Factors} &
+%	\textbf{Research Gap} \\
+%	\midrule
+%	\endhead
+%	
+%	\bottomrule
+%	\multicolumn{7}{r}{\small\textit{Continued on next page}}\\
+%	\endfoot
+%	
+%	\bottomrule
+%	\endlastfoot
+%	
+%	%% Row 1 — Broadest: ML survey for stock prediction
+%	Kumbure et al.\ (2022) \citep{kumbure2022} &
+%	Systematic review of ML techniques for stock market forecasting &
+%	138 journal articles (2000--2019); markets: North America, Asia dominant &
+%	Literature review; neural networks, SVM, ensemble methods &
+%	Neural networks and SVM most widely reported; accuracy varies &
+%	Technical indicators (RSI, SMA, volume), macroeconomic variables &
+%	African markets entirely absent; no portfolio construction stage; literature predates 2020 \\
+%	\midrule
+%	
+%	%% Row 2 — Deep learning ensemble for financial time series
+%	He et al.\ (2023) \citep{he2023} &
+%	Deep learning ensemble for financial time series forecasting &
+%	Multiple financial market indices (global) &
+%	CNN-LSTM-ARMA hybrid ensemble &
+%	Improved MSE over single-architecture baselines &
+%	Historical prices, technical indicators, ARMA residuals &
+%	Single-asset prediction only; no portfolio construction; no African market evidence \\
+%	\midrule
+%	
+%	%% Row 3 — GNN systematic review
+%	Patel et al.\ (2024) \citep{patel2024} &
+%	Systematic review of GNN methods for stock market prediction (2016--2023) &
+%	Multiple global markets; predominantly US, China, India &
+%	GCN, GAT, TGCN architectures; systematic review methodology &
+%	GNNs outperform non-relational baselines; attention improves GCN &
+%	Correlation networks, sector memberships, price and volume features &
+%	Predominantly developed and large Asian markets; African markets not studied; no portfolio integration \\
+%	\midrule
+%	
+%	%% Row 4 — MVO improvements
+%	Lolic (2024) \citep{lolic2024} &
+%	Practical improvements to MVO for multi-asset portfolios &
+%	Simulated and real multi-asset portfolios (developed markets) &
+%	Regularised MVO; resampling-based weight stabilisation &
+%	Better out-of-sample risk-adjusted returns vs.\ standard MVO &
+%	Expected returns, covariance matrix estimates &
+%	Traditional MVO only; no ML; does not address emerging market data sparsity or non-normality \\
+%	\midrule
+%	
+%	%% Row 5 — Hybrid ML + MVO (MIT thesis)
+%	Masuda (2024) \citep{masuda2024} &
+%	Hybrid ML stock pre-selection followed by MVO &
+%	S\&P 500: 50 largest US stocks (2019--2023) &
+%	LSTM, BiLSTM, LightGBM, CNN-LSTM, BiLSTM-BO-LightGBM; MVO second stage &
+%	Hybrid models outperform single-architecture; 7--10 stocks optimal &
+%	OHLCV data, technical indicators &
+%	US-centric; MVO-only allocation; no emerging market validation; no sentiment integration \\
+%	\midrule
+%	
+%	%% Row 6 — Two-stage GNN+DNN (Huang et al.)
+%	Huang et al.\ (2024) \citep{huang2024} &
+%	Two-stage portfolio framework: GNN pre-selection and DNN allocation &
+%	Chinese A-share market equities (2015--2022) &
+%	AGC-CNN for pre-selection; DNN for weight optimisation &
+%	Superior Sharpe ratio and cumulative returns vs.\ single-stage baselines &
+%	OHLCV prices, inter-stock correlation graph, technical indicators &
+%	China-specific; no sentiment data; no West African market validation \\
+%	\midrule
+%	
+%	%% Row 7 — RL comparative study (Espiga et al.)
+%	Espiga-Fern\'{a}ndez et al.\ (2024) \citep{espiga2024} &
+%	Systematic comparison of DRL agents for portfolio optimisation &
+%	Six major financial indices (2016--2024) &
+%	DQN, DDPG, PPO, SAC with MLP and CNN feature extractors &
+%	CNN-DQN with 28-period lookback outperforms S\&P 500 benchmark &
+%	OHLC prices, technical indicators &
+%	Developed market indices only; no GNN pre-selection stage; no emerging market or African context \\
+%	\midrule
+%	
+%	%% Row 8 — Multi-reward DRL (Orra et al.)
+%	Orra et al.\ (2025) \citep{orra2025} &
+%	Risk-adjusted multi-reward DRL for portfolio optimisation &
+%	Indian National Stock Exchange (NSE), 2021--2024 &
+%	Multi-reward PPO ensemble (log returns, Sharpe, drawdown objectives) &
+%	124.83\% cumulative return; outperforms Nifty 50 and MVO &
+%	OHLCV data, risk metrics (Sharpe ratio, maximum drawdown) &
+%	India-specific; no GNN pre-selection; no sentiment features; no West African market \\
+%	\midrule
+%	
+%	%% Row 9 — BiLSTM-GAT (Lu et al.)
+%	Lu et al.\ (2025) \citep{lu2025} &
+%	Dual-graph BiLSTM-GAT for stock prediction and portfolio construction &
+%	Chinese and international equity markets &
+%	BiLSTM temporal encoding; Graph Attention Network for inter-stock dependencies &
+%	High predictive accuracy; outperforms single-graph and LSTM baselines &
+%	Historical price series, volume, correlation and sector-based graph edges &
+%	Prediction-focused; limited portfolio allocation contribution; no African market validation \\
+%	\midrule
+%	
+%	%% Row 10 — Sentiment systematic review
+%	Ashtiani \& Raahemi (2023) \citep{ashtiani2023} &
+%	Systematic review of news-based intelligent prediction of financial markets &
+%	Multiple developed markets (literature review) &
+%	Text mining + ML/DL: BoW, LDA, FinBERT &
+%	NLP+ML outperforms price-only baselines consistently across studies &
+%	Financial news text, sentiment polarity, topic features &
+%	Exclusively Western media sources; African financial media landscape not studied \\
+%	\midrule
+%	
+%	%% Row 11 — Sentiment and market volatility (Deveikyte et al.)
+%	Deveikyte et al.\ (2022) \citep{deveikyte2022} &
+%	Sentiment analysis from news and social media for market volatility prediction &
+%	FTSE100 index (2015--2020); news headlines; Twitter &
+%	VADER sentiment; correlation and regression models &
+%	Significant negative correlation between news sentiment and next-day returns &
+%	News headline sentiment scores, Twitter mood indices, market indicators &
+%	UK market only; sentiment dynamics may differ in emerging markets; African media not considered \\
+%	\midrule
+%	
+%	%% Row 12 — Emerging market contagion (Gajurel & Dungey)
+%	Gajurel \& Dungey (2023) \citep{gajurel2023} &
+%	Contagion effects during the global financial crisis across emerging and advanced markets &
+%	World's largest equity markets; GFC period (2007--2009) &
+%	Conditional factor model (Dungey-Renault); Forbes-Rigobon adjusted correlation &
+%	Significant contagion effects in both advanced and emerging market aggregates &
+%	Return correlations, factor loadings, crisis regime indicators &
+%	Western-dominated sample; African markets absent; no ML portfolio framework \\
+%	\midrule
+%	
+%	%% Row 13 — Emerging market risk premia (Candemir & Karahan)
+%	Candemir \& Karahan (2022) \citep{candemir2022} &
+%	Time-varying equity risk premia for market, size, value and momentum factors in an emerging market &
+%	Istanbul Stock Exchange (Turkey), 30 years &
+%	Conditional CAPM with instrumented PCA; cross-sectional and time-series estimation &
+%	Dividend yield, inflation, exchange rate: most explanatory conditioning variables &
+%	Dividend yield, inflation, exchange rates, interest rate differentials &
+%	Turkey-specific; no ML approach; no portfolio construction; African markets not studied \\
+%	\midrule
+%	
+%	%% Row 14 — Cross-country factor model (Fieberg et al.)
+%	Fieberg et al.\ (2025) \citep{fieberg2025} &
+%	Factor model for equity risk premia across 71 global equity markets &
+%	71 equity markets globally (2002--2022), including emerging &
+%	Instrumented PCA (IPCA); four-factor conditional model &
+%	IPCA four-factor model outperforms standard factor models; stronger for emerging markets &
+%	Sovereign risk, momentum, size, valuation, political risk indicators &
+%	Country-level not stock-level; Africa underrepresented; no ML portfolio construction \\
+%	\midrule
+%	
+%	%% Row 15 — NGX liquidity and volatility (Omorokunwa)
+%	Omorokunwa \& Omorokunwa (2023) \citep{omorokunwa2023} &
+%	Stock market liquidity and volatility on the Nigerian Exchange Limited &
+%	NGX top-30 equities by capitalisation (Jan 2014 -- Dec 2021) &
+%	Ex post facto design; GMM regression estimation &
+%	Volatility: significant negative effect on returns; liquidity: significant positive effect &
+%	Liquidity depth, breadth and immediacy; volatility; exchange rate; inflation rate &
+%	No ML framework; no portfolio construction; no multi-stage optimisation approach \\
+%	\midrule
+%	
+%	%% Row 16 — Most specific: NGX investor sentiment (John et al.)
+%	John et al.\ (2022) \citep{john2022} &
+%	Investor sentiment and stock return dynamics on the Nigerian stock market &
+%	NGX stocks; national sentiment proxy indicators &
+%	GMM estimation; investor sentiment indices constructed from market data &
+%	Significant positive relationship between investor sentiment and NGX returns &
+%	Investor sentiment proxies, market return series, macroeconomic conditions &
+%	Traditional econometric only; no ML/deep learning; no portfolio optimisation framework \\
+%	
+%\end{longtable}
+%\end{portrait}
+
+\begin{landscape}
+	\setstretch{1.0}                          % Override document double-spacing
+	\renewcommand{\arraystretch}{1.15}        % Compact but readable row height
+	\footnotesize                             % Smaller font fits more per page
+	
+	\begin{longtable}{>{\raggedright\arraybackslash}p{2.6cm}
+			>{\raggedright\arraybackslash}p{3.2cm}
+			>{\raggedright\arraybackslash}p{2.8cm}
+			>{\raggedright\arraybackslash}p{3.0cm}
+			>{\raggedright\arraybackslash}p{2.4cm}
+			>{\raggedright\arraybackslash}p{2.8cm}
+			>{\raggedright\arraybackslash}p{3.4cm}}
+		
+		\caption{Summary of Empirical Review (Funnel: Broad to Highly Related)}
+		\label{tab:empirical_review}\\
+		
+		\toprule
+		\textbf{Authors} &
+		\textbf{Focus} &
+		\textbf{Dataset} &
+		\textbf{Method} &
+		\textbf{Accuracy/ Performance} &
+		\textbf{Key Factors} &
+		\textbf{Research Gap} \\
+		\midrule
+		\endfirsthead
+		
+		\multicolumn{7}{c}{\small\textit{Table \ref{tab:empirical_review} continued from previous page}}\\
+		\toprule
+		\textbf{Authors} &
+		\textbf{Focus} &
+		\textbf{Dataset} &
+		\textbf{Method} &
+		\textbf{Accuracy/ Performance} &
+		\textbf{Key Factors} &
+		\textbf{Research Gap} \\
+		\midrule
+		\endhead
+		
+		\bottomrule
+		\multicolumn{7}{r}{\small\textit{Continued on next page}}\\
+		\endfoot
+		
+		\bottomrule
+		\endlastfoot
+		
+		%% Row 1
+		Kumbure et al.\ (2022) \citep{kumbure2022} &
+		Systematic review of ML techniques for stock market forecasting &
+		138 articles (2000--2019); North America, Asia dominant &
+		Literature review; neural networks, SVM, ensemble methods &
+		Neural networks and SVM most reported; accuracy varies &
+		RSI, SMA, volume, macroeconomic variables &
+		African markets absent; no portfolio construction; predates 2020 \\
+		\midrule
+		
+		%% Row 2
+		He et al.\ (2023) \citep{he2023} &
+		Deep learning ensemble for financial time series forecasting &
+		Multiple global market indices &
+		CNN-LSTM-ARMA hybrid ensemble &
+		Improved MSE over single-architecture baselines &
+		Historical prices, technical indicators, ARMA residuals &
+		Single-asset prediction; no portfolio construction; no African evidence \\
+		\midrule
+		
+		%% Row 3
+		Patel et al.\ (2024) \citep{patel2024} &
+		Systematic review of GNN methods for stock prediction (2016--2023) &
+		Global markets; predominantly US, China, India &
+		GCN, GAT, TGCN; systematic review &
+		GNNs outperform non-relational baselines; attention improves GCN &
+		Correlation networks, sector memberships, price and volume features &
+		African markets not studied; no portfolio integration \\
+		\midrule
+		
+		%% Row 4
+		Lolic (2024) \citep{lolic2024} &
+		Practical improvements to MVO for multi-asset portfolios &
+		Simulated and real portfolios (developed markets) &
+		Regularised MVO; resampling-based weight stabilisation &
+		Better out-of-sample risk-adjusted returns vs.\ standard MVO &
+		Expected returns, covariance matrix estimates &
+		No ML; does not address emerging market data sparsity or non-normality \\
+		\midrule
+		
+		%% Row 5
+		Masuda (2024) \citep{masuda2024} &
+		Hybrid ML stock pre-selection followed by MVO &
+		S\&P 500: 50 largest US stocks (2019--2023) &
+		LSTM, BiLSTM, LightGBM, CNN-LSTM; MVO second stage &
+		Hybrid models outperform single-architecture; 7--10 stocks optimal &
+		OHLCV data, technical indicators &
+		US-centric; MVO-only allocation; no emerging market validation \\
+		\midrule
+		
+		%% Row 6
+		Huang et al.\ (2024) \citep{huang2024} &
+		Two-stage portfolio framework: GNN pre-selection and DNN allocation &
+		Chinese A-share equities (2015--2022) &
+		AGC-CNN for pre-selection; DNN for weight optimisation &
+		Superior Sharpe ratio and cumulative returns vs.\ single-stage baselines &
+		OHLCV, correlation graph, technical indicators &
+		China-specific; no sentiment data; no West African validation \\
+		\midrule
+		
+		%% Row 7
+		Espiga-Fern\'{a}ndez et al.\ (2024) \citep{espiga2024} &
+		Systematic comparison of DRL agents for portfolio optimisation &
+		Six major financial indices (2016--2024) &
+		DQN, DDPG, PPO, SAC with MLP and CNN extractors &
+		CNN-DQN outperforms S\&P 500 benchmark &
+		OHLC prices, technical indicators &
+		Developed markets only; no GNN pre-selection; no African context \\
+		\midrule
+		
+		%% Row 8
+		Orra et al.\ (2025) \citep{orra2025} &
+		Risk-adjusted multi-reward DRL for portfolio optimisation &
+		Indian NSE (2021--2024) &
+		Multi-reward PPO ensemble (returns, Sharpe, drawdown) &
+		124.83\% cumulative return; outperforms Nifty 50 and MVO &
+		OHLCV data, Sharpe ratio, maximum drawdown &
+		India-specific; no GNN pre-selection; no sentiment; no West African market \\
+		\midrule
+		
+		%% Row 9
+		Lu et al.\ (2025) \citep{lu2025} &
+		Dual-graph BiLSTM-GAT for stock prediction and portfolio construction &
+		Chinese and international equity markets &
+		BiLSTM temporal encoding; GAT for inter-stock dependencies &
+		High predictive accuracy; outperforms single-graph and LSTM baselines &
+		Price series, volume, correlation and sector graph edges &
+		Prediction-focused; limited allocation contribution; no African validation \\
+		\midrule
+		
+		%% Row 10
+		Ashtiani \& Raahemi (2023) \citep{ashtiani2023} &
+		Systematic review of news-based financial market prediction &
+		Multiple developed markets (literature review) &
+		Text mining + ML/DL: BoW, LDA, FinBERT &
+		NLP+ML consistently outperforms price-only baselines &
+		News text, sentiment polarity, topic features &
+		Exclusively Western media; African financial media not studied \\
+		\midrule
+		
+		%% Row 11
+		Deveikyte et al.\ (2022) \citep{deveikyte2022} &
+		Sentiment from news and social media for volatility prediction &
+		FTSE100 (2015--2020); news headlines; Twitter &
+		VADER sentiment; correlation and regression models &
+		Negative news sentiment significantly predicts next-day returns &
+		News sentiment scores, Twitter mood indices, market indicators &
+		UK market only; sentiment dynamics may differ in emerging markets \\
+		\midrule
+		
+		%% Row 12
+		Gajurel \& Dungey (2023) \citep{gajurel2023} &
+		Contagion effects during the GFC across emerging and advanced markets &
+		World's largest equity markets; GFC period (2007--2009) &
+		Dungey-Renault conditional factor model; Forbes-Rigobon correlation &
+		Significant contagion in both advanced and emerging market aggregates &
+		Return correlations, factor loadings, crisis regime indicators &
+		Western-dominated sample; African markets absent; no ML framework \\
+		\midrule
+		
+		%% Row 13
+		Candemir \& Karahan (2022) \citep{candemir2022} &
+		Time-varying equity risk premia in an emerging market &
+		Istanbul Stock Exchange (Turkey), 30 years &
+		Conditional CAPM with IPCA; cross-sectional and time-series estimation &
+		Dividend yield, inflation, exchange rate most explanatory &
+		Dividend yield, inflation, exchange rates, interest rate differentials &
+		Turkey-specific; no ML; no portfolio construction; Africa not studied \\
+		\midrule
+		
+		%% Row 14
+		Fieberg et al.\ (2025) \citep{fieberg2025} &
+		Factor model for equity risk premia across 71 global markets &
+		71 equity markets globally (2002--2022) &
+		Instrumented PCA (IPCA); four-factor conditional model &
+		IPCA outperforms standard factor models; stronger for emerging markets &
+		Sovereign risk, momentum, size, valuation, political risk &
+		Country-level only; Africa underrepresented; no ML portfolio construction \\
+		\midrule
+		
+		%% Row 15
+		Omorokunwa \& Omorokunwa (2023) \citep{omorokunwa2023} &
+		Stock market liquidity and volatility on the NGX &
+		NGX top-30 equities (Jan 2014 -- Dec 2021) &
+		Ex post facto design; GMM regression &
+		Volatility negatively affects returns; liquidity positively affects returns &
+		Liquidity depth, breadth, immediacy; volatility; exchange rate; inflation &
+		No ML framework; no portfolio construction; no multi-stage approach \\
+		\midrule
+		
+		%% Row 16
+		John et al.\ (2022) \citep{john2022} &
+		Investor sentiment and stock returns on the Nigerian stock market &
+		NGX stocks; national sentiment proxy indicators &
+		GMM estimation; sentiment indices from market data &
+		Significant positive relationship: sentiment and NGX returns &
+		Investor sentiment proxies, market returns, macroeconomic conditions &
+		Traditional econometric only; no ML; no portfolio optimisation framework \\
+		
+	\end{longtable}
+	
+\end{landscape}
+
+\section{Theoretical Framework}
+
+The theoretical framework of this study rests on five established bodies of
+financial and computational theory, each of which informs a distinct component
+of the proposed two-stage ML framework. These are Modern Portfolio Theory (MPT),
+Arbitrage Pricing Theory (APT), the Efficient Market Hypothesis (EMH),
+Behavioural Finance Theory, Reinforcement Learning Theory, and Graph Neural
+Network Theory. The mathematical formulations presented in the Conceptual
+Framework section (Section~2.1) elaborated the operational specifications of
+these theories; this section grounds those specifications in their theoretical
+origins and documents their empirical relevance to the Nigerian market context.
+
+\subsection{Modern Portfolio Theory}
+
+Modern Portfolio Theory, introduced by Markowitz (1952), establishes the
+foundational mathematical language for portfolio construction and remains the
+benchmark against which ML-based approaches are evaluated \citep{markowitz1952}.
+MPT's central insight is that rational investors should optimise not individual
+asset returns in isolation but the trade-off between portfolio-level expected
+return and variance, since diversification across assets with imperfect
+correlation reduces total portfolio risk below the weighted sum of individual
+asset risks. The mean-variance optimisation problem (Equation~\ref{eq:mpt_optimization})
+yields the efficient frontier: the set of portfolios that achieves the highest
+expected return for each level of variance.
+
+\begin{align}
+	\label{eq:mpt_optimization}
+	\min_{\mathbf{w}} \quad & \mathbf{w}^{\top}\boldsymbol{\Sigma}\mathbf{w} \\
+	\text{subject to} \quad
+	& \mathbf{w}^{\top}\boldsymbol{\mu} = \mu_{\text{target}} \nonumber \\
+	& \mathbf{w}^{\top}\mathbf{1} = 1 \nonumber \\
+	& \mathbf{w} \geq \mathbf{0} \nonumber
+\end{align}
+
+The portfolio frontier can be parameterised by a risk-aversion coefficient
+$\lambda$ as:
+
+\begin{equation}
+	\label{eq:efficient_frontier}
+	\mathbf{w}^{*}(\lambda) = \arg\min_{\mathbf{w}}
+	\left[\mathbf{w}^{\top}\boldsymbol{\Sigma}\mathbf{w}
+	- \lambda\,\mathbf{w}^{\top}\boldsymbol{\mu}\right]
+\end{equation}
+
+Despite its theoretical elegance, MPT relies on assumptions that are
+systematically violated in emerging market environments. Return distributions
+on the NGX exhibit skewness and excess kurtosis rather than the normality MPT
+assumes; expected returns and covariances fluctuate substantially over time
+rather than remaining stationary; and the transaction costs and liquidity
+constraints endemic to the NGX introduce frictions that a frictionless-trading
+assumption cannot capture \citep{lolic2024}. Additionally, with shorter
+historical price records, parameter estimation error in the covariance matrix
+can dominate true signal, a problem that regularisation-based improvements to
+MVO can partially mitigate but not eliminate. These structural limitations
+provide the primary quantitative motivation for the RL-based allocation stage
+of the proposed framework, which does not impose distributional assumptions on
+returns and instead learns allocation strategies directly from market
+experience.
+
+\subsection{Arbitrage Pricing Theory}
+
+Arbitrage Pricing Theory (APT), introduced by Ross (1976), extends the
+single-factor Capital Asset Pricing Model (CAPM) to a multi-factor framework
+in which expected returns are linear functions of exposure to a set of
+systematic risk factors \citep{ross1976}:
+
+\begin{equation}
+	\label{eq:apt}
+	\mathbb{E}[R_i] = R_f + \sum_{j=1}^{k} \beta_{ij} F_j
+\end{equation}
+
+where $R_f$ is the risk-free rate, $F_j$ denotes the premium associated with
+systematic factor $j$, and $\beta_{ij}$ measures the sensitivity of asset $i$
+to that factor. For the NGX, theory and prior empirical evidence suggest that
+crude oil prices, the Naira-to-Dollar exchange rate, the Central Bank of
+Nigeria monetary policy rate, and aggregate inflation are likely to constitute
+the most important systematic factors, given Nigeria's petroleum-dependent
+economic structure and the documented sensitivity of NGX returns to
+macroeconomic shocks \citep{omorokunwa2023}.
+
+APT's multi-factor logic is supported by recent cross-national evidence.
+\citet{fieberg2025} employed IPCA to construct a four-factor model that
+explains the cross-section of equity returns across 71 global markets, finding
+that a small set of conditioning characteristics, notably sovereign risk,
+momentum, size, and valuation, account for most of the variation in country
+returns. Crucially, the IPCA model demonstrates substantially stronger
+performance in emerging markets than conventional factor models, indicating
+that the dynamic, conditional factor structure anticipated by APT is
+particularly relevant in contexts such as the NGX where structural breaks,
+political events, and commodity price cycles create strong time-variation in
+factor loadings. The GNN pre-selection stage of the proposed framework
+implicitly implements an APT-consistent logic by extracting relational and
+macroeconomic features that correspond to systematic risk exposures, allowing
+data-driven factor discovery rather than the a priori specification that limits
+traditional APT implementations.
+
+\subsection{Efficient Market Hypothesis}
+
+The Efficient Market Hypothesis (EMH), formulated by Fama (1970), posits that
+asset prices fully incorporate all available information at each point in time,
+such that no trading strategy can consistently earn risk-adjusted returns
+superior to the market average \citep{fama1970}. EMH is typically articulated
+in three forms: the weak form, which asserts that price history alone carries
+no exploitable predictive content; the semi-strong form, which extends this
+claim to all publicly available information; and the strong form, which
+encompasses private information as well.
+
+Empirical evidence consistently places emerging markets below the efficiency
+frontier of developed markets. The specific characteristics of the NGX that
+contribute to informational inefficiency include: concentrated analyst coverage
+limited to a small number of well-capitalised firms; thin average daily trading
+volumes that generate slow price discovery; retail-dominated trading that
+amplifies sentiment-driven mispricing; and regulatory and infrastructure gaps
+that impede the rapid arbitrage necessary for efficient price formation
+\citep{omorokunwa2023}. These conditions create the theoretical foundation for
+predictive signal in both price-based and alternative data, justifying the
+assumption embedded in this research that a well-designed ML framework can
+extract excess returns on the NGX. The EMH framework also serves as the null
+hypothesis against which the empirical performance of the proposed two-stage
+framework will be evaluated: significantly positive risk-adjusted returns above
+a passive buy-and-hold benchmark would constitute evidence of exploitable
+inefficiency.
+
+\subsection{Behavioural Finance Theory}
+
+Behavioural finance, pioneered by Kahneman and Tversky (1979), challenges the
+rationality assumption of the EMH by documenting systematic cognitive biases
+that cause investors to deviate predictably from expected utility maximisation
+\citep{kahneman1979}. Prospect theory, the foundational contribution of this
+programme, demonstrates that investors exhibit loss aversion (losses are
+subjectively weighted more heavily than equivalent gains), reference-dependent
+preferences, and probability distortion (small probabilities are overweighted
+relative to large ones). The value function under Prospect Theory takes the
+form:
+
+\begin{equation}
+	\label{eq:prospect_theory}
+	v(x) =
+	\begin{cases}
+		x^{\alpha} & \text{if } x \geq 0 \\
+		-\lambda(-x)^{\beta} & \text{if } x < 0
+	\end{cases}
+\end{equation}
+
+where $\lambda > 1$ captures the asymmetric weighting of losses over gains,
+and $\alpha, \beta < 1$ reflect diminishing sensitivity to outcomes as their
+distance from the reference point increases. The loss aversion parameter
+motivates the use of downside-sensitive risk metrics, such as maximum drawdown
+and the Sortino ratio, in the RL reward functions of the proposed framework,
+rather than symmetric variance measures that the classical Markowitz framework
+employs.
+
+Beyond individual cognitive biases, behavioural finance documents market-level
+phenomena including herding, where investors imitate the actions of peers rather
+than acting on independent assessments of fundamental value. Herding is
+particularly pronounced in emerging markets with concentrated institutional
+ownership and limited public information \citep{john2022}, and can create
+persistent momentum patterns that GNN architectures, which model inter-agent
+relational dynamics, are well-positioned to detect. Sentiment-driven price
+movements, documented empirically for the NGX by \citet{john2022}, further
+validate the integration of sentiment analysis as a feature set in the proposed
+framework, since these movements represent systematic behavioural patterns that
+a well-trained model can learn to anticipate.
+
+\subsection{Reinforcement Learning Theory}
+
+Reinforcement Learning (RL) provides the formal theoretical framework for the
+sequential portfolio allocation decisions that constitute the second stage of
+the proposed two-stage system. The comprehensive taxonomy by \citet{vanhoutte2025}
+establishes the theoretical and empirical foundations of Deep RL (DRL) applied
+to portfolio management, documenting the evolution from early Q-learning
+approaches through DQN to actor-critic methods including PPO and SAC. Portfolio
+management maps naturally onto the Markov Decision Process (MDP) framework,
+defined by the tuple $(\mathcal{S}, \mathcal{A}, \mathcal{P}, \mathcal{R},
+\gamma)$, where the state captures current portfolio weights, market conditions,
+and feature vectors; actions correspond to rebalancing decisions; transition
+probabilities characterise market dynamics; the reward function encodes the
+investment objective; and the discount factor $\gamma$ modulates the trade-off
+between immediate and long-horizon returns.
+
+The Bellman optimality equation defines the value of an optimal policy:
+
+\begin{equation}
+	\label{eq:bellman}
+	V^{*}(s) = \max_{a \in \mathcal{A}}
+	\left[\mathcal{R}(s,a) + \gamma
+	\sum_{s' \in \mathcal{S}} \mathcal{P}(s'|s,a)\,V^{*}(s')\right]
+\end{equation}
+
+For the DQN variant, the optimal action-value function satisfies:
+
+\begin{equation}
+	\label{eq:q_function}
+	Q^{*}(s,a) = \mathcal{R}(s,a) + \gamma
+	\sum_{s' \in \mathcal{S}} \mathcal{P}(s'|s,a)
+	\max_{a'} Q^{*}(s',a')
+\end{equation}
+
+The theoretical advantages of RL for portfolio allocation in the Nigerian
+market context are substantial. RL agents adapt continuously to evolving market
+regimes without requiring explicit model re-specification, a property of
+particular value in a market where monetary policy regimes, oil price cycles,
+and regulatory conditions change materially over investment horizons
+\citep{orra2025}. Transaction costs can be embedded directly into the reward
+function rather than treated as a post-hoc correction, which is important in a
+market where brokerage fees and market impact costs represent a meaningful
+fraction of expected returns. Finally, multi-objective reward functions of the
+form employed by \citet{orra2025} allow simultaneous optimisation across
+return, downside risk, and turnover criteria, aligning model behaviour with
+the actual preferences of fund managers operating under risk management
+mandates.
+
+\subsection{Graph Neural Network Theory}
+
+Graph Neural Network theory provides the mathematical and architectural
+foundations for the first stage of the proposed framework. As established by
+the systematic review of \citet{patel2024}, GNNs extend deep learning to
+non-Euclidean, graph-structured data by operating on a graph
+$\mathcal{G} = (\mathcal{V}, \mathcal{E})$ where nodes represent individual
+stocks and edges encode inter-asset relationships. The fundamental message-
+passing operation that defines GNN layers aggregates neighbour information to
+update each node's representation:
+
+\begin{equation}
+	\label{eq:gnn_message}
+	\mathbf{h}_v^{(l+1)} = \sigma\!\left(
+	\mathbf{W}^{(l)}
+	\sum_{u \in \mathcal{N}(v)}
+	\frac{\mathbf{h}_u^{(l)}}{|\mathcal{N}(v)|}
+	\right)
+\end{equation}
+
+The theoretical justification for applying GNNs to stock pre-selection rests
+on the well-established network character of financial markets. Return
+co-movements induced by shared macroeconomic exposures, sector-level
+competitive dynamics, supply-chain linkages among listed firms, and common
+institutional ownership all generate graph-like relational structures among
+equities that scalar or vector representations cannot capture. The attention
+extension introduced by the GAT architecture \citep{patel2024} resolves a
+limitation of homogeneous aggregation by allowing the model to learn
+differential weights across neighbours, enabling it to concentrate
+representational capacity on the most informative inter-stock relationships
+at each point in time. For the NGX specifically, where a small number of
+sector leaders in financial services, oil and gas, and consumer goods exercise
+disproportionate influence over broader market movements, the attention
+mechanism provides a natural means of encoding this structural hierarchy
+without manual specification.
+
+\section{Research Gap Analysis}
+
+The empirical review and theoretical framework presented in preceding sections
+establish both the breadth of existing scholarship and its systematic
+limitations with respect to the research objectives of this study. Six distinct
+research gaps are identified below, each of which motivates a specific component
+of the proposed two-stage ML framework.
+
+\subsection{Gap 1: Absence of Integrated Two-Stage Frameworks for Emerging
+	Markets}
+
+The predominant pattern in existing ML portfolio literature is to address either
+the stock selection problem or the weight allocation problem in isolation.
+\citet{huang2024} identified this fragmentation explicitly, demonstrating that
+the pre-selection stage is not merely a computational convenience but a
+substantive contributor to portfolio performance, particularly in markets where
+the investable universe contains a significant proportion of illiquid equities.
+Despite this evidence, no validated two-stage framework integrating GNN-based
+pre-selection with RL-based allocation exists for African markets. The NGX
+context heightens the urgency of this gap: with thin average daily trading
+volumes and concentration of market capitalisation in a narrow set of
+premium-board equities, pre-filtering the universe before optimisation is not
+optional but essential to producing portfolios that can be executed at
+reasonable transaction costs.
+
+\subsection{Gap 2: Scarcity of ML Portfolio Research in African Markets}
+
+The empirical review confirms that the overwhelming body of ML portfolio
+optimisation research uses data from developed markets or large emerging
+economies. The most context-relevant existing study \citep{orra2025} validates
+multi-reward DRL in the Indian market, which shares some structural
+characteristics with Nigeria (high volatility, growing retail investor
+participation) but differs substantially in market depth, data quality, and
+technological infrastructure. No existing study implements and validates a
+complete ML portfolio optimisation framework on NGX data. This absence is
+not merely a geographical curiosity but a substantive methodological concern:
+the idiosyncratic risk factors governing NGX returns, including oil price
+shocks, foreign exchange pressure episodes, and political risk events, may
+render models trained on structurally different markets unreliable without
+local re-validation.
+
+\subsection{Gap 3: Unexplored Sentiment Dynamics in African Financial Media}
+
+Sentiment analysis applied to Western financial news and social media has
+demonstrated robust predictive value for equity returns and volatility in
+developed markets \citep{ashtiani2023, deveikyte2022}. However, the
+information environment of African equity markets differs materially from that
+of the UK or US in terms of media ownership concentration, the proportion of
+coverage from international versus domestic sources, the depth of
+company-specific versus macroeconomic reporting, and the role of social media
+among retail investors. Whether these structural differences attenuate, amplify,
+or qualitatively alter the sentiment-return relationship documented in Western
+settings is an empirically open question. This study provides the first
+systematic investigation of this question for the NGX, addressing a gap that
+has theoretical implications for the adaptive markets hypothesis and practical
+implications for the design of sentiment-enhanced portfolio systems in emerging
+market contexts.
+
+\subsection{Gap 4: Limited Empirical Characterisation of NGX Microstructure}
+
+Comprehensive empirical characterisation of NGX market microstructure, covering
+its volatility clustering patterns, correlation dynamics across sectors,
+liquidity distribution across the capitalisation spectrum, and sensitivity to
+macroeconomic shocks, is sparse in the academic literature. \citet{omorokunwa2023}
+provide important evidence on the liquidity-volatility-return relationship for
+the top-30 equities, but this covers only the most liquid segment of the market
+and is confined to econometric analysis without a predictive modelling
+component. \citet{candemir2022} and \citet{fieberg2025} document the importance
+of macroeconomic conditioning variables for emerging market risk premia in
+non-African settings, but the applicability of their specific factor
+specifications to the Nigerian petroleum-dominated economic structure requires
+empirical verification. The market characterisation component of this study
+(RQ4) addresses this gap directly, producing a systematic empirical profile of
+NGX return dynamics that serves as the empirical foundation for framework
+design choices.
+
+\subsection{Gap 5: Absence of Explainability in Emerging Market ML Finance}
+
+The opacity of deep learning models constitutes a practical barrier to adoption
+in regulated financial environments, as documented extensively in the XAI in
+finance literature \citep{weber2023}. While explainability methods such as
+SHAP and LIME have been applied to credit scoring and risk management in
+developed markets, their systematic application to portfolio management
+recommendations in emerging market settings, where regulatory frameworks for
+algorithmic trading are nascent and practitioner trust in ML systems must be
+actively cultivated, has not been documented. This study incorporates
+explainability mechanisms into the framework design to address this gap,
+contributing to the translation of XAI research from theoretical demonstration
+to practical deployment guidance in the specific institutional context of
+Nigerian financial markets.
+
+\subsection{Gap 6: Methodological Vacuum for Resource-Constrained ML Deployment}
+
+Existing ML portfolio frameworks are predominantly designed for environments
+with extensive historical data, stable internet connectivity, and abundant
+computational resources. The infrastructure constraints documented for Nigerian
+financial markets by \citet{ozili2022}, including intermittent connectivity,
+limited computational capacity at the firm level, and incomplete or irregular
+price history for smaller-cap equities, create a deployment environment that
+existing frameworks are not designed to handle. Adapting state-of-the-art ML
+approaches to perform robustly under these constraints represents a
+methodological contribution that extends beyond the NGX to a broader class of
+frontier and emerging markets facing analogous infrastructure limitations. This
+study addresses this gap by incorporating data sparsity handling, computationally
+efficient architectures, and graceful degradation mechanisms as explicit design
+criteria for the proposed framework.

@@ -1,0 +1,32 @@
+[Date]
+
+The Editor-in-Chief
+Borsa Istanbul Review
+
+Dear Editor,
+
+Submission: "Thin Trading, Currency Risk and Hidden Co-movement on the Nigerian Exchange: Stylised Facts for Machine-Learning Portfolio Design"
+
+We are pleased to submit the above manuscript for consideration as a research article in Borsa Istanbul Review.
+
+The Nigerian Exchange (NGX) is the largest equity market in West Africa but has received little attention in the empirical finance literature. We document its stylised facts using 38 of the 42 stocks that were members of the NGX-30 index between 2012 and 2025, including eight former members. Our main findings are:
+
+1. zero-volume days are rare but zero-return days are common (median 44%), and since 2019 stale prices have been concentrated outside the banking sector, creating a two-tier market;
+2. stale prices hide co-movement: mean pairwise correlation rises from 0.08 with daily returns to 0.23 with monthly returns, and correlation nearly doubles in high-volatility periods;
+3. volatility is persistent but shows no leverage effect;
+4. illiquidity is not priced in the cross-section; and
+5. the composite's Sharpe ratio of 1.62 in naira falls to 0.44 in US dollars, below that of the S&P 500, because the naira premium largely compensates for devaluations.
+
+We translate each fact into a design requirement for machine-learning portfolio systems on frontier markets. The paper fits the journal's focus on the microstructure, efficiency and risk of emerging and frontier equity markets.
+
+An earlier conference version of this research, based on 22 stocks over 2015-2025, appeared in the Proceedings of IndabaX Nigeria 2026 (Proceedings of Machine Learning Research, vol. 319). The present manuscript uses a new, survivorship-aware sample covering a longer period and adds new analyses: thin-trading measures, asymmetric and weekly volatility models, variance-ratio tests, correlations at three sampling frequencies, a Fama-MacBeth test of illiquidity pricing, and currency-adjusted performance. It also corrects two conclusions of the conference version that rested on data artefacts. Section 6 of the manuscript sets out the differences in full. In line with the journal's double-anonymised review, the manuscript cites the conference paper in the third person, and author details and declarations are supplied in a separate title page.
+
+The manuscript is not under consideration elsewhere, and all authors have approved the submission. We declare no competing interests.
+
+Yours sincerely,
+
+Nnamdi Augustus Isichei (corresponding author)
+Department of Data Science, School of Computing, Miva Open University, Abuja, Nigeria
+augustus@miva.university
+
+on behalf of H. K. Oduwole, S. E. Chaku and S. I. Bassey

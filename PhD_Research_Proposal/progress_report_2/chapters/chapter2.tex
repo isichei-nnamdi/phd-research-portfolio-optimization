@@ -1,0 +1,603 @@
+% ============================================================
+% CHAPTER TWO: LITERATURE REVIEW — general structure, Part Three §3.2
+% Restructured from the proposal (../Chapter2_part1.tex, ../Chapter2_part2.tex) and
+% Progress Report 1 (../Chapter2_updated.tex). Every source cited here is verified against
+% Crossref or the publisher's record (see references.bib); unverifiable proposal sources
+% are in references_unverified.bib and are not cited.
+% Style: British English; no personal pronouns; reporting verbs in the present tense.
+% ============================================================
+\chapter[LITERATURE REVIEW]{Literature Review}
+\label{ch:literature}
+
+This chapter reviews the literature on which the study rests. Section~\ref{sec:conceptual}
+defines the concepts in the title of the study as they are used here and shows how they fit
+together in the framework of the study. Section~\ref{sec:empirical} reviews the empirical studies
+most closely related to each research question, attending to their design, data, methods,
+findings and limitations. Section~\ref{sec:theoretical} presents the theories that underpin the
+research questions, and Section~\ref{sec:lit_summary} summarises the gaps that the study addresses.
+
+% ------------------------------------------------------------------
+\section{Conceptual Framework}
+\label{sec:conceptual}
+
+The study combines two lines of work that are usually pursued separately: the choice of which
+stocks to hold, and the choice of how much capital to give each of them. Figure~\ref{fig:conceptual}
+shows how the concepts reviewed in this section are connected in the framework of the study. Data
+on prices, volumes, inter-stock correlations, macroeconomic conditions and news enter a feature
+pipeline that respects the point-in-time membership of the NGX-30 index. The first stage ranks the
+eligible stocks with a graph attention network; the second stage allocates capital among the
+selected stocks with a reinforcement-learning agent. The resulting portfolio is evaluated out of
+sample, and the models are retrained as the walk-forward window moves forward. The characteristics
+of the NGX (RQ1) inform the design of every component, and news sentiment (RQ4) is tested as an
+optional input.
+
+\begin{figure}[htbp]
+	\centering
+	\begin{tikzpicture}[
+		font=\small,
+		box/.style={rectangle, draw, rounded corners, align=center, minimum height=0.9cm},
+		data/.style={box, fill=gray!8, text width=2.7cm, minimum height=0.75cm, font=\footnotesize},
+		stage/.style={box, fill=gray!22, text width=3.2cm},
+		arrow/.style={-Stealth, thick},
+		]
+		\node[data] (price) {Prices and volumes (point-in-time panel)};
+		\node[data, below=0.25cm of price] (corr) {Inter-stock correlations};
+		\node[data, below=0.25cm of corr] (macro) {Macroeconomic series};
+		\node[data, below=0.25cm of macro, dashed] (news) {News sentiment (RQ4)};
+		\node[stage, right=1.0cm of corr, yshift=-0.45cm, text width=2.6cm] (feat) {Feature engineering};
+		\node[stage, right=0.9cm of feat, yshift=1.3cm] (gat) {Stage 1: GAT stock pre-selection (RQ2)};
+		\node[stage, right=0.9cm of feat, yshift=-1.3cm] (ppo) {Stage 2: PPO portfolio allocation (RQ3)};
+		\node[box, fill=white, below=0.9cm of ppo, text width=3.2cm] (port) {Monthly portfolio, evaluated out of sample};
+		\node[box, fill=white, above=0.7cm of gat, text width=3.2cm] (rq1) {NGX characteristics (RQ1): design requirements};
+		\draw[arrow] (price.east) -- ++(0.35,0) |- (feat.west);
+		\draw[arrow] (corr.east) -- ++(0.35,0) |- (feat.west);
+		\draw[arrow] (macro.east) -- ++(0.35,0) |- (feat.west);
+		\draw[arrow, dashed] (news.east) -- ++(0.35,0) |- (feat.west);
+		\draw[arrow] (feat) |- (gat);
+		\draw[arrow] (feat) |- (ppo);
+		\draw[arrow] (gat) -- node[right, font=\footnotesize, align=left] {selected\\stocks} (ppo);
+		\draw[arrow] (ppo) -- (port);
+		\draw[arrow] (rq1) -- (gat);
+		\draw[arrow, dashed] (port.west) -| node[pos=0.8, right, font=\footnotesize, align=left] {walk-forward\\retraining} (feat.south);
+	\end{tikzpicture}
+	\caption{Conceptual framework of the study}
+	\label{fig:conceptual}
+\end{figure}
+
+\subsection{Portfolio Optimisation}
+\label{sec:concept_po}
+
+Portfolio optimisation is the choice of weights $\mathbf{w}=(w_1,\dots,w_N)^\top$ on $N$ risky
+assets that gives the best attainable combination of expected return and risk. In the
+mean--variance formulation of \citet{markowitz1952}, an investor with risk aversion $\lambda$
+solves
+\begin{equation}
+	\max_{\mathbf{w}}\; \mathbf{w}^\top\boldsymbol{\mu} - \frac{\lambda}{2}\,\mathbf{w}^\top\Sigma\,\mathbf{w}
+	\quad\text{subject to}\quad \mathbf{1}^\top\mathbf{w}=1,\; \mathbf{w}\ge \mathbf{0},
+	\label{eq:mvo}
+\end{equation}
+where $\boldsymbol{\mu}$ is the vector of expected returns and $\Sigma$ the covariance matrix. The
+global minimum-variance portfolio, used as a benchmark in this study, is the special case that
+ignores $\boldsymbol{\mu}$ and minimises $\mathbf{w}^\top\Sigma\mathbf{w}$; because expected returns
+are much harder to estimate than covariances, it often performs better out of sample than
+portfolios that use return forecasts \citep{lolic2024}. Performance is judged by risk-adjusted
+return, most commonly the Sharpe ratio \citep{sharpe1966mutual},
+\begin{equation}
+	SR = \frac{\mathbb{E}[r_p - r_f]}{\sigma(r_p - r_f)},
+	\label{eq:sharpe}
+\end{equation}
+where $r_p$ is the portfolio return and $r_f$ the risk-free rate. In this study portfolios are long-only,
+fully invested and capped at 20 per cent per stock, the constraints faced by most NGX investors, who
+cannot sell short in practice.
+
+\subsection{Machine Learning in Finance}
+\label{sec:concept_ml}
+
+Machine learning refers to methods that learn a mapping from inputs to outputs from data rather than
+imposing it by assumption. Three forms are used in the study. Supervised learning fits a function
+from stock characteristics to a target such as next-month return; the Random Forest of
+\citet{breiman2001random}, an average of many decorrelated decision trees, is the supervised
+baseline. Graph learning extends supervised learning to data in which the observations are linked,
+here stocks linked by the correlation of their returns \citep{wu2021comprehensive}. Reinforcement
+learning learns a decision rule, or policy, by trial and error in an environment that returns
+rewards \citep{sutton2018reinforcement}. Deep learning denotes any of these methods implemented
+with multi-layer neural networks. In empirical asset pricing, ML is valued less for any single
+algorithm than for its ability to capture non-linear interactions among many predictors
+\citep{chen2024deep,kelly2024virtue}.
+
+\subsection{Stock Pre-Selection}
+\label{sec:concept_preselection}
+
+Stock pre-selection is the first stage of portfolio construction: the reduction of the investable
+universe to a subset of stocks expected to perform best. In this study a model assigns a score
+$s_{i,t}$ to every eligible stock $i$ at the end of month $t$, and the stocks are ranked by score.
+Because only the ranking matters, a pre-selection model is judged by how well its ranking agrees
+with the ranking of realised returns. The standard measure is the information coefficient
+\citep{grinold2000},
+\begin{equation}
+	IC_t = \rho_S\!\left(s_{\cdot,t},\, r_{\cdot,t+1}\right),
+	\label{eq:ic}
+\end{equation}
+the Spearman rank correlation $\rho_S$ between the scores at the end of month $t$ and the returns
+in month $t+1$. A complementary measure is the top-minus-bottom quintile spread, the difference
+between the average next-month returns of the highest-scored and lowest-scored fifths of the
+universe. Framing prediction as ranking rather than as the forecasting of price levels follows
+\citet{sawhney2021stock} and \citet{song2023stock}, since investment decisions depend on the
+relative attractiveness of stocks rather than on their individual price paths.
+
+\subsection{Dynamic Asset Allocation}
+\label{sec:concept_allocation}
+
+Dynamic asset allocation is the second stage: the revision of portfolio weights at each
+rebalancing date in response to new information. Revision has a cost. If $\mathbf{w}_{t-1}$
+denotes the weights held before rebalancing at date $t$ and $\mathbf{w}_t$ the new weights, the
+total value traded, purchases plus sales, as a fraction of the portfolio is
+\begin{equation}
+	TO_t = \sum_{i=1}^{N}\left|w_{i,t} - w_{i,t-1}\right|,
+	\label{eq:turnover}
+\end{equation}
+and one-way turnover, the fraction of the portfolio replaced, is $\tfrac{1}{2}TO_t$. A
+proportional cost of $c$ per unit traded reduces the portfolio return by $c\,TO_t$.
+On a thinly traded market such as the NGX, where trading costs and price impact are high, an
+allocation rule that trades less can outperform a rule that is better in theory but trades more.
+For this reason the study reports turnover and cost sensitivity alongside risk-adjusted returns.
+
+\subsection{Two-Stage Portfolio Frameworks}
+\label{sec:concept_twostage}
+
+A two-stage framework performs pre-selection and allocation with separate models in sequence: the
+first stage chooses the stocks and the second stage weights them. Separating the stages allows each
+model to be specialised and evaluated on its own terms, reduces the dimension of the allocation
+problem, and keeps illiquid or unattractive stocks out of the allocation step altogether.
+\citet{huang2024} observe that a complete portfolio selection process has both stages, but that
+most studies address only the second; their framework pairs a deep-learning pre-selection model
+with a minimum-variance optimiser. The present study replaces the classical second stage with a
+reinforcement-learning agent and evaluates both stages on a frontier market.
+
+\subsection{Emerging and Frontier Markets and the Nigerian Exchange}
+\label{sec:concept_frontier}
+
+Equity markets are commonly classified by index providers as developed, emerging or frontier
+according to economic development, market size, liquidity and openness to foreign investors.
+Frontier markets are investable by foreigners but smaller, less liquid and less integrated with
+world markets than emerging markets. They are of interest to investors because their low
+correlation with other markets offers diversification \citep{thomas2022role}, and of concern
+because their data are short, noisy and affected by thin trading, price limits and currency risk
+\citep{aslam2023investigating,korley2021regime,aktas2021volatility}. The Nigerian Exchange, renamed
+from the Nigerian Stock Exchange after its demutualisation in 2021, is the setting of the study.
+Its NGX-30 index tracks the 30 most capitalised and liquid stocks and is the source of the study
+universe.
+
+\subsection{Financial News Sentiment}
+\label{sec:concept_sentiment}
+
+Sentiment, in the sense used in finance, is the tone of information about an asset or market:
+whether it conveys optimism or pessimism. Textual sentiment is measured either with a dictionary,
+which counts words of known polarity, or with a model trained on labelled text
+\citep{du2024financial}. The study uses VADER, a rule-based lexicon designed for short informal
+text that requires no training data \citep{hutto2014}, to score dated news headlines about NGX
+companies. The sentiment of a stock in a given month is the average score of its headlines
+published before the start of that month, so that only information available at the time enters
+the portfolio decision.
+
+% ------------------------------------------------------------------
+\section{Empirical Review}
+\label{sec:empirical}
+
+The empirical review is organised by research question. Each subsection reviews the studies most
+closely related to that question, notes their design, data and limitations, and identifies what
+they leave unresolved for the NGX. Table~\ref{tab:empirical_summary} at the end of the section
+summarises the principal studies.
+
+\subsection{Empirical Studies of Emerging, Frontier and African Equity Markets}
+\label{sec:emp_markets}
+
+\textbf{Return distributions and volatility.} Heavy tails and volatility clustering are the
+best-established stylised facts of asset returns. Testing the eleven stylised facts catalogued by
+\citet{cont2001empirical} on intraday returns of Dow 30 stocks, \citet{ratliffcrain2025revisiting}
+examine whether they still hold in modern markets and whether every series displays all of them;
+the stylised facts are treated as constraints that any realistic model of returns must reproduce.
+\citet{nicolau2023tail} show that the tail index of stock returns varies over time and with market
+conditions, so heavy tails cannot be summarised by a single fixed distribution. Using daily closing prices of nine
+frontier markets up to August 2020, \citet{aslam2023investigating} confirm fat tails and clustering
+and find varying degrees of multifractality and long-range dependence, with mean reversion in some
+markets, including Kenya and Morocco. Their study uses index data, however, and does not include
+Nigeria, so it cannot show whether the same properties hold for individual stocks, which are what a
+portfolio model trades. \citet{aawaar2023equity} model the monthly index volatility of eight leading
+African markets, selecting among symmetric and asymmetric GARCH specifications and using a
+bias-corrected dynamic panel estimator; volatility is persistent and is driven by past volatility,
+exchange rates, Treasury bill rates, oil prices, volatility in the United States and United Kingdom,
+and the COVID-19 shock. The monthly frequency and index-level aggregation of the study smooth away
+the stale prices that dominate daily stock data in thin markets.
+
+\textbf{Thin trading and liquidity.} The proportion of zero-return days \citep{lesmond1999new} and
+the price impact per unit of value traded \citep{amihud2002illiquidity} are the standard
+low-frequency liquidity measures, and they are the natural choice in emerging markets where
+intraday data are unavailable. \citet{naik2021stock} review the post-2008 literature on stock market
+liquidity and find that its measurement, determinants and relation to expected returns are well
+studied in developed markets but that emerging markets remain under-researched. \citet{amihud2021pricing}
+show that the risk of the illiquidity factor carries a time-varying premium in the United States.
+For fourteen Central and Eastern European markets, \citet{sterenczak2024illiquidity} finds that the
+illiquidity premium is not uniform and depends on investors' holding period, a reminder that results
+from deep markets may not transfer. For African markets, \citet{ngene2022stock} study the joint
+dynamics of returns, trading volume and volatility. On the NGX, \citet{yahaya2023stock} use monthly
+data for the 30 most capitalised and liquid companies over 2014--2021 and a GARCH(1,1) model; they
+find that liquidity has a significant effect on volatility and report that inadequate liquidity
+raises trading costs. Their sample is purposively selected from current leaders, which exposes it
+to survivorship bias, and their monthly market-level data cannot reveal the stock-level stale
+prices that affect a daily ML pipeline.
+
+\textbf{Efficiency and predictability.} Evidence on the weak-form efficiency of African and frontier
+markets is mixed. \citet{aslam2023investigating} find long-range dependence, a departure from the
+random walk, in most of the nine frontier markets they study, together with mean reversion in some.
+Over 2009--2019, \citet{ferrouhi2021calendar} find day-of-the-week and
+month-of-the-year effects in several African markets using ordinary least squares with robust
+standard errors, though with no consistent pattern across markets. Consistent with the adaptive
+markets view, \citet{ronkko2024adaptive} find for Finland that efficiency varies over time and that
+small market size alone does not make a market less efficient. Such predictability, where it exists,
+is the precondition for any ML model to add value; its instability over time is a warning that a
+model fitted to one period may fail in the next, which motivates the walk-forward design of this
+study.
+
+\textbf{Shocks, contagion and currency risk.} \citet{raifu2021reaction} study 201 NGX-listed firms
+with pooled OLS and panel VAR methods and find that returns reacted negatively to global COVID-19
+cases and deaths more than to domestic cases or the lockdown, although the shocks explained little
+of the variation in returns. \citet{akhtaruzzaman2022covid} show that downside risk spilled over from
+the United States to African markets during the pandemic, with Nigeria a net recipient.
+Regionally, \citet{emenike2021interdependence} find only weak interdependence among West African
+markets, with volatility spillovers between Nigeria and Ghana. For an international investor, the
+decisive issue is currency: using a Markov-switching VAR, \citet{korley2021regime} find that
+frontier stock and foreign-exchange markets alternate between low- and high-volatility regimes and
+that their relationship is regime-dependent, and \citet{thomas2022role} find that frontier markets
+offer greater diversification than emerging markets, mainly for investors with a high appetite for
+risk. None of these studies covers the unification of Nigeria's exchange-rate windows in 2023.
+
+\textbf{Characterisation of the NGX for machine learning.} The study most directly related to RQ1 is
+an earlier output of the present research. \citet{isichei2026characterising} characterise 22 large,
+liquid NGX stocks over 2015--2025 and document non-normal returns, volatility clustering, sectoral
+blocks in the correlation structure and concentrated illiquidity. That study relies on a hand-picked
+sample of surviving stocks, uses daily data only and compares a naira-denominated composite with
+dollar-denominated benchmarks; the extended characterisation in this report addresses each of these
+limitations.
+
+\textbf{Synthesis.} The literature establishes that African and frontier markets are heavy-tailed,
+volatile, illiquid, exposed to global shocks and currency risk, and variably efficient. Nearly all of
+it uses index-level or monthly data, few studies use survivorship-free stock-level panels, and none
+asks which of these properties an ML portfolio system must accommodate. RQ1 addresses this question.
+
+\subsection{Machine Learning for Stock Prediction and Pre-Selection}
+\label{sec:emp_preselection}
+
+\textbf{Machine learning and the cross-section of returns.} \citet{chen2024deep} estimate a
+deep-learning asset pricing model for United States stocks and show that non-linear models built on
+stock characteristics price the cross-section better than linear factor models, and
+\citet{kelly2024virtue} show theoretically that highly parameterised models can capture
+predictability that simpler models miss. The evidence now reaches beyond the United States. In China, \citet{leippold2022machine} find that liquidity is the most
+important predictor, that retail investors increase short-horizon predictability, and that
+performance survives transaction costs. In 32 emerging markets, \citet{hanauer2023machine} find that
+ML long--short strategies earn significant returns after costs, and \citet{cakici2023machine} show
+that ML predictability holds across international markets. No African market is included in these
+samples.
+
+\textbf{Tree ensembles and deep networks.} Tree ensembles such as random forests and gradient-boosted
+trees are among the strongest models in the cross-sectional studies above
+\citep{leippold2022machine,hanauer2023machine}, which is why the present study uses a Random Forest
+as a demanding baseline for the graph model. Reviews of deep learning for financial forecasting
+cover 187 studies published in 2020--2024 \citep{giantsidi2025deep} and the stock-market studies
+that include backtests \citep{olorunnimbe2023deep}; they document the wide range of architectures in
+use, the dominance of developed-market data, and the fact that many reported results rest on a
+single test period or on evaluation designs that would not satisfy a practitioner. Earlier reviews
+reach similar conclusions about inputs and markets \citep{kumbure2022}. Strong results on one
+period can fade as markets adapt, which is why the present study evaluates every model under a
+strictly chronological walk-forward protocol with several test years.
+
+\textbf{Graph neural networks for stocks.} Graph neural networks treat stocks as connected nodes so
+that information can pass between related firms. \citet{feng2022relation} propose a relation-aware,
+dynamic graph attention network for stock recommendation and report that it outperforms earlier
+methods in predicting stock return ratios. \citet{song2023stock} rank stocks with a graph aggregation
+network that combines price information with information on the relations between stocks.
+\citet{cheng2021modeling}
+argue that fixed relations introduce noise and propose an attribute-driven graph attention network
+in which the strength of momentum spillovers between firms depends on their current state.
+\citet{sawhney2021stock} model higher-order relations with a hypergraph and temporal attention and,
+on three markets over six years, report better profitability than earlier neural methods.
+\citet{lei2024drgat} adapt graph attention to time-varying relations for stock recommendation, and
+\citet{lu2025} combine a bidirectional LSTM with graph attention over two graphs, one of technical
+similarity and one of industry relations. \citet{patel2024} review these methods and note the
+dependence of reported gains on the choice of graph, data set and evaluation metric. Three
+limitations are common to this literature: almost all of it uses large, liquid markets in the
+United States or China; graphs are frequently built from relations such as supply chains that are
+not available for frontier markets; and evaluation is often a single chronological split rather than
+repeated out-of-sample testing. Whether graph structure adds information in a thin market, where
+correlations measured from daily data are understated by stale prices, is unknown. RQ2 addresses
+this question with a correlation-based graph that can be built for any market.
+
+\subsection{Reinforcement Learning and Machine Learning in Portfolio Allocation}
+\label{sec:emp_allocation}
+
+\textbf{Estimation error and classical allocation.} The difficulty that ML allocation must overcome
+is well documented. Mean--variance optimisers amplify estimation error, producing extreme and
+unstable weights \citep{gunjan2023,lolic2024}. Replicating the classic comparison of optimised and
+naive diversification with twenty further years of data, including the 2008 crisis and the COVID-19
+shock, \citet{gelmini2024equally} find that the equally weighted portfolio still remains a challenging
+benchmark once transaction costs and short estimation windows are taken into account. Nonlinear
+shrinkage of the covariance matrix \citep{ledoit2022quadratic} and constraints on weight concentration
+\citep{lolic2024} each improve out-of-sample results. Any learned allocation policy therefore has to
+beat simple benchmarks, not only classical optimisation, which is why the study uses both the
+minimum-variance and the equally weighted portfolio.
+
+\textbf{Reinforcement learning for allocation.} Deep RL makes it possible to learn allocation
+policies over many assets directly from market data. \citet{jiang2024portfolio} embed risk aversion
+and transaction costs in a mean--variance reward and train a twin-delayed deep deterministic policy
+gradient agent on two large United States universes, one of them the constituents of the Dow Jones
+Industrial Average. \citet{wang2021deeptrader} add
+a market-condition unit and a graph of asset relations, finding that an estimated causal structure
+captures inter-asset relations better than industry classifications or correlations;
+\citet{soleymani2021deep} combine an autoencoder, a graph convolutional network over pairwise
+correlations and an actor--critic agent; and \citet{sun2024graphsage} combine GraphSAGE, a graph
+neural network, with deep RL for portfolio optimisation. Comparative studies find that results depend
+strongly on design choices.
+\citet{espiga2024} compare DQN, DDPG, PPO and SAC agents on six major indices and find that feature
+extractors and look-back windows matter, and that continuous rebalancing raises costs enough to make
+periodic rebalancing preferable. \citet{rezaei2025taxonomy} review the field and compare five agents,
+including PPO, on 30 Dow Jones stocks, and \citet{choudhary2025risk} combine agents trained with
+different reward functions into a risk-adjusted policy. Surveys stress the sensitivity of RL results
+to reward design, training budget and the non-stationarity of markets
+\citep{hambly2023recent}.
+
+\textbf{Frontier markets and two-stage designs.} \citet{ngo2023reinforcement} compare RL with deep
+learning and mean--variance portfolios on a frontier market (Vietnam) and a developed market (the
+United States), one of very few RL portfolio studies outside large markets. \citet{huang2024}
+combine graph-based pre-selection with a minimum-variance second stage. No study combines graph-based
+pre-selection with RL allocation on an African market. The literature also has a methodological
+weakness that matters for interpretation: most studies report point estimates of returns or Sharpe
+ratios without testing whether differences between strategies are statistically significant, even
+though Sharpe ratios estimated from a few years of monthly data are imprecise
+\citep{ledoit2008robust}. RQ3 addresses both points.
+
+\subsection{Sentiment Analysis and Alternative Data in Finance}
+\label{sec:emp_sentiment}
+
+\textbf{Sentiment and returns in developed markets.} The link between media tone and returns was
+established by \citet{tetlock2007giving}, who shows that pessimism in a widely read \textit{Wall
+Street Journal} column predicts downward pressure on market prices followed by reversal. Recent
+studies confirm and refine it. Using the Bloomberg news sentiment index for all listed companies in
+the euro area over 2010--2021, \citet{gambarelli2025news} find that stocks with high sentiment earn
+higher subsequent returns, that the predictability lasts at least three months, and that it is
+stronger for small companies. \citet{xu2022news} relate the sentiment of news coverage of managers
+to stock returns. Processing more than 1.6 million tweets from seven countries in the first half of
+2021 with VADER, \citet{katsafados2023twitter} find that positive sentiment is followed by a
+short-term rise in prices and negative sentiment by a longer-lasting fall. \citet{deveikyte2022} find
+that headline sentiment predicts next-day FTSE~100 returns but not volatility. These studies use
+dense, professionally curated news or social-media data from large markets; none concerns an
+African market.
+
+\textbf{Measurement.} General-purpose dictionaries misclassify many words in financial text
+\citep{loughran2011liability}. \citet{frankel2022disclosure} find that machine-learning measures
+of disclosure sentiment explain returns at filing and conference-call dates better than dictionary
+measures, and finance-specific large language models extend the approach to return prediction
+\citep{chiu2025finance}. Recent reviews document the growth of financial sentiment analysis and of
+news-based prediction with text mining and ML \citep{du2024financial,ashtiani2023}. The choice in
+this study of VADER \citep{hutto2014}, a transparent and reproducible lexicon, provides a baseline
+against which these more complex scorers can be compared.
+
+\textbf{Sentiment in Nigeria.} \citet{john2022} relate direct and indirect investor-sentiment
+measures, constructed from the Central Bank of Nigeria's Consumer Expectation Survey, to aggregate
+Nigerian stock returns using pooled OLS, and find a significant positive effect. The study uses
+survey-based, market-level sentiment, so it cannot show whether firm-level news improves the choice
+of stocks. No study tests whether news sentiment improves NGX portfolios after accounting for when
+news became available, for sparse coverage and for the turnover that sentiment signals create. RQ4
+addresses this question.
+
+\subsection{Summary of Empirical Studies}
+\label{sec:emp_summary}
+
+Table~\ref{tab:empirical_summary} summarises the empirical studies most closely related to the
+research questions.
+
+\clearpage
+\begin{singlespace}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.6cm}%
+		>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.0cm}@{}}
+	\caption{Summary of principal empirical studies}\label{tab:empirical_summary}\\
+	\toprule
+	\textbf{Study} & \textbf{Market and data} & \textbf{Method} & \textbf{Main finding} & \textbf{Limitation for this study}\\
+	\midrule
+	\endfirsthead
+	\toprule
+	\textbf{Study} & \textbf{Market and data} & \textbf{Method} & \textbf{Main finding} & \textbf{Limitation for this study}\\
+	\midrule
+	\endhead
+	\bottomrule
+	\endfoot
+	\multicolumn{5}{@{}l}{\textit{RQ1: market characteristics}}\\
+	\citet{aslam2023investigating} & Nine frontier indices, daily, to 2020 & STL decomposition, MFDFA & Fat tails, clustering, long-range dependence & Index data; Nigeria not covered\\
+	\citet{aawaar2023equity} & Eight African indices, monthly & GARCH family; dynamic panel & Persistent volatility driven by FX, rates, oil, COVID-19 & Monthly index data hide stale prices\\
+	\citet{yahaya2023stock} & 30 leading NGX firms, monthly, 2014--2021 & GARCH(1,1) & Liquidity affects volatility & Survivor sample; market-level data\\
+	\citet{korley2021regime} & Sub-Saharan frontier markets & Markov-switching VAR & Regime-dependent stock--FX link & Pre-2023 data; index level\\
+	\citet{isichei2026characterising} & 22 NGX stocks, daily, 2015--2025 & Normality, ARCH, liquidity, correlation analysis & Non-normality, clustering, sector blocks & Survivors only; naira-only comparison\\
+	\multicolumn{5}{@{}l}{\textit{RQ2: prediction and pre-selection}}\\
+	\citet{chen2024deep} & United States stocks & Deep-learning asset pricing model & Non-linear model beats linear factor models & Deep, liquid market\\
+	\citet{hanauer2023machine} & 32 emerging markets & ML return prediction & Significant returns after costs & No African market\\
+	\citet{leippold2022machine} & Chinese stocks & ML return prediction & Liquidity the key predictor; survives costs & Large market with retail dominance\\
+	\citet{feng2022relation} & Stock market data & Relation-aware dynamic GAT & Outperforms earlier methods & Relation data unavailable for the NGX\\
+	\citet{sawhney2021stock} & Three markets, six years & Hypergraph attention & Outperforms neural baselines & Single split; liquid markets\\
+	\citet{lu2025} & Stock data with industry links & BiLSTM with dual-graph GAT & Dual graphs improve prediction & Price-level target, not ranking\\
+	\multicolumn{5}{@{}l}{\textit{RQ3: allocation}}\\
+	\citet{gelmini2024equally} & Updated classic data sets & Optimised rules vs $1/N$ & $1/N$ still hard to beat & Benchmark evidence only\\
+	\citet{jiang2024portfolio} & United States stocks & TD3 deep RL with cost-aware reward & Risk- and cost-sensitive portfolios & Deep, liquid market\\
+	\citet{espiga2024} & Six major indices & DQN, DDPG, PPO, SAC & Design choices drive results & Liquid indices; no significance tests\\
+	\citet{ngo2023reinforcement} & Vietnam and United States & RL vs deep learning vs MVO & Comparison across market types & Not African; no graph pre-selection\\
+	\citet{huang2024} & Stock market data & Graph pre-selection with GMV & Two-stage design proposed & Classical second stage\\
+	\multicolumn{5}{@{}l}{\textit{RQ4: sentiment}}\\
+	\citet{gambarelli2025news} & Euro-area stocks, 2010--2021 & Portfolio sorts on news sentiment & Predictability for at least three months & Proprietary index; dense coverage\\
+	\citet{katsafados2023twitter} & 1.6 million tweets, seven countries & VADER sentiment & Positive tone, short-term price rise & Social media, not company news\\
+	\citet{john2022} & Nigeria, aggregate & Survey sentiment, pooled OLS & Positive effect on returns & Market level; no stock selection\\
+\end{longtable}
+\end{singlespace}
+
+% ------------------------------------------------------------------
+\section{Theoretical Framework}
+\label{sec:theoretical}
+
+Six bodies of theory underpin the study. Modern portfolio theory defines the allocation problem and
+the classical benchmarks; arbitrage pricing theory justifies the use of multiple return drivers; the
+efficient and adaptive markets hypotheses set expectations for predictability; behavioural finance
+explains why sentiment might matter; and reinforcement-learning and graph neural network theory
+provide the foundations of the two model stages.
+
+\subsection{Modern Portfolio Theory}
+\label{sec:th_mpt}
+
+Modern portfolio theory \citep{markowitz1952} holds that investors should judge assets by their
+contribution to the risk and return of the whole portfolio, and that diversification reduces risk
+whenever asset returns are imperfectly correlated. The optimal portfolios form an efficient frontier,
+the solutions of Equation~(\ref{eq:mvo}) for different levels of risk aversion. \citet{sharpe1964capital}
+built on the theory to derive the capital asset pricing model, in which only covariance with the
+market portfolio is priced. The theory is the foundation of portfolio construction, but its
+practical performance depends on the quality of the inputs: optimisers amplify estimation error
+\citep{lolic2024}, naive diversification remains hard to beat \citep{gelmini2024equally}, and
+practitioners rely on constraints, shrinkage and robust methods \citep{gunjan2023,ledoit2022quadratic}.
+The theory underpins RQ3: the minimum-variance portfolio is the classical benchmark against which
+the RL agent is evaluated, and the problem the agent solves is the allocation problem the theory
+defines. The theory also motivates RQ1, since its reliance on variance and correlation makes the
+heavy tails and understated correlations of thin markets directly relevant.
+
+\subsection{Arbitrage Pricing Theory}
+\label{sec:th_apt}
+
+Arbitrage pricing theory \citep{ross1976} holds that expected returns are linear in the sensitivities
+of assets to several systematic factors, and that no-arbitrage alone, without the assumptions of the
+capital asset pricing model, implies this relation. \citet{chen1986economic} identify macroeconomic
+factors such as industrial production, inflation and the term structure as priced sources of risk,
+and \citet{fama1993common} establish size and value factors. For emerging markets, risk premia vary
+with local conditions such as inflation and exchange rates \citep{candemir2022}, and a conditional
+factor model estimated on 71 markets finds that size, momentum, volatility, political risk and
+valuation are the most important predictors of country returns \citep{fieberg2025}. The theory
+justifies the inclusion of macroeconomic variables (oil prices, the exchange rate, inflation and the
+policy rate) among the inputs of the framework and the use of momentum and volatility features for
+pre-selection (RQ2). ML models can be viewed as flexible, non-linear generalisations of factor models
+that learn the factors and their interactions from data.
+
+\subsection{Efficient Market Hypothesis and Adaptive Markets Hypothesis}
+\label{sec:th_emh}
+
+The efficient market hypothesis \citep{fama1970} holds that prices fully reflect available
+information; in its weak form, past prices cannot be used to earn abnormal returns, and in its
+semi-strong form neither can public information such as news. If the NGX were efficient in these
+senses, neither price-based pre-selection (RQ2) nor news sentiment (RQ4) could improve portfolios
+after costs. The adaptive markets hypothesis \citep{lo2004adaptive} reconciles efficiency with
+evidence of predictability by treating markets as evolving systems in which opportunities appear and
+disappear as conditions and participants change. Evidence from African markets, where efficiency
+varies across markets and over time \citep{ferrouhi2021calendar,aslam2023investigating}, and from small
+developed markets \citep{ronkko2024adaptive}, favours the adaptive view. The hypothesis provides the
+frame for interpreting the results of RQ2 and RQ4: a null result is evidence of efficiency with
+respect to the information set tested, not proof that no exploitable information exists. It also
+justifies the walk-forward design, since predictability that varies over time must be assessed on
+successive out-of-sample periods.
+
+\subsection{Behavioural Finance Theory}
+\label{sec:th_behavioural}
+
+Behavioural finance explains departures from efficiency by the psychology of investors and the
+limits of arbitrage. Prospect theory \citep{kahneman1979} shows that people evaluate outcomes as
+gains and losses relative to a reference point and weigh losses more heavily than gains.
+\citet{debondt1985does} find that past losers subsequently outperform past winners, consistent with
+overreaction, and \citet{barberis1998model} model under- and overreaction as consequences of
+conservatism and representativeness. \citet{baker2006investor} show that sentiment matters most for
+stocks that are hard to value and to arbitrage, a description that fits many frontier-market
+stocks. The theory underpins RQ4: if investor mood, as reflected in news, moves NGX prices away from
+fundamentals, news sentiment should carry information about future returns. It also suggests why
+momentum, a price pattern attributed to underreaction, is a natural base signal for both RQ2 and RQ4.
+
+\subsection{Reinforcement Learning Theory}
+\label{sec:th_rl}
+
+Reinforcement learning theory formalises sequential decision making as a Markov decision process
+(MDP), defined by a set of states $\mathcal{S}$, a set of actions $\mathcal{A}$, transition
+probabilities, a reward function $R$ and a discount factor $\gamma\in[0,1)$
+\citep{sutton2018reinforcement}. An agent following a policy $\pi_\theta(a\mid s)$ seeks the
+parameters $\theta$ that maximise the expected discounted reward
+$J(\theta)=\mathbb{E}_{\pi_\theta}\left[\sum_{t}\gamma^{t}R_{t+1}\right]$. Value-based methods such as
+the deep Q-network \citep{mnih2015human} learn the value of discrete actions; policy-gradient methods
+adjust $\theta$ directly and handle the continuous actions required to set portfolio weights.
+Proximal policy optimisation \citep{schulman2017} is a policy-gradient method that stabilises
+learning by limiting how far each update can move the policy. It maximises the clipped objective
+\begin{equation}
+	L^{\mathrm{CLIP}}(\theta) = \hat{\mathbb{E}}_t\!\left[\min\!\left(\rho_t(\theta)\hat{A}_t,\;
+	\mathrm{clip}\!\left(\rho_t(\theta),1-\epsilon,1+\epsilon\right)\hat{A}_t\right)\right],
+	\qquad \rho_t(\theta)=\frac{\pi_\theta(a_t\mid s_t)}{\pi_{\theta_{\mathrm{old}}}(a_t\mid s_t)},
+	\label{eq:ppo}
+\end{equation}
+where $\hat{A}_t$ is an estimate of the advantage of action $a_t$ and $\epsilon$ a small constant. In
+portfolio allocation the state contains market information and current weights, the action is a new
+weight vector, and the reward is the portfolio return net of transaction costs, so that the agent
+learns the trade-off between expected gains and the cost of trading
+\citep{hambly2023recent,jiang2024portfolio}. The theory underpins RQ3 and explains the choice of PPO
+over the DQN considered in the proposal: portfolio weights are continuous, and PPO handles
+continuous actions directly.
+
+\subsection{Graph Neural Network Theory}
+\label{sec:th_gnn}
+
+Graph neural network theory extends deep learning to data structured as a graph
+$\mathcal{G}=(\mathcal{V},\mathcal{E})$, in which each node $i$ has a feature vector $\mathbf{h}_i$
+\citep{wu2021comprehensive}. In each layer, a node updates its representation by aggregating the
+representations of its neighbours $\mathcal{N}(i)$. Graph convolutional networks
+\citep{kipf2017semi} weight neighbours by fixed coefficients that depend on the graph structure.
+Graph attention networks \citep{velickovic2018} instead learn how much attention node $i$ pays to
+each neighbour $j$:
+\begin{equation}
+	\alpha_{ij} = \frac{\exp\!\left(\mathrm{LeakyReLU}\!\left(\mathbf{a}^\top[W\mathbf{h}_i \,\|\, W\mathbf{h}_j]\right)\right)}
+	{\sum_{k\in\mathcal{N}(i)}\exp\!\left(\mathrm{LeakyReLU}\!\left(\mathbf{a}^\top[W\mathbf{h}_i \,\|\, W\mathbf{h}_k]\right)\right)},
+	\qquad
+	\mathbf{h}_i' = \sigma\!\Big(\sum_{j\in\mathcal{N}(i)}\alpha_{ij}W\mathbf{h}_j\Big),
+	\label{eq:gat}
+\end{equation}
+where $W$ is a learned weight matrix, $\mathbf{a}$ a learned attention vector, $\|$ denotes
+concatenation and $\sigma$ a non-linear activation. Because the attention weights are learned and
+depend on the current features of both stocks, a GAT can emphasise the relations that matter at a
+given time and ignore spurious links, an attractive property when correlations are noisy, as they are
+in thin markets \citep{cheng2021modeling}. The theory underpins RQ2: if information diffuses between
+related stocks, aggregating neighbours' features should improve the ranking of each stock beyond what
+its own features provide.
+
+% ------------------------------------------------------------------
+\section{Summary}
+\label{sec:lit_summary}
+
+The review shows that ML has improved return prediction and portfolio construction in deep, liquid
+markets, that graph-based models and RL agents are active areas of research, and that frontier and
+African markets have distinctive features that may limit the transfer of these results. Six gaps
+emerge, each addressed by the study:
+
+\begin{enumerate}
+	\item \textbf{No ML-oriented characterisation of the NGX.} Studies of African markets use index or
+	monthly data and survivor samples; none identifies the properties of NGX stock data that an ML
+	portfolio system must respect (addressed by RQ1).
+
+	\item \textbf{No evidence on graph-based pre-selection in a frontier market.} Graph models for stock
+	prediction are developed on large, liquid markets with relation data that frontier markets lack
+	(addressed by RQ2).
+
+	\item \textbf{No RL allocation study on an African market, and little formal inference.} RL portfolio
+	studies concentrate on developed markets and rarely test whether performance differences are
+	significant (addressed by RQ3).
+
+	\item \textbf{No integrated two-stage ML framework for African markets.} Two-stage designs pair
+	learned pre-selection with classical optimisers; none combines graph pre-selection with RL
+	allocation on African data (addressed by Objective~5).
+
+	\item \textbf{No portfolio-level test of news sentiment on the NGX.} Nigerian sentiment research uses
+	aggregate survey measures and does not address stock selection, news timing or turnover
+	(addressed by RQ4).
+
+	\item \textbf{Limited transparency and deployability.} Complex models face barriers to adoption in
+	regulated finance without explainability \citep{weber2023}, and published frameworks seldom
+	consider deployment under the data and computing constraints of frontier markets (addressed by the
+	documented pipeline and the robo-advisory artefact of Objective~6).
+\end{enumerate}
+
+Chapter Three describes the methods by which the study addresses these gaps.

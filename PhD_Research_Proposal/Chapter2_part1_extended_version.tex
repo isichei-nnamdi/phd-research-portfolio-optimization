@@ -1,0 +1,764 @@
+% ============================================================
+% CHAPTER TWO: LITERATURE REVIEW (Part 1 -- Conceptual Framework)
+% Machine Learning-Enhanced Portfolio Optimisation for
+% Emerging Markets: A Two-Stage Approach for the NGX
+% Revised per NSUK SPGS 2023 Guidelines
+% NOTE: \bibliographystyle removed -- defined once in main.tex
+% NOTE: Add \usepackage{float} to preamble if [H] figure placement is required;
+%       this file uses [htbp] for compatibility without the float package.
+% ============================================================
+
+\chapter{Literature Review}
+
+\section{Conceptual Framework}
+
+The conceptual framework proposed for this study integrates multiple interconnected
+components that collectively enable effective portfolio optimisation in an emerging
+market setting. Rather than adopting a single-method approach, the framework draws on
+established financial theory and advances in deep learning to create a system in which
+data-driven stock pre-selection and dynamic portfolio allocation operate in sequence,
+each stage reinforcing the quality of the other. Figure~\ref{fig:conceptual_framework}
+presents an overview of this architecture.
+
+%\begin{figure}[htbp]
+%	\centering
+%	\begin{tikzpicture}[
+	%		node distance=1.3cm and 1.8cm,
+	%		block/.style={rectangle, draw, fill=blue!20, text width=2.8cm,
+		%			text centered, rounded corners, minimum height=0.9cm,
+		%			font=\small},
+	%		data/.style={rectangle, draw, fill=green!20, text width=2.3cm,
+		%			text centered, rounded corners, minimum height=0.7cm,
+		%			font=\footnotesize},
+	%		process/.style={rectangle, draw, fill=yellow!20, text width=3.2cm,
+		%			text centered, rounded corners, minimum height=0.9cm,
+		%			font=\small},
+	%		output/.style={rectangle, draw, fill=red!20, text width=2.8cm,
+		%			text centered, rounded corners, minimum height=0.9cm,
+		%			font=\small},
+	%		arrow/.style={-Stealth, thick}
+	%		]
+	%		
+	%		% Input Data Nodes (Left Column)
+	%		\node[data] (hist) {Historical Market Data (OHLCV)};
+	%		\node[data, below=0.4cm of hist]  (tech)  {Technical Indicators};
+	%		\node[data, below=0.4cm of tech]  (corr)  {Market Correlation Structure};
+	%		\node[data, below=0.4cm of corr]  (macro) {Macroeconomic Factors};
+	%		\node[data, below=0.4cm of macro] (sent)  {Sentiment Data (News/Social)};
+	%		
+	%		% Feature Engineering (Centre)
+	%		\node[process, right=2.2cm of tech] (feat)
+	%		{Feature Engineering \& Data Preprocessing};
+	%		
+	%		% Two-Stage ML Framework
+	%		\node[block, right=2.2cm of feat, yshift=1.2cm] (gnn)
+	%		{Stage 1: GNN-Based Stock Pre-Selection};
+	%		\node[block, right=2.2cm of feat, yshift=-1.2cm] (rl)
+	%		{Stage 2: RL-Based Portfolio Optimisation};
+	%		
+	%		% Output
+	%		\node[output, right=2.2cm of feat, yshift=-4.8cm] (portfolio)
+	%		{Optimised Portfolio \& Dynamic Rebalancing};
+	%		
+	%		% Arrows: data inputs to feature engineering
+	%		\draw[arrow] (hist)  -| (feat);
+	%		\draw[arrow] (tech)  -- (feat);
+	%		\draw[arrow] (corr)  -| (feat);
+	%		\draw[arrow] (macro) -| (feat);
+	%		\draw[arrow] (sent)  -| (feat);
+	%		
+	%		% Arrows: feature engineering to models
+	%		\draw[arrow] (feat) |- (gnn);
+	%		\draw[arrow] (feat) |- (rl);
+	%		
+	%		% Arrow: GNN to RL (stock selection output)
+	%		\draw[arrow] (gnn) -- node[right, text width=1.8cm, font=\tiny, align=center]
+	%		{Top-K Selected Stocks} (rl);
+	%		
+	%		% Arrow: RL to portfolio
+	%		\draw[arrow] (rl) -- (portfolio);
+	%		
+	%		% Feedback loop
+	%		%\draw[arrow, dashed, red] (portfolio.south) -- ++(0,-0.6) --|
+	%		%node[below, pos=0.22, font=\tiny]
+	%		%{Performance Feedback \& Model Updates} (feat.south);
+	%		\draw[arrow, dashed, red]
+	%		(portfolio.south) -- ++(0,-1.0)
+	%		-| node[pos=0.25, below, font=\tiny]
+	%		{Performance Feedback \& Model Updates}
+	%		(feat.south);
+	%		
+	%		% Background group boxes
+	%		\begin{scope}[on background layer]
+		%			\node[draw, thick, dashed,
+		%			fit=(hist)(tech)(corr)(macro)(sent),
+		%			fill=gray!8, inner sep=0.25cm,
+		%			label={[font=\bfseries]above:Data Input Layer}] {};
+		%			\node[draw, thick, dashed,
+		%			fit=(gnn)(rl),
+		%			fill=orange!12, inner sep=0.25cm,
+		%			label={[font=\bfseries]above:Two-Stage ML Framework}] {};
+		%		\end{scope}
+	%		
+	%	\end{tikzpicture}
+%	\caption{Proposed Conceptual Framework for ML-Enhanced Portfolio Optimisation}
+%	\label{fig:conceptual_framework}
+%\end{figure}
+
+
+\begin{figure}[htbp]
+	\centering
+	\begin{tikzpicture}[
+		node distance=1.3cm and 1.8cm,
+		block/.style={rectangle, draw, fill=blue!20, text width=2.8cm,
+			text centered, rounded corners, minimum height=0.9cm,
+			font=\small},
+		data/.style={rectangle, draw, fill=green!20, text width=2.3cm,
+			text centered, rounded corners, minimum height=0.7cm,
+			font=\footnotesize},
+		process/.style={rectangle, draw, fill=yellow!20, text width=3.2cm,
+			text centered, rounded corners, minimum height=0.9cm,
+			font=\small},
+		output/.style={rectangle, draw, fill=red!20, text width=2.8cm,
+			text centered, rounded corners, minimum height=0.9cm,
+			font=\small},
+		arrow/.style={-Stealth, thick}
+		]
+		
+		% Input Data Nodes (Left Column)
+		\node[data] (hist) {Historical Market Data (OHLCV)};
+		\node[data, below=0.4cm of hist]  (tech)  {Technical Indicators};
+		\node[data, below=0.4cm of tech]  (corr)  {Market Correlation Structure};
+		\node[data, below=0.4cm of corr]  (macro) {Macroeconomic Factors};
+		\node[data, below=0.4cm of macro] (sent)  {Sentiment Data (News/Social)};
+		
+		% Feature Engineering (Centre)
+		\node[process, right=2.2cm of tech] (feat)
+		{Feature Engineering \& Data Preprocessing};
+		
+		% Two-Stage ML Framework
+		\node[block, right=2.2cm of feat, yshift=1.2cm] (gnn)
+		{Stage 1: GNN-Based Stock Pre-Selection};
+		\node[block, right=2.2cm of feat, yshift=-1.2cm] (rl)
+		{Stage 2: RL-Based Portfolio Optimisation};
+		
+		% Output
+		\node[output, right=2.2cm of feat, yshift=-4.8cm] (portfolio)
+		{Optimised Portfolio \& Dynamic Rebalancing};
+		
+		% Arrows: data inputs to feature engineering
+		\draw[arrow] (hist)  -| (feat);
+		\draw[arrow] (tech)  -- (feat);
+		\draw[arrow] (corr)  -| (feat);
+		\draw[arrow] (macro) -| (feat);
+		\draw[arrow] (sent)  -| (feat);
+		
+		% Arrows: feature engineering to models
+		\draw[arrow] (feat) |- (gnn);
+		\draw[arrow] (feat) |- (rl);
+		
+		% Arrow: GNN to RL (stock selection output)
+		\draw[arrow] (gnn) -- node[right, text width=1.8cm, font=\tiny, align=center]
+		{Top-K Selected Stocks} (rl);
+		
+		% Arrow: RL to portfolio
+		\draw[arrow] (rl) -- (portfolio);
+		
+		% Feedback loop
+		%\draw[arrow, dashed, red] (portfolio.south) -- ++(0,-0.6) --|
+		%node[below, pos=0.22, font=\tiny]
+		%{Performance Feedback \& Model Updates} (feat.south);
+		\draw[arrow, dashed, red]
+		(portfolio.south) -- ++(0,-1.0)
+		-| node[pos=0.25, below, font=\tiny]
+		{Performance Feedback \& Model Updates}
+		(feat.south);
+		
+		% Background group boxes
+		\begin{scope}[on background layer]
+			\node[draw, thick, dashed,
+			fit=(hist)(tech)(corr)(macro)(sent),
+			fill=gray!8, inner sep=0.25cm,
+			label={[font=\bfseries]above:Data Input Layer}] {};
+			\node[draw, thick, dashed,
+			fit=(gnn)(rl),
+			fill=orange!12, inner sep=0.25cm,
+			label={[font=\bfseries]above:Two-Stage ML Framework}] {};
+		\end{scope}
+		
+	\end{tikzpicture}
+	\caption{Proposed Conceptual Framework for ML-Enhanced Portfolio Optimisation}
+	\label{fig:conceptual_framework}
+\end{figure}
+\newpage
+As depicted in Figure~\ref{fig:conceptual_framework}, the framework is organised
+into three functional layers. The data input layer consolidates five distinct
+information streams: historical price and volume records, derived technical indicators,
+the inter-stock correlation structure, macroeconomic covariates, and textual sentiment
+signals. These streams converge in a feature engineering stage that transforms
+heterogeneous raw data into a standardised representation suitable for machine
+learning. The processed features simultaneously feed two model stages: a Graph Neural
+Network (GNN) component responsible for filtering the investment universe down to the
+most promising candidates, and a Reinforcement Learning (RL) component that determines
+optimal portfolio weights over the selected stocks. The output of the full system is
+a dynamically rebalanced portfolio, and a performance feedback loop from the portfolio
+back to the feature engineering stage supports ongoing model refinement. Each
+component of this framework is described in the subsections that follow.
+
+\subsection{Historical Market Data}
+
+Historical market data constitutes the primary empirical input to the proposed
+framework, providing the factual basis for pattern recognition, model training,
+and predictive inference. For the Nigerian Stock Exchange (NGX), the relevant data
+encompasses price records, trading volumes, corporate action histories, broad market
+indices, and the temporal regularities observable across each of these dimensions.
+
+Daily Open, High, Low, and Close (OHLC) prices document the intraday range of price
+activity and represent the most fundamental signals of market valuation and sentiment.
+In the Nigerian context, price series often exhibit sharper intraday swings and
+pronounced gap-up or gap-down openings relative to developed market equivalents,
+reflecting the heightened sensitivity of the exchange to macroeconomic announcements
+and external shocks \citep{gunjan2023}. Specialised preprocessing procedures,
+including outlier detection and continuity adjustments for missing trading days, are
+therefore a necessary preliminary step before these data are fed into any learning
+algorithm \citep{masuda2024}.
+
+Trading volume data complements price records by capturing participation intensity
+and providing a proxy for market liquidity. On the NGX, volume analysis is
+particularly informative because many listed equities trade infrequently, making
+volume spikes a meaningful signal of unusual interest or institutional activity
+\citep{omorokunwa2023}. The relationship between volume and price movement also
+informs the feasibility of rebalancing decisions, since a target weight adjustment
+that is theoretically optimal may be practically unattainable in a stock with
+insufficient daily liquidity.
+
+Corporate actions, encompassing dividend payments, stock splits, rights issues, and
+bonus share allocations, must be retroactively adjusted in the historical record to
+maintain price and return continuity. Nigerian-listed firms undertake such actions
+with meaningful regularity, and failure to account for them introduces systematic
+distortions in computed returns that would corrupt model training \citep{masuda2024}.
+
+Broad market indices, notably the NGX All-Share Index (ASI) and the more focused NGX30
+and NGX50 indices, serve dual purposes: as benchmarks for performance attribution and
+as inputs that capture aggregate market direction and risk sentiment \citep{kumbure2022}.
+Sector-specific sub-indices provide additional granularity for understanding
+industry-level dynamics and for identifying rotation patterns across economic cycles.
+
+Finally, the temporal regularity of historical data enables the identification of
+calendar effects, seasonal phenomena, and cyclical patterns that may have predictive
+value. In Nigerian markets, such patterns are shaped by agricultural commodity cycles,
+government budget announcement windows, oil production seasons, and the fiscal calendar
+of federal and state expenditure, all of which generate recurring influences on
+earnings expectations and market activity \citep{gunjan2023}.
+
+\subsection{Technical Indicators}
+
+Technical indicators transform raw price and volume series into derived signals that
+encode different dimensions of market behaviour. In machine learning-based portfolio
+frameworks, these indicators serve as engineered features that capture momentum, trend,
+volume dynamics, and volatility, each of which carries predictive content for future
+price movements \citep{huang2024}.
+
+Momentum indicators detect the pace and sustainability of directional price moves.
+The Relative Strength Index (RSI) quantifies the relative magnitude of recent gains
+and losses, providing a bounded measure of buying versus selling pressure. It is
+defined as:
+
+\begin{equation}
+	\label{eq:rsi}
+	\text{RSI} = 100 - \frac{100}{1 + \text{RS}}
+\end{equation}
+
+where $\text{RS} = \text{Average Gain} / \text{Average Loss}$ over a specified lookback
+window, typically fourteen trading days. The Moving Average Convergence Divergence
+(MACD) indicator complements RSI by measuring the distance between two exponential
+moving averages of different lengths, generating crossover signals that have been widely
+adopted in technical trading strategies across emerging markets \citep{lu2025}.
+
+Trend indicators identify the prevailing direction of price movement and provide
+support and resistance benchmarks. The Simple Moving Average (SMA) is:
+
+\begin{equation}
+	\label{eq:sma}
+	\text{SMA}_t(n) = \frac{1}{n}\sum_{i=0}^{n-1} P_{t-i}
+\end{equation}
+
+where $P_t$ is the closing price at time $t$ and $n$ is the window length. The
+Exponential Moving Average (EMA) improves on the SMA by assigning greater weight
+to more recent observations:
+
+\begin{equation}
+	\label{eq:ema}
+	\text{EMA}_t = \alpha P_t + (1-\alpha)\,\text{EMA}_{t-1}, \qquad
+	\alpha = \frac{2}{n+1}
+\end{equation}
+
+where $\alpha$ is the smoothing factor. Because Nigerian equity prices tend to exhibit
+higher baseline volatility than developed market counterparts, the lookback parameters
+of these indicators require calibration to avoid generating excessive false signals in
+the pre-selection stage \citep{gunjan2023}.
+
+Volume-based indicators reveal the intensity and conviction behind price movements. The
+Volume-Weighted Average Price (VWAP) anchors the average trading price to transaction
+quantity:
+
+\begin{equation}
+	\label{eq:vwap}
+	\text{VWAP} = \frac{\displaystyle\sum_{i=1}^{n} P_i \times V_i}
+	{\displaystyle\sum_{i=1}^{n} V_i}
+\end{equation}
+
+where $P_i$ and $V_i$ denote the price and volume for the $i$-th transaction within
+the period. On-Balance Volume (OBV) accumulates running volume in the direction of
+price change, providing a cumulative measure of buying and selling pressure. Given the
+liquidity constraints characteristic of many NGX equities, volume indicators carry
+particular importance for assessing whether a proposed portfolio position is feasible
+to execute at reasonable cost \citep{omorokunwa2023}.
+
+Volatility indicators quantify the dispersion of price movements and are central to
+risk estimation. The Average True Range (ATR) measures market volatility by averaging
+the True Range (TR) over a rolling window:
+
+\begin{equation}
+	\label{eq:atr}
+	\text{ATR}_t = \frac{1}{n}\sum_{i=0}^{n-1} \text{TR}_{t-i}
+\end{equation}
+
+where the True Range at each period is:
+
+\begin{equation}
+	\label{eq:tr}
+	\text{TR}_t = \max\!\left(H_t - L_t,\;\; |H_t - C_{t-1}|,\;\; |L_t - C_{t-1}|\right)
+\end{equation}
+
+with $H_t$, $L_t$, and $C_t$ denoting the period high, low, and close prices,
+respectively. Volatility indicators are indispensable for constructing risk-adjusted
+features and for calibrating the penalty terms in the reinforcement learning reward
+function.
+
+\subsection{Market Correlation Structure}
+
+The correlation structure among assets underpins the diversification logic of portfolio
+construction and provides the connectivity information on which graph-based learning
+models operate \citep{markowitz1952}. Three levels of correlation analysis are
+incorporated in the proposed framework.
+
+At the pairwise level, the Pearson correlation coefficient measures the linear
+co-movement between the return series of assets $i$ and $j$:
+
+\begin{equation}
+	\label{eq:correlation}
+	\rho_{ij} = \frac{\text{Cov}(R_i, R_j)}{\sigma_i \,\sigma_j}
+	= \frac{\mathbb{E}\!\left[(R_i - \mu_i)(R_j - \mu_j)\right]}
+	{\sigma_i\,\sigma_j}
+\end{equation}
+
+where $R_i$ and $R_j$ are the return series, $\mu_i$ and $\mu_j$ are their respective
+means, and $\sigma_i$ and $\sigma_j$ are their standard deviations. A critical
+complication for portfolio construction is that pairwise correlations are not static:
+they tend to rise sharply during market stress episodes, precisely when diversification
+benefits are most urgently needed \citep{gajurel2023}. The framework accounts for
+this by estimating rolling and regime-conditional correlation matrices rather than
+treating the covariance structure as fixed.
+
+At the sectoral level, equities within the same industry segment share common risk
+exposures that drive above-average pairwise correlations. On the NGX, financial
+services, consumer goods, oil and gas, and telecommunications constitute the dominant
+sectors by market capitalisation. Sector membership therefore provides an
+interpretable, economically motivated basis for constructing the graph adjacency
+structure used in the GNN stage.
+
+At the network topology level, graph representations allow the framework to detect
+non-obvious inter-stock relationships that pairwise correlations alone would fail to
+capture. Network analysis can identify hub equities whose movements propagate widely
+through the market, reveal community structures that group stocks with shared
+sensitivities, and expose latent dependencies between ostensibly unrelated firms
+\citep{lu2025}. Additionally, the sensitivity of Nigerian equities to international
+crude oil prices introduces a cross-asset correlation dimension that must be modelled
+to adequately capture systematic risk.
+
+\subsection{Macroeconomic Factors}
+
+Macroeconomic variables capture the systematic risk environment within which individual
+equity prices evolve. Factor-based asset pricing research has established that
+broad economic forces account for a substantial proportion of the cross-sectional and
+time-series variation in equity returns \citep{kumbure2022}. For Nigerian markets, four
+macroeconomic dimensions are especially salient.
+
+The price of internationally traded crude oil exercises an outsized influence on
+Nigerian economic conditions, given the country's dependence on petroleum revenues
+for both government fiscal capacity and foreign exchange earnings. Oil price movements
+transmit to the equity market through multiple channels: direct earnings effects for
+oil-sector equities, fiscal multiplier effects on government spending that influence
+aggregate demand, and exchange rate effects that alter import costs and corporate
+profit margins across the non-oil economy \citep{omorokunwa2023}.
+
+The Naira-to-US-Dollar exchange rate constitutes a second critical macroeconomic
+driver. Currency depreciation raises the domestic cost of imported inputs and erodes
+the purchasing power of corporate earnings when converted to a reference currency
+for international investors. Persistent exchange rate volatility, which has
+characterised the Nigerian monetary environment in recent years, contributes materially
+to the return uncertainty faced by portfolio investors \citep{john2022}.
+
+The general price level, as captured by headline and core inflation rates, affects
+real investment returns, corporate cost structures, and central bank monetary policy
+responses. The real return on a portfolio is related to the nominal return and the
+inflation rate by:
+
+\begin{equation}
+	\label{eq:real_return}
+	r_{\text{real}} = \frac{1 + r_{\text{nominal}}}{1 + \pi} - 1
+	\approx r_{\text{nominal}} - \pi
+\end{equation}
+
+where $r_{\text{nominal}}$ is the nominal portfolio return and $\pi$ is the prevailing
+inflation rate. Episodes of elevated inflation erode real returns and incentivise
+capital reallocation towards inflation-hedging assets, altering equilibrium equity
+valuations across sectors.
+
+Finally, the benchmark monetary policy rate set by the Central Bank of Nigeria (CBN)
+determines the opportunity cost against which equity risk premia are evaluated and
+influences the discount rates applied to corporate earnings forecasts. Interest rate
+cycles also govern the flow of foreign portfolio investment into the Nigerian market,
+adding an external dimension to systematic risk that purely domestic factor models
+would understate.
+
+\subsection{Sentiment Data}
+
+Alternative data, particularly sentiment derived from financial news and social media
+discourse, represents a rapidly expanding frontier in quantitative finance. Research
+on developed markets has established that textual information can carry predictive
+signals for equity returns and volatility beyond what conventional price-based features
+contain \citep{ashtiani2023}. For Nigerian markets, sentiment data arises from several
+distinct sources.
+
+Financial news published by domestic outlets such as BusinessDay, Nairametrics, and
+The Guardian's business section provides contemporaneous coverage of company
+announcements, sector developments, monetary policy decisions, and macroeconomic
+releases. International financial media covering sub-Saharan Africa supplements this
+domestic coverage with a broader regional and global perspective. Sentiment analysis
+applied to news headlines and article bodies can generate time-series scores that
+quantify the prevailing tone of financial reporting, which has been shown to correlate
+with subsequent short-horizon market movements \citep{deveikyte2022}.
+
+Social media discourse, particularly on platforms active among Nigerian retail
+investors, provides a complementary signal that is more real-time and less subject
+to editorial filtering than traditional news. While the volume and analytical quality
+of Nigerian investment-oriented social media content remains lower than that of
+counterparts in mature markets, it is growing and may contain early-mover signals
+about retail sentiment shifts.
+
+Corporate disclosures, including earnings releases, management guidance statements,
+and regulatory filings submitted to the NGX, contain forward-looking information
+and management confidence signals amenable to extraction through Natural Language
+Processing (NLP) techniques. Sentiment metrics derived from these sources include
+directional sentiment scores (positive, negative, or neutral), sentiment momentum,
+and sentiment divergence across information channels, each of which captures a
+distinct dimension of market psychology that complements price-based predictors.
+
+\subsection{Feature Engineering and Data Preprocessing}
+
+Feature engineering is the process of transforming heterogeneous raw data into
+informative, numerically consistent representations from which machine learning
+algorithms can extract predictive patterns \citep{he2023}. For the proposed
+framework, this process involves several methodologically significant steps.
+
+Temporal feature construction creates lagged variables, rolling window statistics,
+and calendar-based encodings that capture the time-series dependencies and seasonal
+regularities discussed in earlier subsections. Rolling correlation matrices and
+rolling volatility estimates are particularly important for feeding time-varying
+relationship information into the GNN graph construction step.
+
+Interaction features exploit synergies between data streams that would not be apparent
+from examining each stream in isolation. Volume-momentum composites, sentiment-price
+divergence scores, and volatility-adjusted return measures are among the interaction
+features that may improve the discriminative capacity of the pre-selection model.
+
+Given the heterogeneous scales across data streams (prices denominated in Nigerian
+Naira, volumes in share counts, technical indicators on normalised scales, and
+sentiment scores on a bounded unit interval), consistent normalisation is essential
+for stable model training. Three normalisation strategies are considered in the
+framework, selected on the basis of the distributional characteristics of each
+feature:
+
+\begin{align}
+	\label{eq:normalisation}
+	x_{\text{scaled}} &= \frac{x - x_{\min}}{x_{\max} - x_{\min}}
+	&& \text{(Min-Max Scaling)} \\[6pt]
+	x_{\text{scaled}} &= \frac{x - \mu}{\sigma}
+	&& \text{(Z-Score Standardisation)} \\[6pt]
+	x_{\text{scaled}} &= \frac{x - \text{median}}{\text{IQR}}
+	&& \text{(Robust Scaling)}
+\end{align}
+
+where $\mu$ is the feature mean, $\sigma$ is the standard deviation, and IQR denotes
+the interquartile range. Robust scaling is particularly suited to Nigerian market data,
+where occasional extreme observations may distort mean-based normalisation and inflate
+Z-scores for subsequent periods.
+
+When the joint feature space becomes high-dimensional, Principal Component Analysis
+(PCA) offers a principled method for extracting the linear combinations of features
+that account for the greatest proportion of total variance, thereby reducing
+computational cost and mitigating overfitting risk \citep{he2023}. Domain-specific
+financial features, including risk-adjusted return measures such as the Sharpe ratio
+and Sortino ratio, liquidity metrics such as turnover ratios, and valuation multiples
+where these data are available, enrich the feature set with theoretically grounded
+inputs that complement the statistical signals derived from price and volume series.
+
+\subsection{Graph Neural Networks for Stock Pre-Selection}
+
+Graph Neural Networks (GNNs) are a family of deep learning architectures designed
+to operate on graph-structured data, making them naturally suited to financial markets,
+which exhibit strong network characteristics in terms of inter-asset dependence and
+information propagation \citep{patel2024}. In the proposed framework, the GNN component
+serves the stock pre-selection function, filtering the full NGX universe to a manageable
+subset of candidate stocks whose expected risk-adjusted performance justifies inclusion
+in the subsequent optimisation stage.
+
+In the graph representation, individual stocks constitute nodes, formally
+$\mathcal{G} = (\mathcal{V}, \mathcal{E})$, where $\mathcal{V}$ is the node set and
+$\mathcal{E}$ the edge set. Edges encode pairwise relationships, defined on the basis
+of return correlations, shared sector membership, or a learned adjacency that is
+updated as model parameters are refined. This graph topology allows each stock's latent
+representation to incorporate information from its connected neighbours, capturing the
+relational structure of the market in a way that feed-forward or recurrent architectures
+cannot.
+
+The fundamental operation of Graph Convolutional Networks (GCNs) aggregates
+neighbourhood information through a layer-wise propagation rule:
+
+\begin{equation}
+	\label{eq:gcn}
+	\mathbf{H}^{(l+1)} = \sigma\!\left(
+	\tilde{\mathbf{D}}^{-\frac{1}{2}}
+	\tilde{\mathbf{A}}
+	\tilde{\mathbf{D}}^{-\frac{1}{2}}
+	\mathbf{H}^{(l)}
+	\mathbf{W}^{(l)}
+	\right)
+\end{equation}
+
+where $\mathbf{H}^{(l)}$ is the node feature matrix at layer $l$,
+$\mathbf{W}^{(l)}$ are learnable weight parameters, $\tilde{\mathbf{A}} = \mathbf{A} +
+\mathbf{I}$ is the adjacency matrix augmented with self-loops, $\tilde{\mathbf{D}}$
+is the corresponding degree matrix, and $\sigma$ is a non-linear activation function
+\citep{patel2024}. Each successive layer expands the receptive field of each node by
+one additional hop in the graph, enabling deep architectures to integrate information
+from increasingly distant neighbours.
+
+Graph Attention Networks (GATs) refine the aggregation step by learning to weight
+neighbouring nodes differentially according to their relevance to the target node:
+
+\begin{equation}
+	\label{eq:gat_attention}
+	\alpha_{ij} = \frac{
+		\exp\!\left(\text{LeakyReLU}\!\left(
+		\mathbf{a}^{\top}\!\left[\mathbf{W}\mathbf{h}_i \;\|\; \mathbf{W}\mathbf{h}_j\right]
+		\right)\right)
+	}{
+		\displaystyle\sum_{k \in \mathcal{N}(i)}
+		\exp\!\left(\text{LeakyReLU}\!\left(
+		\mathbf{a}^{\top}\!\left[\mathbf{W}\mathbf{h}_i \;\|\; \mathbf{W}\mathbf{h}_k\right]
+		\right)\right)
+	}
+\end{equation}
+
+where $\alpha_{ij}$ is the attention coefficient from node $j$ to node $i$, $\mathbf{h}$
+denotes the node feature vector, $\mathbf{W}$ is a shared linear transformation matrix,
+$\mathbf{a}$ is a learnable attention parameter vector, and $\|$ denotes vector
+concatenation \citep{patel2024}. The updated node embedding is then:
+
+\begin{equation}
+	\label{eq:gat_update}
+	\mathbf{h}_i' = \sigma\!\left(
+	\sum_{j \in \mathcal{N}(i)} \alpha_{ij}\, \mathbf{W}\mathbf{h}_j
+	\right)
+\end{equation}
+
+The attention mechanism is especially valuable in the NGX context, where the
+informational relevance of different peer stocks varies substantially across time and
+market regimes. A model that can automatically upweight the most informative
+relationships at each point in time is better positioned to handle the shifting
+correlation structures characteristic of volatile emerging markets.
+
+Temporal dynamics within individual stock series are incorporated by coupling GNN
+layers with recurrent components or temporal convolution modules, yielding
+spatio-temporal architectures that simultaneously model cross-sectional relationships
+and within-series persistence \citep{lu2025}. The output of the GNN stage for each
+stock is a predicted return score, a risk ranking, or a composite pre-selection
+criterion; the top-ranked stocks in this output proceed to the portfolio optimisation
+stage, while the remainder are excluded from the investment universe for the current
+rebalancing period.
+
+An additional practical advantage of GNNs for the Nigerian context is their relative
+robustness to sparse and irregularly sampled data. Because many NGX equities experience
+extended periods without trading, graph-based models that diffuse information across
+connected nodes can partially compensate for gaps in an individual stock's price
+history that would cause time-series-only models to fail.
+
+\subsection{Reinforcement Learning for Portfolio Optimisation}
+
+Reinforcement learning formulates portfolio management as a sequential decision-making
+problem in which an autonomous agent learns optimal allocation strategies through
+repeated interaction with a simulated market environment \citep{orra2025}. This
+formulation is grounded in the Markov Decision Process (MDP) framework, defined by
+the tuple $(\mathcal{S},\, \mathcal{A},\, \mathcal{P},\, \mathcal{R},\, \gamma)$.
+
+The state space $\mathcal{S}$ encodes all information relevant to the allocation
+decision at each time step, including the current portfolio weight vector, available
+liquidity, market features, macroeconomic indicators, and sentiment scores:
+
+\begin{equation}
+	\label{eq:state}
+	s_t = \bigl[\mathbf{w}_t,\; c_t,\; \mathbf{f}_t^{\text{market}},\;
+	\mathbf{f}_t^{\text{macro}},\; \mathbf{f}_t^{\text{sentiment}}\bigr]
+\end{equation}
+
+where $\mathbf{w}_t$ is the current weight vector, $c_t$ is the cash allocation, and
+$\mathbf{f}_t$ denotes the respective feature vectors. The action space
+$\mathcal{A}$ specifies the set of permissible portfolio adjustments. For a continuous
+action space with $K$ assets, a natural formulation is:
+
+\begin{equation}
+	\label{eq:action}
+	a_t \in [-1,\, 1]^{K}
+\end{equation}
+
+representing target weight changes for each position. The transition probability
+$\mathcal{P}(s_{t+1} \mid s_t, a_t)$ characterises the stochastic dynamics of the
+market environment, which the agent implicitly learns through experience rather than
+through a pre-specified model.
+
+The reward function $\mathcal{R}$ is the central design choice in the RL formulation,
+as it defines what the agent is optimising. A simple return-based reward penalises
+transaction costs:
+
+\begin{equation}
+	\label{eq:reward_return}
+	R_t = \log\!\left(\frac{V_t}{V_{t-1}}\right) - \text{TC}_t
+\end{equation}
+
+where $V_t$ is portfolio value and $\text{TC}_t$ represents the cost of rebalancing.
+A risk-adjusted formulation rewards the incremental Sharpe ratio:
+
+\begin{equation}
+	\label{eq:reward_sharpe}
+	R_t = \frac{r_t - r_f}{\hat{\sigma}_t}
+\end{equation}
+
+where $r_t$ is the period portfolio return, $r_f$ is the risk-free rate (proxied by
+the CBN monetary policy rate), and $\hat{\sigma}_t$ is a rolling estimate of portfolio
+volatility. A multi-objective reward that simultaneously considers return, risk, and
+trading frictions is:
+
+\begin{equation}
+	\label{eq:reward_multi}
+	R_t = \alpha_1 r_t + \alpha_2 \text{SR}_t
+	- \alpha_3 \sigma_t - \alpha_4 \text{DD}_t - \alpha_5 \text{TO}_t
+\end{equation}
+
+where SR denotes the Sharpe ratio, DD denotes drawdown, TO denotes portfolio turnover,
+and $\{\alpha_i\}$ are weighting coefficients calibrated to reflect the relative
+importance of each objective. The discount factor $\gamma \in [0.9, 0.99]$ scales the
+relative importance of near-term versus long-horizon rewards.
+
+For the Deep Q-Network (DQN) algorithm, the optimal action-value function is
+approximated by a deep neural network and trained to satisfy the Bellman equation:
+
+\begin{equation}
+	\label{eq:dqn}
+	Q(s_t, a_t;\, \theta) \approx \mathbb{E}\!\left[
+	R_t + \gamma \max_{a'} Q(s_{t+1}, a';\, \theta^{-})
+	\right]
+\end{equation}
+
+where $\theta$ and $\theta^{-}$ are the parameters of the online and periodically
+updated target networks, respectively, a separation that stabilises training by
+preventing feedback oscillations \citep{espiga2024}.
+
+For Proximal Policy Optimisation (PPO), the training objective maximises a clipped
+surrogate that constrains the magnitude of each policy update:
+
+\begin{equation}
+	\label{eq:ppo}
+	L^{\text{CLIP}}(\theta) = \mathbb{E}_t\!\left[
+	\min\!\left(
+	r_t(\theta)\,\hat{A}_t,\;
+	\text{clip}\!\left(r_t(\theta),\, 1-\varepsilon,\, 1+\varepsilon\right)\hat{A}_t
+	\right)
+	\right]
+\end{equation}
+
+where $r_t(\theta) = \pi_\theta(a_t \mid s_t) / \pi_{\theta_{\text{old}}}(a_t \mid s_t)$
+is the probability ratio between the updated and the previous policy, $\hat{A}_t$ is
+the estimated advantage, and $\varepsilon$ is the clipping threshold \citep{espiga2024}.
+PPO's conservative update mechanism makes it particularly stable in the volatile and
+non-stationary financial environment characteristic of the NGX.
+
+\subsection{Portfolio Construction and Rebalancing}
+
+The portfolio construction stage integrates the outputs of the GNN pre-selection and
+RL optimisation components into a coherent allocation strategy, subject to practical
+constraints that reflect the realities of the Nigerian market.
+
+The return of the constructed portfolio is the weighted average of individual asset
+returns:
+
+\begin{equation}
+	\label{eq:portfolio_return}
+	r_p = \sum_{i=1}^{K} w_i\, r_i = \mathbf{w}^{\!\top}\mathbf{r}
+\end{equation}
+
+and the portfolio variance, which governs risk, is determined by the full covariance
+structure:
+
+\begin{equation}
+	\label{eq:portfolio_variance}
+	\sigma_p^2 = \mathbf{w}^{\!\top}\boldsymbol{\Sigma}\,\mathbf{w}
+\end{equation}
+
+where $\boldsymbol{\Sigma}$ is the asset return covariance matrix estimated from the
+rolling historical window. Rebalancing is triggered periodically (daily or weekly,
+depending on the experimental configuration) and also conditionally when model-generated
+predictions indicate a material change in the relative ranking of selected stocks.
+
+Transaction costs associated with each rebalancing operation are computed as:
+
+\begin{equation}
+	\label{eq:transaction_cost}
+	\text{TC}_t = \sum_{i=1}^{K} \left|w_{t,i}^{\text{new}} - w_{t,i}^{\text{old}}\right|
+	\times V_t \times c_{\text{rate}}
+\end{equation}
+
+where $c_{\text{rate}}$ is the applicable brokerage rate. The RL agent learns to
+balance the informational value of rebalancing against its cost, naturally discouraging
+excessive turnover that would erode net returns over time. Portfolio constraints enforce
+both regulatory and risk management requirements:
+
+\begin{equation}
+	\label{eq:constraints}
+	\sum_{i=1}^{K} w_i = 1,\quad w_i \geq 0\; \forall i,\quad
+	w_i \leq w_{\max}\; \forall i,\quad \sigma_p \leq \sigma_{\max}
+\end{equation}
+
+These conditions ensure full investment of available capital, exclude short-selling
+positions (consistent with NGX market rules), cap individual position sizes to limit
+concentration risk, and impose an upper bound on aggregate portfolio volatility. Ongoing
+performance monitoring employs the Sharpe ratio and maximum drawdown (MDD) as primary
+evaluation metrics:
+
+\begin{align}
+	\label{eq:sharpe}
+	\text{SR} &= \frac{\mathbb{E}[r_p] - r_f}{\sigma_p} \\[6pt]
+	\label{eq:drawdown}
+	\text{MDD} &= \max_{t \in [0,T]}
+	\left(
+	\frac{\displaystyle\max_{\tau \in [0,t]} V_\tau - V_t}
+	{\displaystyle\max_{\tau \in [0,t]} V_\tau}
+	\right)
+\end{align}
+
+Together, these metrics capture both the efficiency of the return-to-risk trade-off and
+the worst-case capital preservation experience, providing a comprehensive picture of
+portfolio performance that is particularly informative in the volatile emerging market
+context in which the framework is deployed.

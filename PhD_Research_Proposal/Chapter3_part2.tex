@@ -1,0 +1,680 @@
+% ============================================================
+% CHAPTER THREE: RESEARCH METHODOLOGY (Part 2)
+% Model Development, Evaluation, and Validation
+% Revised per NSUK SPGS 2023 Guidelines
+% \bibliographystyle removed -- defined once in main.tex
+% ============================================================
+
+\section{Model Development}
+
+The model development phase operationalises Research Questions 1 and 2 by
+constructing, training, and evaluating the two core machine learning components
+of the proposed framework: the Graph Neural Network (GNN) for stock
+pre-selection and the Reinforcement Learning (RL) agent for dynamic portfolio
+allocation. These two stages are designed to work in sequence within the
+validated data infrastructure established in Sections 3.2 and 3.3.
+
+\subsection{Research Question 1: GNN-Based Stock Pre-Selection}
+
+The objective of this stage is to develop a GNN model that exploits the
+correlation structure of the NGX equity universe to identify, at each
+rebalancing date, the subset of stocks most likely to deliver superior
+risk-adjusted performance in the subsequent holding period. The output of
+this stage, a ranked list of pre-selected stocks, serves as the investable
+universe for the RL allocation stage.
+
+\subsubsection{Graph Construction}
+
+The stock universe is represented as a directed graph
+$\mathcal{G} = (\mathcal{V},\, \mathcal{E})$. Each node $v \in \mathcal{V}$
+corresponds to an individual stock, so $|\mathcal{V}| = N$ equals the total
+number of equities in the investable universe at each rebalancing window.
+Each edge $(i, j) \in \mathcal{E}$ encodes a relationship between stocks $i$
+and $j$, defined primarily through the rolling correlation-based adjacency
+matrix derived in Section~3.3.2, with additional binary edges connecting
+equities that belong to the same NGX sector classification. The node feature
+matrix $\mathbf{X} \in \mathbb{R}^{N \times F}$ collects the full set of
+engineered features described in Section~3.3.2 for each stock, and the
+weighted adjacency matrix $\mathbf{A} \in \mathbb{R}^{N \times N}$ carries
+the correlation-based edge weights as defined in Equation~\ref{eq:adjacency}.
+
+\subsubsection{Graph Attention Network Architecture}
+
+The chosen GNN architecture is the Graph Attention Network (GAT), selected
+on the basis of its capacity to learn differential attention weights across
+neighbours, which is particularly valuable in the NGX context where a small
+number of sector leaders exert disproportionate influence over broader market
+movements. The three-layer GAT architecture processes the node feature matrix
+and graph structure as follows. The first layer applies eight attention heads
+with 64 output features per head, followed by Exponential Linear Unit (ELU)
+activation and dropout with probability 0.3. The second layer applies eight
+attention heads with 32 features per head, again with ELU activation and
+dropout 0.3. The third and final layer applies a single attention head to
+produce the output node representations, which are then passed to a linear
+readout layer predicting either forward returns or a ranking score for each
+stock.
+
+For each attention head $k \in \{1, \ldots, K\}$, the updated node
+representation is:
+
+\begin{equation}
+	\label{eq:multi_head_attention}
+	\mathbf{h}_i^{(k)} = \sigma\!\left(
+	\sum_{j \in \mathcal{N}(i) \cup \{i\}}
+	\alpha_{ij}^{(k)}\, \mathbf{W}^{(k)}\mathbf{h}_j
+	\right)
+\end{equation}
+
+where the attention coefficient $\alpha_{ij}^{(k)}$ is computed via a
+softmax over the neighbourhood:
+
+\begin{equation}
+	\label{eq:attention_coef}
+	\alpha_{ij}^{(k)} = \frac{
+		\exp\!\left(e_{ij}^{(k)}\right)
+	}{
+		\displaystyle\sum_{m \in \mathcal{N}(i) \cup \{i\}}
+		\exp\!\left(e_{im}^{(k)}\right)
+	}
+\end{equation}
+
+and the raw attention score is obtained through a learnable linear
+transformation applied to the concatenated node representations:
+
+\begin{equation}
+	\label{eq:attention_score}
+	e_{ij}^{(k)} = \text{LeakyReLU}\!\left(
+	\mathbf{a}^{(k)\top}
+	\!\left[\mathbf{W}^{(k)}\mathbf{h}_i \,\|\, \mathbf{W}^{(k)}\mathbf{h}_j\right]
+	\right)
+\end{equation}
+
+The multi-head output aggregates the $K$ individual head representations
+either through concatenation (for intermediate layers) or averaging (for the
+final output layer):
+
+\begin{equation}
+	\label{eq:multi_head_output}
+	\mathbf{h}_i' =
+	\sigma\!\left(\frac{1}{K}\sum_{k=1}^{K} \mathbf{h}_i^{(k)}\right)
+	\qquad \text{or} \qquad
+	\mathbf{h}_i' = \|_{k=1}^{K}\, \mathbf{h}_i^{(k)}
+\end{equation}
+
+\subsubsection{Training Procedure}
+
+The full ten-year dataset is partitioned chronologically: the period
+2015--2019 constitutes the training set (approximately 70 per cent of
+observations), 2020--2021 serves as the validation set for hyperparameter
+selection and early stopping (approximately 15 per cent), and 2022--2025
+is held back as the out-of-sample test set (approximately 15 per cent). This
+temporal split prevents any form of look-ahead bias and ensures that model
+selection decisions are made without access to the test partition.
+
+The supervised learning target is the 20-day forward log return for each
+stock $i$ in the investable universe:
+
+\begin{equation}
+	\label{eq:target_return}
+	y_i = \frac{P_{i,t+20}}{P_{i,t}} - 1
+\end{equation}
+
+Three loss formulations are evaluated to determine the most effective training
+signal. Mean Squared Error (MSE) penalises large predictive errors more
+heavily and is appropriate when return magnitude is the primary concern:
+
+\begin{equation}
+	\label{eq:mse_loss}
+	\mathcal{L}_{\text{MSE}} = \frac{1}{N}\sum_{i=1}^{N}(y_i - \hat{y}_i)^2
+\end{equation}
+
+Mean Absolute Error (MAE) is more robust to outliers and may be preferable
+given the heavy-tailed nature of NGX returns:
+
+\begin{equation}
+	\label{eq:mae_loss}
+	\mathcal{L}_{\text{MAE}} = \frac{1}{N}\sum_{i=1}^{N}|y_i - \hat{y}_i|
+\end{equation}
+
+Pairwise Ranking Loss directly optimises the model's ability to correctly
+order stocks by expected return, which is the ultimate objective of the
+pre-selection stage:
+
+\begin{equation}
+	\label{eq:ranking_loss}
+	\mathcal{L}_{\text{Rank}} = \sum_{\substack{i,j:\, y_i > y_j}}
+	\max\!\left(0,\; \hat{y}_j - \hat{y}_i + \varepsilon\right)
+\end{equation}
+
+Model optimisation uses the Adam algorithm, which maintains adaptive
+per-parameter learning rates through bias-corrected first and second moment
+estimates:
+
+\begin{equation}
+	\label{eq:adam}
+	\theta_{t+1} = \theta_t - \eta\,
+	\frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \varepsilon}
+\end{equation}
+
+with a base learning rate of $\eta = 0.001$. A reduce-on-plateau learning
+rate scheduler halves the rate when validation loss fails to improve over
+ten consecutive epochs. Early stopping with a patience of 20 epochs
+terminates training when no improvement is recorded on the validation loss,
+preventing overfitting on the training partition.
+
+Hyperparameter selection is conducted through a grid search over number of
+attention heads $K \in \{4, 8, 16\}$, hidden feature dimensions
+$d_h \in \{32, 64, 128\}$, dropout probabilities $p \in \{0.2, 0.3, 0.5\}$,
+and correlation edge thresholds $\theta \in \{0.20, 0.30, 0.40\}$. The
+configuration yielding the best validation Rank IC is selected for the test
+evaluation. The hyperparameter search phase is bounded to a maximum of one
+calendar month.
+
+\subsubsection{Baseline Comparisons for Pre-Selection}
+
+The effectiveness of the GNN pre-selection model is validated through
+comparison against three classes of baseline. The first class comprises
+conventional technical analysis strategies: a 60-day momentum strategy
+that selects the equities with the highest recent cumulative returns, an
+RSI-based strategy that selects stocks trading in technically oversold
+territory (RSI below 30), and a MACD crossover strategy that selects stocks
+at which the MACD line has recently crossed above the signal line.
+
+The second class comprises standard supervised machine learning baselines
+that do not exploit graph structure. Random Forest predicts forward returns
+by aggregating the outputs of $T$ independently grown decision trees:
+
+\begin{equation}
+	\label{eq:random_forest}
+	\hat{y} = \frac{1}{T}\sum_{t=1}^{T} h_t(\mathbf{x})
+\end{equation}
+
+XGBoost iteratively refines predictions through gradient boosting, adding a
+new regression tree $h_m$ at each iteration to minimise the second-order
+Taylor expansion of the loss:
+
+\begin{align}
+	\label{eq:xgboost}
+	\hat{y}_i^{(m)} &= \hat{y}_i^{(m-1)} + \eta\, h_m(\mathbf{x}_i) \\[4pt]
+	\label{eq:xgb_objective}
+	\mathcal{L}^{(m)} &= \sum_{i=1}^{N}
+	\!\left[g_i\, h_m(\mathbf{x}_i) + \tfrac{1}{2}\, h_i\, h_m^2(\mathbf{x}_i)\right]
+	+ \Omega(h_m)
+\end{align}
+
+where $g_i$ and $h_i$ are the first and second partial derivatives of the
+loss with respect to the previous prediction. A Long Short-Term Memory (LSTM)
+network, which models temporal dependencies in the price series but does not
+incorporate inter-stock graph structure, constitutes the third baseline
+within this class. The LSTM update equations are:
+
+\begin{align}
+	\label{eq:lstm}
+	\mathbf{f}_t &= \sigma(\mathbf{W}_f[\mathbf{h}_{t-1}, \mathbf{x}_t]
+	+ \mathbf{b}_f)
+	&& \text{(forget gate)} \nonumber\\
+	\mathbf{i}_t &= \sigma(\mathbf{W}_i[\mathbf{h}_{t-1}, \mathbf{x}_t]
+	+ \mathbf{b}_i)
+	&& \text{(input gate)} \nonumber\\
+	\tilde{\mathbf{c}}_t &= \tanh(\mathbf{W}_c[\mathbf{h}_{t-1}, \mathbf{x}_t]
+	+ \mathbf{b}_c)
+	&& \text{(cell candidate)} \nonumber\\
+	\mathbf{c}_t &= \mathbf{f}_t \odot \mathbf{c}_{t-1}
+	+ \mathbf{i}_t \odot \tilde{\mathbf{c}}_t
+	&& \text{(cell state)} \nonumber\\
+	\mathbf{o}_t &= \sigma(\mathbf{W}_o[\mathbf{h}_{t-1}, \mathbf{x}_t]
+	+ \mathbf{b}_o)
+	&& \text{(output gate)} \nonumber\\
+	\mathbf{h}_t &= \mathbf{o}_t \odot \tanh(\mathbf{c}_t)
+	&& \text{(hidden state)}
+\end{align}
+
+The third class of baselines comprises simple heuristics: a
+liquidity-ranked portfolio that selects the most actively traded stocks by
+average daily volume, an equal-weight portfolio that assigns uniform weights
+to all stocks in the universe, and a market capitalisation-weighted portfolio
+in which weights are proportional to each stock's market capitalisation.
+
+\subsubsection{Evaluation Metrics for Pre-Selection}
+
+Model performance is assessed across three dimensions. Regression accuracy,
+measured by MAE, Root Mean Squared Error (RMSE), Mean Absolute Percentage
+Error (MAPE), and the coefficient of determination $R^2$, evaluates the
+quality of the absolute return predictions:
+
+\begin{align}
+	\label{eq:mae_metric}
+	\text{MAE} &= \frac{1}{N}\sum_{i=1}^{N}|y_i - \hat{y}_i| \\[4pt]
+	\label{eq:rmse_metric}
+	\text{RMSE} &= \sqrt{\frac{1}{N}\sum_{i=1}^{N}(y_i - \hat{y}_i)^2} \\[4pt]
+	\label{eq:r2}
+	R^2 &= 1 - \frac{\sum_{i}(y_i - \hat{y}_i)^2}{\sum_{i}(y_i - \bar{y})^2}
+\end{align}
+
+Ranking quality is assessed by the Information Coefficient (IC), which is
+the Pearson correlation between predicted and realised returns, and by the
+Rank IC (also known as the Spearman correlation), which is more robust to
+non-normality in the return distribution:
+
+\begin{align}
+	\label{eq:ic}
+	\text{IC} &= \text{Corr}(y,\, \hat{y}) \\[4pt]
+	\label{eq:rank_ic}
+	\text{Rank IC} &= \text{Spearman}(y,\, \hat{y}) \\[4pt]
+	\label{eq:hit_ratio}
+	\text{Hit Ratio} &= \frac{\#\{\text{top-}K \text{ predicted stocks with }
+		y > 0\}}{K}
+\end{align}
+
+Portfolio-level performance of the GNN-selected subset is evaluated using
+cumulative return, Sharpe ratio, and maximum drawdown, providing a direct
+translation of predictive accuracy into investable outcomes that can be
+compared across models and baselines.
+
+\subsubsection{Stock Selection and Output}
+
+Based on GNN predictions, the top $K$ stocks are selected for inclusion in
+the RL portfolio allocation stage, with $K$ set to between seven and ten
+stocks, consistent with the empirical finding in \citet{masuda2024} that
+this range optimises the balance between diversification benefits and the
+operational complexity of managing a larger number of active positions.
+Stocks are filtered through the selection criteria as follows: candidates
+must meet the minimum average daily volume threshold established in the data
+collection phase; the selected subset must span at least three distinct
+NGX sector classifications to ensure basic diversification; and only stocks
+with a positive predicted return are included, regardless of their ranking
+position, to avoid systematically short-biased pre-selection outcomes.
+
+\subsection{Research Question 2: RL-Based Portfolio Optimisation}
+
+The objective of the second modelling stage is to develop RL agents that
+learn dynamic, risk-aware portfolio allocation strategies for the stock
+subset produced by the GNN stage. Two algorithms are implemented: DQN,
+which approximates the optimal action-value function, and PPO, which
+directly optimises a parameterised policy through actor-critic methods.
+Both are evaluated against standard financial benchmarks and against each
+other.
+
+\subsubsection{Markov Decision Process Formulation}
+
+Portfolio management is cast as a finite-horizon MDP with the following
+components.
+
+The state vector $s_t$ at rebalancing date $t$ encodes all information
+available to the agent:
+
+\begin{equation}
+	\label{eq:state_space}
+	s_t = \bigl[\mathbf{w}_t,\; c_t,\; \mathbf{f}_t^{\text{price}},\;
+	\mathbf{f}_t^{\text{tech}},\; \mathbf{f}_t^{\text{macro}},\;
+	\mathbf{f}_t^{\text{sentiment}}\bigr]
+\end{equation}
+
+where $\mathbf{w}_t \in \mathbb{R}^K$ is the current weight vector across
+the $K$ pre-selected stocks, $c_t \in [0, 1]$ is the cash allocation,
+$\mathbf{f}_t^{\text{price}} \in \mathbb{R}^{K \times 5}$ collects
+multi-horizon return features, $\mathbf{f}_t^{\text{tech}} \in
+\mathbb{R}^{K \times D_t}$ contains technical indicator values for each
+stock, $\mathbf{f}_t^{\text{macro}} \in \mathbb{R}^{D_m}$ encodes the
+macroeconomic covariates described in Section~3.2.2, and
+$\mathbf{f}_t^{\text{sentiment}} \in \mathbb{R}^K$ holds the daily
+aggregate sentiment scores where Phase~5 is active. The total state
+dimension is approximately $d_s = K + 1 + K(5 + D_t + 1) + D_m$.
+
+The action space is continuous: $a_t \in [-1, 1]^K$, where each element
+represents the desired change in the weight of the corresponding stock. The
+target weight after applying action $a_t$ is:
+
+\begin{equation}
+	\label{eq:weight_update}
+	w_{t+1,i}^{\text{target}} = w_{t,i} + a_{t,i}
+\end{equation}
+
+Four portfolio constraints are imposed on the resulting weight vector.
+First, all weights must sum to unity: $\sum_{i=1}^{K} w_i + c = 1$.
+Second, no short-selling is permitted, so $w_i \geq 0$ and $c \geq 0$
+for all $i$, consistent with NGX market rules. Third, individual position
+sizes are capped at 20 per cent of portfolio value to limit concentration
+risk. Fourth, any non-zero position must exceed a two per cent minimum to
+avoid accumulating negligibly small allocations that generate disproportionate
+transaction costs. These constraints are enforced through a simplex
+projection:
+
+\begin{equation}
+	\label{eq:simplex_projection}
+	\mathbf{w}^* = \arg\min_{\mathbf{w} \in \Delta_K}
+	\|\mathbf{w} - \mathbf{w}^{\text{target}}\|_2^2
+\end{equation}
+
+where $\Delta_K = \{\mathbf{w} \in \mathbb{R}^K : \sum_i w_i = 1,\, w_i \geq 0\}$.
+
+Three reward formulations are implemented and evaluated. The return-based
+reward penalises transaction costs directly:
+
+\begin{equation}
+	\label{eq:reward_return_full}
+	R_t = \log\!\left(\frac{V_t}{V_{t-1}}\right) - \lambda_{\text{TC}} \cdot \text{TC}_t
+\end{equation}
+
+where $V_t$ is portfolio value and the transaction cost at each rebalancing
+is:
+
+\begin{equation}
+	\label{eq:transaction_cost_full}
+	\text{TC}_t = c_{\text{rate}} \sum_{i=1}^{K}
+	|w_{t,i} - w_{t-1,i}| \cdot V_{t-1}
+\end{equation}
+
+The risk-adjusted Sharpe reward normalises the excess return over the
+CBN Monetary Policy Rate by rolling portfolio volatility:
+
+\begin{equation}
+	\label{eq:reward_sharpe_full}
+	R_t = \frac{\bar{r}_t - r_f}{\hat{\sigma}_t}
+\end{equation}
+
+where $\bar{r}_t$ and $\hat{\sigma}_t$ are estimated over a rolling 20-day
+window. The multi-objective reward simultaneously optimises return, Sharpe
+ratio, downside risk, and portfolio turnover:
+
+\begin{equation}
+	\label{eq:reward_multi_full}
+	R_t = \alpha_1 r_t + \alpha_2 \frac{\bar{r}_t}{\hat{\sigma}_t}
+	- \alpha_3 \hat{\sigma}_t - \alpha_4 \text{DD}_t
+	- \alpha_5 \text{Turnover}_t
+\end{equation}
+
+where the current drawdown and one-period turnover are:
+
+\begin{align}
+	\label{eq:drawdown_reward}
+	\text{DD}_t &= \frac{\max_{\tau \leq t} V_\tau - V_t}
+	{\max_{\tau \leq t} V_\tau} \\[4pt]
+	\label{eq:turnover}
+	\text{Turnover}_t &= \sum_{i=1}^{K} |w_{t,i} - w_{t-1,i}|
+\end{align}
+
+The weighting coefficients $\{\alpha_i\}$ are treated as hyperparameters
+and are optimised on the validation set.
+
+\subsubsection{Algorithm 1: Deep Q-Network}
+
+The DQN agent approximates the optimal action-value function using a
+deep neural network with three fully connected layers of dimensions 256,
+128, and 64, each with ReLU activation. The Q-learning update minimises the
+temporal difference error between the current Q-estimate and the bootstrapped
+target from a periodically frozen target network $\theta^{-}$:
+
+\begin{equation}
+	\label{eq:q_learning_update}
+	\mathcal{L}(\theta) = \mathbb{E}_{(s,a,r,s') \sim \mathcal{D}}\!\left[
+	\Bigl(r + \gamma\, \max_{a'} Q(s', a';\, \theta^{-})
+	- Q(s,\, a;\, \theta)\Bigr)^2
+	\right]
+\end{equation}
+
+Target network parameters are updated via a soft exponential moving average:
+
+\begin{equation}
+	\label{eq:target_update}
+	\theta^{-} \leftarrow \tau\,\theta + (1 - \tau)\,\theta^{-},
+	\qquad \tau \ll 1
+\end{equation}
+
+The training procedure is summarised in Algorithm~\ref{alg:dqn}.
+
+\begin{algorithm}[htbp]
+	\caption{DQN Training for Portfolio Optimisation}
+	\label{alg:dqn}
+	\begin{algorithmic}[1]
+		\STATE Initialise Q-network $Q(s, a;\, \theta)$ and target network
+		$Q(s, a;\, \theta^{-})$
+		\STATE Initialise experience replay buffer $\mathcal{D}$ with
+		capacity $N_{\text{buffer}}$
+		\STATE Initialise exploration rate $\varepsilon = 1.0$
+		\FOR{episode $= 1$ to $M$}
+		\STATE Reset simulation environment; obtain initial state $s_0$
+		\FOR{step $t = 0$ to $T$}
+		\STATE Select action via $\varepsilon$-greedy policy:
+		$a_t = \arg\max_a Q(s_t, a;\, \theta)$ with probability
+		$1 - \varepsilon$; else random action
+		\STATE Execute $a_t$; observe reward $r_t$ and next state
+		$s_{t+1}$
+		\STATE Store transition $(s_t, a_t, r_t, s_{t+1})$ in
+		$\mathcal{D}$
+		\STATE Sample a random minibatch from $\mathcal{D}$
+		\STATE Compute target: $y_i = r_i + \gamma\,
+		\max_{a'} Q(s_i', a';\, \theta^{-})$
+		\STATE Update $\theta$ by descending the gradient of
+		$\sum_i (Q(s_i, a_i;\, \theta) - y_i)^2$
+		\IF{$t\;\!\!\mod\; C = 0$}
+		\STATE Perform soft target network update per
+		Equation~\ref{eq:target_update}
+		\ENDIF
+		\ENDFOR
+		\STATE Decay exploration rate: $\varepsilon \leftarrow
+		\max(0.01,\; 0.995\,\varepsilon)$
+		\ENDFOR
+	\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Algorithm 2: Proximal Policy Optimisation}
+
+The PPO agent employs an actor-critic architecture with a shared feature
+extraction backbone comprising two fully connected layers of dimensions 256
+and 128 with ReLU activation. The shared backbone feeds into two separate
+output heads: an actor head that parameterises a multivariate Gaussian policy
+$\pi(a \mid s;\, \theta) = \mathcal{N}(\mu(s),\, \Sigma(s))$ over the
+continuous action space, and a critic head that estimates the state value
+function $V(s;\, \phi)$.
+
+PPO constrains policy updates through the clipped surrogate objective,
+which prevents excessively large policy changes that would destabilise
+training in the volatile market environments typical of the NGX:
+
+\begin{equation}
+	\label{eq:ppo_objective}
+	\mathcal{L}^{\text{CLIP}}(\theta) = \mathbb{E}_t\!\left[
+	\min\!\left(
+	r_t(\theta)\,\hat{A}_t,\;
+	\text{clip}(r_t(\theta),\; 1 - \varepsilon,\; 1 + \varepsilon)\,\hat{A}_t
+	\right)
+	\right]
+\end{equation}
+
+where the probability ratio $r_t(\theta)$ and the Generalised Advantage
+Estimate (GAE) $\hat{A}_t$ are:
+
+\begin{align}
+	\label{eq:probability_ratio}
+	r_t(\theta) &= \frac{\pi_\theta(a_t \mid s_t)}
+	{\pi_{\theta_{\text{old}}}(a_t \mid s_t)} \\[6pt]
+	\label{eq:gae}
+	\hat{A}_t &= \sum_{l=0}^{\infty}(\gamma\lambda)^l\,\delta_{t+l} \\[6pt]
+	\label{eq:td_error}
+	\delta_t &= r_t + \gamma\, V(s_{t+1}) - V(s_t)
+\end{align}
+
+The critic is trained to minimise the mean squared prediction error:
+
+\begin{equation}
+	\label{eq:value_loss}
+	\mathcal{L}^{VF}(\phi) = \mathbb{E}_t\!\left[
+	\bigl(V(s_t;\, \phi) - V_t^{\text{target}}\bigr)^2
+	\right]
+\end{equation}
+
+An entropy bonus encourages exploration by penalising premature policy
+collapse:
+
+\begin{equation}
+	\label{eq:entropy}
+	S[\pi_\theta] = \mathbb{E}_{s \sim \rho^\pi}\!\left[
+	-\sum_a \pi_\theta(a \mid s)\log\pi_\theta(a \mid s)
+	\right]
+\end{equation}
+
+The total training objective balances policy optimisation, value accuracy,
+and exploration:
+
+\begin{equation}
+	\label{eq:ppo_total_loss}
+	\mathcal{L}^{\text{TOTAL}}(\theta, \phi) =
+	-\mathcal{L}^{\text{CLIP}}(\theta)
+	+ c_1\, \mathcal{L}^{VF}(\phi)
+	- c_2\, S[\pi_\theta]
+\end{equation}
+
+Following the multi-reward approach validated by \citet{orra2025} in the
+Indian emerging market context, three separate PPO agents are trained with
+distinct reward signals to capture complementary performance objectives:
+
+\begin{enumerate}
+	\item Agent~1 maximises log portfolio returns
+	($R_t^{(1)} = \log(V_t / V_{t-1})$), emphasising raw
+	wealth accumulation.
+	\item Agent~2 maximises the rolling differential Sharpe ratio
+	($R_t^{(2)} = (\bar{r}_t - r_f) / \hat{\sigma}_t$),
+	penalising excessive volatility.
+	\item Agent~3 minimises the current drawdown
+	($R_t^{(3)} = -\text{DD}_t$), emphasising capital
+	preservation.
+\end{enumerate}
+
+An ensemble policy aggregates the three agents' recommended actions:
+
+\begin{equation}
+	\label{eq:ensemble_policy}
+	a_t = \sum_{i=1}^{3} w_i\, a_t^{(i)}
+\end{equation}
+
+where the combination weights $w_i$ are either uniform ($w_i = 1/3$),
+performance-proportional ($w_i \propto \exp(\text{Sharpe}_i)$ computed over
+the validation period), or regime-adaptive (updated by a secondary classifier
+that identifies the prevailing market regime from macroeconomic indicators).
+All three weighting schemes are evaluated on the validation set and the best-
+performing configuration is selected for the test evaluation.
+
+\section{Baseline Portfolio Strategies}
+
+Four baseline strategies are implemented to provide performance benchmarks
+against which the GNN-RL framework is evaluated.
+
+Mean-Variance Optimisation (MVO), the classical Markowitz approach, solves a
+quadratic programme using sample estimates of the expected return vector and
+covariance matrix:
+
+\begin{align}
+	\label{eq:mvo_full}
+	\min_{\mathbf{w}} \quad & \mathbf{w}^{\top}\hat{\boldsymbol{\Sigma}}\mathbf{w} \\
+	\text{subject to} \quad
+	& \mathbf{w}^{\top}\hat{\boldsymbol{\mu}} \geq \mu_{\min} \nonumber \\
+	& \textstyle\sum_{i} w_i = 1,\quad w_i \geq 0 \nonumber
+\end{align}
+
+where $\hat{\boldsymbol{\mu}}$ and $\hat{\boldsymbol{\Sigma}}$ are estimated
+over a 60-day rolling window aligned with the correlation matrix used in the
+GNN stage. The regularisation-enhanced version of MVO documented by
+\citet{lolic2024} is also evaluated as an alternative baseline, since it
+addresses the well-known sensitivity of classical MVO to estimation error in
+the covariance matrix.
+
+The equal-weight portfolio assigns a uniform allocation across all $K$
+pre-selected stocks:
+
+\begin{equation}
+	\label{eq:equal_weight}
+	w_i = \frac{1}{K}, \quad \forall i
+\end{equation}
+
+The risk-parity portfolio sets weights inversely proportional to each stock's
+estimated volatility, so that each position contributes equally to the total
+portfolio volatility:
+
+\begin{equation}
+	\label{eq:risk_parity}
+	w_i \propto \frac{1}{\hat{\sigma}_i},
+	\quad \text{normalised so that } \textstyle\sum_i w_i = 1
+\end{equation}
+
+The NGX All-Share Index buy-and-hold strategy constitutes the passive market
+benchmark, representing the return achievable without any active stock
+selection or dynamic rebalancing. Performance materially below this benchmark
+would indicate that the proposed framework introduces harmful over-fitting
+rather than genuine alpha generation.
+
+\section{Evaluation Metrics}
+
+Portfolio performance is assessed along four dimensions: raw returns, risk-
+adjusted returns, risk metrics, and relative metrics.
+
+Annualised return, portfolio alpha, and market beta provide the primary
+return-based picture:
+
+\begin{align}
+	\label{eq:ann_return}
+	\text{Annualised Return} &=
+	\Bigl(\prod_{t=1}^{T}(1 + r_t)\Bigr)^{252/T} - 1 \\[4pt]
+	\label{eq:alpha}
+	\alpha &= \bar{r}_p - \bigl(\beta\,\bar{r}_m + (1-\beta)\,r_f\bigr) \\[4pt]
+	\label{eq:beta_capm}
+	\beta &= \frac{\widehat{\text{Cov}}(r_p,\, r_m)}{\widehat{\text{Var}}(r_m)}
+\end{align}
+
+Risk-adjusted metrics account for the second-moment cost of return generation.
+The Sharpe ratio penalises symmetric volatility, the Sortino ratio penalises
+only downside volatility, the Calmar ratio relates annualised return to
+maximum drawdown, and the Information Ratio measures the consistency of
+outperformance over the benchmark:
+
+\begin{align}
+	\label{eq:sortino}
+	\text{Sortino Ratio} &= \frac{\bar{r}_p - r_f}
+	{\sqrt{N^{-1}\sum_{r_t < 0} r_t^2}} \\[4pt]
+	\label{eq:calmar}
+	\text{Calmar Ratio} &= \frac{\text{Annualised Return}}
+	{\text{Maximum Drawdown}} \\[4pt]
+	\label{eq:information_ratio}
+	\text{Information Ratio} &= \frac{\bar{r}_p - \bar{r}_b}
+	{\text{Tracking Error}(r_p,\, r_b)}
+\end{align}
+
+Tail risk is quantified by Value-at-Risk (VaR) and Conditional Value-at-Risk
+(CVaR, also known as Expected Shortfall), which measure the portfolio's
+exposure to extreme loss events:
+
+\begin{align}
+	\label{eq:var}
+	\text{VaR}_\alpha &= -\text{Quantile}_\alpha(r_p) \\[4pt]
+	\label{eq:cvar}
+	\text{CVaR}_\alpha &= -\mathbb{E}\bigl[r_p \mid r_p \leq -\text{VaR}_\alpha\bigr]
+\end{align}
+
+All metrics are computed on the held-out test partition (2022--2025) and on
+each rolling window of the walk-forward procedure described in the following
+section. Statistical significance of performance differences between the
+proposed framework and each baseline is assessed using the Diebold-Mariano
+test \citep{espiga2024}.
+
+\section{Walk-Forward Validation}
+
+Walk-forward validation is employed to ensure that reported performance
+metrics are representative of genuinely out-of-sample model behaviour and
+are not an artefact of favourable train-test partitioning. The procedure
+generates a sequence of non-overlapping one-year test windows by rolling the
+training and validation partitions forward through the dataset. In the first
+window, the model is trained on 2015--2017 and validated on 2018, then
+evaluated on 2019. In the second window, training covers 2016--2018 and
+validation 2019, with evaluation on 2020. This rolling proceeds until all
+data through 2025 have been incorporated as a test partition at least once.
+
+Within each window, the GNN and RL models are fully re-trained on the
+expanded training set with the hyperparameter configuration selected in the
+initial search, without re-running the hyperparameter search to prevent
+information leakage between windows. Portfolio performance metrics from all
+test windows are aggregated by computing means and standard deviations across
+windows, providing both a point estimate and a measure of consistency for
+each metric. A framework that performs well on average but with high window-to-
+window variance would indicate sensitivity to specific market regimes rather
+than robust generalisation, a distinction of considerable practical importance
+for fund managers operating the Nigerian market.

@@ -1,0 +1,7 @@
+Highlights
+
+- Zero-volume days are rare on the NGX, but prices are unchanged on 44% of days
+- Since 2019 stale prices concentrate outside banks, creating a two-tier market
+- Mean stock correlation triples from daily (0.08) to monthly (0.23) returns
+- Volatility is persistent (GARCH 0.90) but shows no leverage effect
+- The composite's Sharpe ratio of 1.62 in naira falls to 0.44 in US dollars

@@ -1,0 +1,209 @@
+\documentclass[12pt,a4paper]{report}
+
+% ============================================================
+% PROGRESS REPORT 2 — built to the NSUK SPGS Guidelines on
+% Postgraduate Research Reports (general five-chapter structure).
+% Build: pdflatex main -> biber main -> pdflatex main (x2)
+% ============================================================
+
+% ============================================================
+% ENCODING, LANGUAGE & FONTS — §1.3(e), §1.5(a)
+%   Times New Roman 12 pt; British English throughout
+% ============================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[british]{babel}
+\usepackage{mathptmx}
+\usepackage{csquotes}
+
+% ============================================================
+% MATHEMATICS, GRAPHICS & TABLES
+% ============================================================
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{figures/}{../../paper/journal_submission/rq4_ngx_characterisation/figures/}{../../paper/indabax_2027_rq3/figures/}}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{pdflscape}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, calc}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+% ============================================================
+% PAGE GEOMETRY — §1.3(b)(c): A4; left 4 cm, right 2 cm,
+%   top 2.5 cm, bottom 2 cm
+% ============================================================
+\usepackage[a4paper, left=4.0cm, right=2.0cm, top=2.5cm, bottom=2.0cm]{geometry}
+
+% ============================================================
+% SPACING & PARAGRAPHS — §1.3(a) double spacing; §1.5(b) block paragraphs
+% ============================================================
+\usepackage{setspace}
+\doublespacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{12pt}
+\setlength{\emergencystretch}{2em}   % avoid lines running into the margin
+
+% ============================================================
+% PAGE NUMBERS — §1.4(d): Roman for preliminary pages, Arabic for
+%   the main body, centred at the bottom of every page
+% ============================================================
+\pagestyle{plain}
+
+% ============================================================
+% CHAPTER HEADINGS — §1.4(a)(b): centred, capitalised, not underlined,
+%   two lines (CHAPTER ONE / INTRODUCTION)
+% ============================================================
+\usepackage{fmtcount}
+\usepackage{textcase}
+\makeatletter
+\def\@makechapterhead#1{%
+	{\parindent\z@\centering\normalfont\bfseries\fontsize{12}{14}\selectfont
+		\def\@tempa{\appendixname}%
+		\ifx\@chapapp\@tempa APPENDIX\ \thechapter\else CHAPTER\ \NUMBERstring{chapter}\fi\par\nobreak
+		\vskip 6pt
+		\MakeTextUppercase{#1}\par\nobreak
+		\vskip 30pt}}
+\def\@makeschapterhead#1{%
+	{\parindent\z@\centering\normalfont\bfseries\fontsize{12}{14}\selectfont
+		\MakeTextUppercase{#1}\par\nobreak
+		\vskip 30pt}}
+\makeatother
+
+% ============================================================
+% SECTION HEADINGS — §1.4(c): flush left, title case, bold
+% ============================================================
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\fontsize{12}{14}\bfseries}{\thesection}{1em}{}
+\titlespacing*{\section}{0pt}{24pt}{12pt}
+\titleformat{\subsection}{\normalfont\fontsize{12}{14}\bfseries}{\thesubsection}{1em}{}
+\titlespacing*{\subsection}{0pt}{18pt}{10pt}
+\titleformat{\subsubsection}{\normalfont\fontsize{12}{14}\bfseries}{\thesubsubsection}{1em}{}
+\titlespacing*{\subsubsection}{0pt}{12pt}{6pt}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+% ============================================================
+% TABLE OF CONTENTS & LISTS — §2.3
+% ============================================================
+\usepackage{tocloft}
+% Chapter titles are capitalised in the contents (§2.3) by giving each \chapter an upper-case
+% short title, e.g. \chapter[INTRODUCTION]{Introduction}
+\renewcommand{\cftchapfont}{\bfseries}
+% Chapter entries read "CHAPTER ONE  INTRODUCTION"; appendices "APPENDIX A  ..."
+\newcommand{\tocchapword}[1]{CHAPTER \NUMBERstringnum{#1}}
+\renewcommand{\cftchappresnum}{\tocchapword}
+\setlength{\cftchapnumwidth}{4.2cm}
+% babel resets the list names, so set them through \captionsbritish
+\addto\captionsbritish{%
+	\renewcommand{\contentsname}{TABLE OF CONTENTS}%
+	\renewcommand{\listtablename}{LIST OF TABLES}%
+	\renewcommand{\listfigurename}{LIST OF FIGURES}}
+\renewcommand{\cfttoctitlefont}{\hfill\normalfont\bfseries\fontsize{12}{14}\selectfont}
+\renewcommand{\cftlottitlefont}{\hfill\normalfont\bfseries\fontsize{12}{14}\selectfont}
+\renewcommand{\cftloftitlefont}{\hfill\normalfont\bfseries\fontsize{12}{14}\selectfont}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\renewcommand{\cftafterlottitle}{\hfill}
+\renewcommand{\cftafterloftitle}{\hfill}
+
+% ============================================================
+% FIGURES, TABLES & EQUATIONS — §1.7: numbered within chapters
+% ============================================================
+\numberwithin{figure}{chapter}
+\numberwithin{table}{chapter}
+\numberwithin{equation}{chapter}
+
+% ============================================================
+% APPENDICES — §1.7(d): lettered A, B, C
+% ============================================================
+\usepackage{appendix}
+
+% ============================================================
+% CITATIONS & REFERENCES — §4.1: APA, latest edition (7th)
+% ============================================================
+\usepackage[style=apa, backend=biber, natbib=true]{biblatex}
+\addbibresource{references.bib}
+
+% ============================================================
+% HYPERLINKS — no coloured text in the printed copy
+% ============================================================
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+	pdftitle  = {Machine Learning-Enhanced Portfolio Optimisation for Emerging Markets},
+	pdfauthor = {Isichei, Nnamdi Augustus},
+}
+
+% ============================================================
+% REPORT DETAILS
+% ============================================================
+\newcommand{\reporttitle}{Machine Learning-Enhanced Portfolio Optimisation for Emerging Markets: A Two-Stage Approach for the Nigerian Stock Exchange}
+\newcommand{\candidate}{ISICHEI, Nnamdi Augustus}
+\newcommand{\regno}{PHD24DST0004}
+\newcommand{\degree}{Doctor of Philosophy (Ph.D.) in Data Science and Technology}
+\newcommand{\reportdate}{November, 2026}
+
+% Placeholder for text still to be drafted; remove before submission.
+\newcommand{\pending}[1]{{\color{gray}\itshape[To be drafted: #1]}\par}
+
+% Preliminary page: unnumbered centred heading, listed in the table of contents
+\newcommand{\prelimchapter}[1]{%
+	\chapter*{#1}%
+	\addcontentsline{toc}{chapter}{#1}}
+
+\newcommand{\Rbb}{\mathbb{R}}
+\newcommand{\Ebb}{\mathbb{E}}
+
+\begin{document}
+
+% ── PRELIMINARY PAGES (Roman numerals) — §2.2(b) order ──────
+\pagenumbering{roman}
+\input{prelims/cover}
+\input{prelims/title}
+\input{prelims/declaration}
+\input{prelims/certification}
+% Dedication and acknowledgements are left for the final dissertation (§2.2(g): "if any").
+%\input{prelims/dedication}
+%\input{prelims/acknowledgements}
+\input{prelims/abstract}
+
+\clearpage
+\begin{singlespace}
+\phantomsection\addcontentsline{toc}{chapter}{Table of Contents}
+\tableofcontents
+\clearpage
+\phantomsection\addcontentsline{toc}{chapter}{List of Tables}
+\listoftables
+\clearpage
+\phantomsection\addcontentsline{toc}{chapter}{List of Figures}
+\listoffigures
+\end{singlespace}
+\input{prelims/symbols}
+\input{prelims/appendices_list}
+
+% ── MAIN BODY (Arabic numerals) ─────────────────────────────
+\clearpage
+\pagenumbering{arabic}
+\input{chapters/chapter1}
+\input{chapters/chapter2}
+\input{chapters/chapter3}
+\input{chapters/chapter4}
+\input{chapters/chapter5}
+
+\clearpage
+\phantomsection\addcontentsline{toc}{chapter}{REFERENCES}
+\printbibliography[title={REFERENCES}]
+
+\begin{appendices}
+\addtocontents{toc}{\protect\renewcommand{\protect\cftchappresnum}{APPENDIX\ }}
+\input{appendices/appendixA}
+\input{appendices/appendixB}
+\input{appendices/appendixC}
+\end{appendices}
+
+\end{document}

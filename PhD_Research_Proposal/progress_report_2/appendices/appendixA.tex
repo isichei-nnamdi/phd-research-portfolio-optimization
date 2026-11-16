@@ -1,0 +1,96 @@
+% APPENDIX A — progress since the approved proposal and the remaining work plan
+\chapter[RESEARCH PROGRESS AND WORK PLAN]{Research Progress and Work Plan}
+\label{app:workplan}
+
+\section*{A.1 Milestones Completed}
+
+\begin{singlespace}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{5.2cm}@{}}
+	\caption{Milestones completed}\label{tab:milestones}\\
+	\toprule
+	Milestone & Date & Output\\
+	\midrule
+	\endfirsthead
+	\toprule
+	Milestone & Date & Output\\
+	\midrule
+	\endhead
+	\bottomrule
+	\endfoot
+	Data collection pipeline and initial NGX panel & February--April 2026 & Code repository\\
+	Proposal presented and defended & 2 June 2026 & Approved proposal (Chapters 1--3)\\
+	Panel extended to 2012--2025 with point-in-time NGX-30 membership, following the defence feedback & After June 2026 & 38-stock point-in-time panel\\
+	First characterisation of 22 NGX stocks & 2026 & Paper in \textit{Proceedings of Machine Learning Research}, vol.~319 (IndabaX Nigeria 2026)\\
+	Prototype GAT and PPO walk-forward evaluations & September--October 2026 & Results for RQ2 and RQ3\\
+	First progress report & October 2026 & Progress Report 1\\
+	Robo-advisory prototype: web application and model inference service & October 2026 & Next.js application and FastAPI service with three risk profiles\\
+	Extended characterisation of the NGX-30 universe (RQ1) & November 2026 & Journal manuscript prepared for \textit{Borsa Istanbul Review}\\
+	Sentiment ablation (RQ4) & November 2026 & Conference paper prepared for IndabaX Nigeria 2027\\
+	Data audit: GSK exclusion, daily exchange rate, re-runs of all models & November 2026 & Corrected results (Chapter Four)\\
+	Significance tests for H$_{01}$--H$_{04}$ & November 2026 & Tests in Chapter Four\\
+	Second progress report & November 2026 & This report\\
+\end{longtable}
+\end{singlespace}
+
+\section*{A.2 Status of the Objectives}
+
+\begin{singlespace}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{6.8cm}@{}}
+	\caption{Status of the objectives}\label{tab:objective_status}\\
+	\toprule
+	Objective & Status & Remaining work\\
+	\midrule
+	\endfirsthead
+	\toprule
+	Objective & Status & Remaining work\\
+	\midrule
+	\endhead
+	\bottomrule
+	\endfoot
+	1. Market characterisation (RQ1) & Complete & Check the exchange rate against CBN rates; add the missing histories (Access Bank before 2022, Diamond Bank, 11 Plc, Union Bank) if obtainable\\
+	2. GAT pre-selection (RQ2) & Prototype complete & Plan items (a)--(c) of Section~\ref{sec:analysis_plan}: trading-day calendar, return screen, test period from 2016, weekly, monthly and sector graphs, liquidity features, five seeds, graph-free comparison\\
+	3. PPO allocation (RQ3) & Prototype complete & Plan item (d): at least 100,000 timesteps, variance-penalised reward, five seeds; Treasury-bill risk-free rate\\
+	4. Sentiment (RQ4) & Complete & Plan item (e): point-in-time membership; one finance-specific robustness check\\
+	5. Integrated two-stage framework & Not started & Plan item (d): PPO over the GAT's top $K$ stocks; comparison with each stage alone and with the benchmarks; confirmation on 2026 data\\
+	6. Robo-advisory artefact & Prototype implemented & Update to the final models; deploy; evaluate usability and usefulness with prospective users\\
+\end{longtable}
+\end{singlespace}
+
+\section*{A.3 Proposed Schedule for the Remaining Work}
+
+The following schedule is proposed for discussion with the supervisory committee.
+
+\begin{singlespace}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{6.4cm}cccccc@{}}
+	\caption{Proposed schedule (quarters)}\label{tab:schedule}\\
+	\toprule
+	& \multicolumn{4}{c}{2027} & \multicolumn{2}{c}{2028}\\
+	\cmidrule(lr){2-5}\cmidrule(l){6-7}
+	Task & Q1 & Q2 & Q3 & Q4 & Q1 & Q2\\
+	\midrule
+	\endfirsthead
+	\toprule
+	& \multicolumn{4}{c}{2027} & \multicolumn{2}{c}{2028}\\
+	\cmidrule(lr){2-5}\cmidrule(l){6-7}
+	Task & Q1 & Q2 & Q3 & Q4 & Q1 & Q2\\
+	\midrule
+	\endhead
+	\bottomrule
+	\endfoot
+	Data completion: trading-day calendar, missing histories, return screen, exchange-rate check, 2026 data & $\bullet$ & & & & & \\
+	Final GAT and PPO experiments on 2016--2025 under the pre-specified plan & $\bullet$ & $\bullet$ & & & & \\
+	Confirmation run of the final models on the 2026 hold-out year & & & $\bullet$ & & & \\
+	Integration of the two stages (Objective 5) and its evaluation & & $\bullet$ & $\bullet$ & & & \\
+	Final robo-advisory artefact and user evaluation (Objective 6) & & & $\bullet$ & $\bullet$ & & \\
+	Journal publications from RQ2--RQ3 and the integrated framework & & $\bullet$ & $\bullet$ & $\bullet$ & & \\
+	Writing of the full dissertation & & & $\bullet$ & $\bullet$ & $\bullet$ & \\
+	Similarity check, internal review and pre-defence seminar & & & & & $\bullet$ & \\
+	Submission and final defence & & & & & & $\bullet$\\
+\end{longtable}
+\end{singlespace}

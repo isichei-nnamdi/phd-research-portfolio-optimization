@@ -1,0 +1,366 @@
+% ============================================================
+% CHAPTER ONE: INTRODUCTION (Progress Report Version)
+% Machine Learning-Enhanced Portfolio Optimisation for
+% Emerging Markets: A Two-Stage Approach for the NGX
+% Author : Isichei, Nnamdi Augustus | PHD25DTS0002 | CCS-NSUK
+% Supervisor: Prof. H. K. Oduwole
+% NSUK SPGS 2023 Guidelines
+% ============================================================
+
+\chapter{Introduction}
+
+\section{Background to the Study}
+
+Portfolio optimisation has been a central preoccupation of financial theory since
+\citet{markowitz1952} established the mean-variance framework, which formalised
+the trade-off between expected return and risk through strategic asset allocation.
+Despite the enduring influence of this foundational contribution, traditional
+optimisation methods face formidable challenges in emerging markets characterised
+by pronounced volatility, severe liquidity constraints, persistent information
+asymmetry, and inadequate financial infrastructure \citep{gunjan2023}. These
+structural limitations reduce the practical utility of classical models in contexts
+where their underlying assumptions, particularly normally distributed returns and
+stable covariance structures, are routinely violated.
+
+The Nigerian Stock Exchange (NGX), which ranks as Africa's second-largest bourse by
+market capitalisation, exemplifies both the opportunities and the constraints inherent
+in frontier and emerging equity markets. Despite representing a critical node in
+sub-Saharan Africa's financial architecture, the NGX remains substantially
+under-researched from a quantitative finance and computational perspective
+\citep{omorokunwa2023}. Its relatively thin trading volumes, high return volatility,
+and susceptibility to macroeconomic shocks, particularly oil price cycles and Naira
+exchange rate crises, create conditions that demand context-specific analytical
+frameworks rather than the uncritical transplantation of methods developed for
+deeper, more liquid markets. This empirical observation is central to the motivation
+for the present study and has been confirmed through systematic characterisation of
+39 NGX equities across the 2012 to 2025 period, the results of which are reported in
+a co-authored paper published in the Proceedings of Machine Learning Research
+\citep{isichei2026}.
+
+Recent advances in machine learning and artificial intelligence have opened new
+avenues for addressing these challenges in portfolio management \citep{huang2024,
+lu2025}. Among the most promising developments are Graph Neural Networks (GNNs),
+which model the complex relational structures among stocks, and Reinforcement
+Learning (RL) algorithms, which enable an agent to learn dynamic allocation
+strategies through interaction with historical market environments. These techniques
+have demonstrated superior performance in capturing non-linear relationships within
+financial data and in adapting to shifting market conditions \citep{orra2025}.
+However, the overwhelming majority of existing studies apply these methods to
+developed markets or to large emerging economies such as China and India. African
+markets, including the NGX, remain largely outside the scope of this growing
+literature, constituting a significant gap that this study addresses
+\citep{okonkwo2022}.
+
+ML-based portfolio optimisation research additionally tends to treat stock
+pre-selection or portfolio weight allocation as a standalone problem rather than
+integrating both within a coherent two-stage framework \citep{huang2024}. This
+fragmentation is particularly costly in thin markets such as the NGX, where
+including illiquid stocks without prior filtering can severely distort the resulting
+portfolio. Although alternative data, including sentiment from financial news and
+social media, has been incorporated into portfolio models for developed markets,
+its contribution to performance in African contexts remains unexplored. This study
+investigates this question empirically for the NGX, finding that publicly available
+English-language headline sentiment does not provide statistically significant
+incremental predictive value, a result that itself constitutes a substantive
+empirical contribution to the literature on frontier market information efficiency.
+
+\section{Statement of the Problem}
+
+Portfolio optimisation in emerging markets is beset by a cluster of interrelated
+problems that conventional methods are ill-equipped to resolve. In the Nigerian
+context, these difficulties are particularly acute across six dimensions.
+
+First, the assumptions underpinning traditional Mean-Variance Optimisation (MVO),
+namely stable return distributions, linear asset relationships, and normally
+distributed returns, are systematically violated on the NGX. Return series exhibit
+high kurtosis, pronounced skewness, and time-varying conditional volatility, all of
+which render MVO-constructed portfolios prone to underperformance and unexpected tail
+risk \citep{gunjan2023, lolic2024}. Systematic testing of all 39 NGX study equities
+confirms that every stock rejects normality at the one per cent significance level.
+
+Second, the dominant strand of portfolio optimisation research employs a single-stage
+approach, focusing either on stock selection or on weight determination, but rarely
+on both within a unified framework \citep{huang2024}. In a market where a substantial
+proportion of listed equities suffer from chronic illiquidity, committing to
+optimisation without first filtering the universe for liquidity and predictability
+introduces systematic noise. The absence of rigorous two-stage frameworks for the
+NGX represents a critical methodological gap.
+
+Third, while ML techniques have demonstrated impressive results in portfolio
+management for developed markets, their application to African exchanges remains
+sparse \citep{orra2025, lu2025}. The constraints encountered in African markets,
+including shorter historical price records, lower average daily trading volumes,
+higher transaction costs, and limited access to alternative data, differ
+substantially from those of the markets where existing models were conceived and
+validated \citep{okonkwo2022, omorokunwa2023}.
+
+Fourth, the contribution of sentiment signals from financial news and social media
+to portfolio performance in Nigerian markets has not been examined empirically. This
+study addresses that gap directly and finds, through a 60-month controlled ablation
+study over 2021 to 2025, that VADER-scored headline sentiment does not add
+statistically significant incremental value beyond price-based ranking, providing the
+first empirical answer to this question for the NGX.
+
+Fifth, the idiosyncratic risk factors governing NGX returns, including oil price
+shocks, foreign exchange pressure, and political instability, are inadequately
+captured by generic ML architectures trained on structurally dissimilar data
+\citep{john2022}. Systematic empirical characterisation of Nigerian market
+microstructure is a prerequisite for developing adapted frameworks, and this study
+provides that characterisation as a foundational contribution.
+
+Sixth, the opacity of complex deep learning models constitutes a practical obstacle
+to their adoption in regulated financial environments \citep{weber2023}. In the
+Nigerian context, where the regulatory framework for algorithmic trading is nascent
+and practitioner trust must be deliberately cultivated, model explainability is
+particularly important. This study addresses this through the transparency of the
+walk-forward evaluation protocol and the open-source documentation of the
+data pipeline and model code.
+
+\section{Research Questions}
+
+The central question animating this study is: \textit{How can hybrid deep learning
+frameworks enhance portfolio optimisation in emerging markets through a two-stage
+process of stock pre-selection and dynamic asset allocation?}
+
+This primary question is operationalised through four sub-questions:
+
+\begin{enumerate}
+  \item[\textbf{RQ1:}] How does Graph Attention Network-based stock pre-selection
+    compare with conventional technical analysis and machine learning baselines
+    on the Nigerian Stock Exchange?
+
+  \item[\textbf{RQ2:}] What is the comparative performance of a Proximal Policy
+    Optimisation reinforcement learning agent against minimum-variance MVO and
+    equal-weight benchmarks in the NGX context?
+
+  \item[\textbf{RQ3:}] To what extent does the incorporation of Nigerian financial
+    news sentiment improve portfolio performance beyond what is achievable through
+    price-based features alone?
+
+  \item[\textbf{RQ4:}] What are the distinctive structural and behavioural
+    characteristics of the NGX, particularly with respect to volatility patterns,
+    liquidity constraints, and return distributions, that necessitate specialised
+    portfolio optimisation approaches?
+\end{enumerate}
+
+\section{Objectives of the Study}
+
+The overarching aim is to develop an accurate, efficient, and context-sensitive
+ML-enhanced portfolio optimisation framework for the NGX. In pursuit of this aim,
+the following specific objectives are established:
+
+\begin{enumerate}
+  \item To conduct systematic market characterisation and exploratory data analysis
+    of the NGX, identifying its distinctive volatility patterns, liquidity dynamics,
+    and inter-stock correlation structures across a 39-equity, 14-year panel.
+
+  \item To develop and evaluate a Graph Attention Network for stock pre-selection,
+    benchmarking its performance against 60-session price momentum and a Random
+    Forest regression using identical input features.
+
+  \item To implement and evaluate the Proximal Policy Optimisation (PPO) algorithm
+    for dynamic portfolio allocation, assessing its risk-adjusted performance and
+    transaction cost sensitivity relative to minimum-variance MVO and equal-weight
+    strategies.
+
+  \item To investigate the integration of sentiment signals from Nigerian financial
+    news, quantifying the incremental contribution of VADER-scored headline
+    sentiment to portfolio performance through a controlled ablation study.
+
+  \item To design, implement, and evaluate a complete two-stage framework that
+    unifies GAT-based stock pre-selection with PPO-based portfolio allocation,
+    validated through a seven-fold strictly chronological walk-forward protocol
+    spanning 2019 to 2025.
+
+  \item To develop a robo-advisor web platform as the primary Design Science
+    Research artefact, operationalising the two-stage framework as a publicly
+    accessible portfolio recommendation system for NGX investors.
+\end{enumerate}
+
+\section{Statement of Hypotheses}
+
+This study employs research questions rather than formal null hypotheses, consistent
+with methodological practice in computational machine learning research where model
+performance is assessed through systematic empirical comparisons across out-of-sample
+periods \citep{gunjan2023}. For Research Question~3, which involves a formal
+statistical test of the sentiment increment, the null hypothesis that sentiment adds
+no incremental return above the price-only baseline is tested using the Newey-West
+heteroskedasticity and autocorrelation consistent estimator. This hypothesis is
+evaluated at the five per cent significance level; all other research questions are
+addressed through comparative out-of-sample performance benchmarking.
+
+\section{Significance of the Study}
+
+\subsection{Theoretical Significance}
+
+This research makes a substantive contribution to the literature on portfolio
+optimisation in emerging markets. By empirically validating a two-stage framework
+on African market data, it challenges the implicit assumption that classical
+portfolio theory applies uniformly across market contexts. The confirmed null result
+for RQ3, namely that VADER-scored headline sentiment adds no significant incremental
+value on the NGX, advances theoretical understanding of information efficiency in
+frontier markets and raises productive questions about the appropriate data sources
+and scoring methods for sentiment-based strategies in environments with limited
+digital financial journalism infrastructure.
+
+\subsection{Methodological Significance}
+
+This study introduces a survivorship-bias-corrected point-in-time equity panel for
+the NGX, the first such panel in the published literature, covering 39 equities and
+3,653 business days from 2012 to 2025. The seven-fold walk-forward evaluation
+protocol, which yields 68 genuinely out-of-sample monthly observations, establishes
+a rigorous methodological standard for backtesting ML portfolio strategies in thin
+markets where training data are limited. The open-source data pipeline, covering
+price data collection, macroeconomic variable assembly, graph construction, and
+sentiment scoring, provides a reproducible template for future researchers working
+in African and frontier market finance.
+
+\subsection{Practical Significance}
+
+For investment practitioners, the framework provides a data-driven decision-support
+tool suited to the realities of Nigerian capital markets. The prototype PPO agent,
+which achieves a Sharpe ratio of 1.077 at 15.2 per cent monthly turnover across
+68 out-of-sample months, demonstrates that a computationally modest RL policy
+can match or exceed minimum-variance MVO on risk-adjusted terms while imposing
+substantially lower transaction costs, a practically important result for fund
+managers operating in a market where bid-ask spreads on mid-capitalisation stocks
+can approach 50 basis points on a one-way basis. The planned robo-advisor web
+platform will further translate these findings into a publicly accessible tool for
+retail and institutional investors.
+
+\subsection{Policy and Regulatory Significance}
+
+The study provides empirical evidence on the behaviour of algorithmic portfolio
+systems under Nigerian market conditions, contributing to an evidence base for
+informed regulatory frameworks. The identification of specific infrastructure and
+data availability gaps, including the limited digitisation of historical Nigerian
+financial journalism and the absence of total-return-adjusted price histories for
+many NGX equities, serves as an actionable agenda for policymakers seeking to
+deepen market infrastructure. The null result for news sentiment also has a direct
+policy implication: it suggests that the current state of Nigerian financial
+journalism does not produce the kind of systematically exploitable information
+signal that has been documented for well-resourced English-language financial media.
+
+\subsection{Regional and Continental Significance}
+
+Beyond Nigeria, the validated framework is designed for portability and can be
+adapted for application to other African exchanges, including the Johannesburg
+Stock Exchange, the Nairobi Securities Exchange, and the Egyptian Exchange. By
+establishing Nigeria as a documented case study in ML-driven emerging market
+finance, the research contributes to positioning African academic and industry
+actors as active contributors to the global computational finance literature.
+
+\section{Scope of the Study}
+
+\subsection{Geographical Scope}
+
+The primary empirical focus is the Nigerian Stock Exchange, which serves as the
+core case study throughout. The study does not undertake systematic analysis of
+other African exchanges, though the framework is designed with portability in mind.
+
+\subsection{Temporal Scope}
+
+The empirical analysis covers the fourteen-year period from 2~January~2012 to
+31~December~2025. This window is long enough to encompass multiple distinct market
+regimes, including the pre-oil-crash bull market (2012--2014), the oil price
+collapse and Naira devaluation episode (2015--2016), the gradual recovery period
+(2017--2019), the COVID-19 pandemic shock (2020), the post-pandemic recovery
+(2021--2022), the Naira unification crisis (2023--2024), and the subsequent bull
+market (2024--2025). The extension back to 2012 (from the initial proposal's
+2015 start date) was implemented in response to proposal defence feedback
+requesting a wider historical window to capture multiple complete market cycles.
+
+\subsection{Asset Class Scope}
+
+The study is restricted to equity securities listed on the NGX, specifically the
+39 equities that held NGX-30 index constituency at any point during the study period
+and satisfy minimum data quality thresholds. These 39 stocks include 30 current
+NGX-30 members and 9 former constituents whose data histories satisfy the three-
+criterion quality screen: listed before January 2018, valid closing prices on at
+least 70 per cent of expected trading days, and confirmed NGX-30 constituency at
+the relevant point in time. Fixed income, derivatives, foreign exchange, and
+commodity assets are excluded from direct analysis, though selected macroeconomic
+variables from these markets are incorporated as model inputs.
+
+\subsection{Methodological Scope}
+
+The ML architecture implemented in this study uses the Graph Attention Network
+(GAT) for stock pre-selection and the Proximal Policy Optimisation (PPO) algorithm
+for portfolio allocation. PPO was selected over Deep Q-Networks (DQN) based on its
+superior performance in continuous-action portfolio weight settings and its
+established stability properties in policy gradient training. All ML results are
+benchmarked against minimum-variance MVO with a 20 per cent per-asset cap and an
+equal-weight portfolio. The primary data source is historical OHLCV price data
+for the 39 selected NGX equities. Macroeconomic covariates include Brent crude oil
+prices, the official NGN/USD exchange rate, Nigeria's CPI inflation, the CBN
+Monetary Policy Rate, the broad USD index, and the CBOE VIX. A news sentiment
+signal derived from Google News RSS and GDELT archives and scored with VADER is
+incorporated for the RQ3 ablation study.
+
+\subsection{Explicit Exclusions}
+
+The following elements are explicitly outside the scope of this study: high-frequency
+and intraday trading strategies; exchange-traded options, futures, and derivative
+instruments; short-selling strategies, which are currently restricted on the NGX;
+cross-border and multi-currency portfolio construction; the design of live
+production trading systems for commercial deployment; cryptocurrency and digital
+asset optimisation; ESG factor integration; tax-efficient portfolio structuring;
+and investor psychology beyond sentiment analysis.
+
+\section{Achieved Progress (as at Progress Report Submission)}
+\label{sec:progress}
+
+The following milestones have been achieved at the time of submission of this
+progress report:
+
+\begin{enumerate}
+  \item The complete data pipeline has been built and executed, producing a
+    survivorship-bias-corrected point-in-time panel of 39 NGX equities
+    (3,653 business days, January 2012 to December 2025), six macroeconomic
+    series with zero missing values, and a 1,947-article VADER-scored sentiment
+    panel.
+
+  \item The NGX market characterisation (RQ4) has been completed and published
+    as a co-authored conference paper: \textit{``Empirical Characterisation of
+    the Nigerian Stock Exchange: Implications for Graph Neural Network Portfolio
+    Optimisation''}, Proceedings of Machine Learning Research, Vol.~319,
+    IndabaX Nigeria 2026 \citep{isichei2026}.
+
+  \item The sentiment ablation study (RQ3) has been completed. The null
+    hypothesis of no sentiment increment is not rejected (HAC $t = -0.820$,
+    $p \approx 0.41$, 95\% CI: $[-11.7\%, +4.8\%]$ annualised). This finding
+    is final and answers RQ3 definitively.
+
+  \item Prototype walk-forward evaluations for RQ1 and RQ2 have been completed
+    across seven annual folds (2019--2025, 68 usable months). The GAT achieves
+    a mean monthly top-minus-bottom quintile spread of 2.22\%; the PPO agent
+    achieves a pooled Sharpe ratio of 1.077 at 15.2\% monthly turnover,
+    compared with MVO's Sharpe of 1.024 at 39.8\% turnover.
+
+  \item A companion paper on graph construction methods for the NGX is in
+    preparation for submission to the NIPES Journal of Science and Technology
+    Research.
+
+  \item Design work on the robo-advisor web platform (the primary DSR artefact)
+    has been initiated, with the system architecture and user flow documented.
+\end{enumerate}
+
+The final dissertation will extend the prototype GAT and PPO evaluations through
+multi-seed averaging, full hyperparameter sweeps, longer PPO training budgets,
+and formal statistical inference, including Diebold-Mariano tests and bootstrap
+Sharpe confidence intervals. The robo-advisor platform will be completed, deployed,
+and evaluated as the DSR artefact.
+
+\section{Structure of the Dissertation}
+
+Chapter~1 has introduced the research problem, stated the four research questions,
+and established the study's scope and significance. Chapter~2 provides a critical
+review of the literature on ML-based portfolio optimisation, GNN architectures, RL
+methods, and emerging market finance, culminating in the identification of six
+research gaps that the study addresses. Chapter~3 specifies the methodology, covering
+the data collection protocol, the point-in-time panel construction, the GAT and PPO
+architectures, the sentiment scoring procedure, and the walk-forward evaluation
+framework. Chapter~4 reports empirical results for all four research questions,
+presenting prototype findings for RQ1 and RQ2 alongside final findings for RQ3 and
+RQ4. Chapter~5 (planned) will provide overall conclusions, confirm the dissertation's
+contributions, discuss limitations, and recommend directions for future research.

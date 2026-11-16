@@ -1,0 +1,376 @@
+% ============================================================
+% CHAPTER THREE: RESEARCH METHODOLOGY (Progress Report Version)
+% Machine Learning-Enhanced Portfolio Optimisation for the NGX
+% Author: Isichei, Nnamdi Augustus | PHD25DTS0002 | CCS-NSUK
+% Supervisor: Prof. H. K. Oduwole
+% NSUK SPGS 2023 Guidelines
+% ============================================================
+
+\chapter{Research Methodology}
+\label{chap:methodology}
+
+\section{Research Design}
+\label{sec:research_design}
+
+This study adopts a quantitative, empirical design within a positivist
+epistemological framework. Knowledge is derived exclusively from
+observable and reproducible market data; all findings are anchored to
+verifiable price records, economic indicators, and model outputs that
+can be replicated from documented data pipelines and open-source code.
+The design science research (DSR) paradigm of \citet{hevner2004}
+further governs the study's methodological approach: the two-stage
+Graph Attention Network (GAT) and Reinforcement Learning (RL) system
+constitutes the primary research artefact, and its evaluation follows
+DSR's rigour cycle of iterative design, formal evaluation against
+empirical benchmarks, and knowledge contribution to the portfolio
+optimisation literature.
+
+The research proceeds through four analytically distinct phases.
+Phase~1 collects and characterises NGX price, macroeconomic, and
+sentiment data, addressing Research Question~4 (RQ4). Phase~2
+constructs the survivorship-bias-corrected return panel, engineers
+graph and technical features, and implements the walk-forward
+evaluation infrastructure. Phase~3 trains and evaluates the
+GAT pre-selection model, addressing RQ1. Phase~4 trains and
+evaluates the PPO portfolio allocation agent, addressing RQ2.
+Sentiment analysis (RQ3), which completes independently of model
+training, is integrated into Phase~2. All four phases have been
+executed on the prototype dataset as of the submission date of this
+progress report; Chapter~\ref{chap:results} presents the accumulated
+results.
+
+% ─────────────────────────────────────────────────────────────────
+\section{Study Sample and Data Collection}
+\label{sec:data}
+
+\subsection{Equity Universe and Study Period}
+\label{sec:universe}
+
+The investable universe is defined by all equities that held NGX-30
+index constituency at any point between 1~January~2012 and
+31~December~2025, subject to three quality screens: (i) the equity
+was listed before 1~January~2018, ensuring at least seven years of
+observable data; (ii) valid closing prices are available on at least
+70~per cent of expected business days within the active window; and
+(iii) the equity held NGX-30 constituency at the relevant point in
+time. Application of these criteria yields a total of \textbf{39
+equities}: 30 current NGX-30 members and 9 former constituents whose
+historical data satisfy the minimum quality threshold.
+
+Daily OHLCV data are obtained from Investing.com by manual download
+using the authenticated historical-data interface, supplemented where
+necessary by Yahoo Finance (ticker suffix \texttt{.LG}) for
+cross-validation and gap-filling. The resulting panel spans
+2~January~2012 to 31~December~2025, comprising \textbf{3,653
+business days} per fully-covered stock. Three former constituents
+(DIAMONB, MOBIL, UBN) are excluded because consistent price histories
+are unavailable from any accessible public source. Access Holdings
+Plc (ACCESSCORP) is included from 29~March~2022, the first trading
+day following its corporate restructuring; no pre-restructuring data
+for the underlying Access Bank entity are obtainable from public
+sources.
+
+\subsection{Point-in-Time Panel Construction}
+\label{sec:pit}
+
+To prevent survivorship bias, the study constructs a
+\textbf{point-in-time (PIT) return panel} in which return
+observations for stock $i$ are included only during its confirmed
+NGX-30 membership window $[d_i^{\text{entry}}, d_i^{\text{exit}}]$:
+
+\begin{equation}
+r_{i,t}^{\text{PIT}} =
+\begin{cases}
+r_{i,t} & \text{if } d_i^{\text{entry}} \leq t \leq d_i^{\text{exit}} \\
+\text{NaN} & \text{otherwise}
+\end{cases}
+\label{eq:pit}
+\end{equation}
+
+The PIT panel ensures that, in every model training fold and
+walk-forward test window, the model is restricted to the investable
+universe that was known to a contemporaneous investor at that date,
+with no retrospective conditioning on which equities remained in the
+index. The active universe at any given date ranges from 28 to 35
+stocks depending on the constellation of NGX-30 entries and exits at
+that point.
+
+Daily log-returns are computed as $r_{i,t} = \ln(P_{i,t}/P_{i,t-1})$
+and winsorised at $\pm 15\%$ to mitigate distortions from trading
+halts, bonus share issues, and data recording errors. Candidate
+bonus-issue dates (single-day returns below $-20\%$) are flagged for
+manual review against published NGX corporate action announcements.
+
+\subsection{Macroeconomic Variables}
+\label{sec:macro}
+
+Six macroeconomic time series covering the full study window are
+sourced from publicly accessible repositories. Brent crude oil prices
+(FRED series \texttt{DCOILBRENTEU}), the broad US Dollar index
+(\texttt{DTWEXBGS}), and the CBOE VIX (\texttt{VIXCLS}) are obtained
+via the Federal Reserve Bank of St Louis FRED free API. The CBN
+Monetary Policy Rate is reconstructed from 31 MPC decisions published
+between January~2012 and February~2025, forward-filled to daily
+frequency between meeting dates. Nigeria's annual CPI inflation is
+sourced from the World Bank Open Data API
+(\texttt{FP.CPI.TOTL.ZG}) and linearly interpolated to daily
+frequency. The official NGN/USD exchange rate is sourced from the
+CBN statistical bulletin. All six series are complete across the
+3,653-day study window with zero missing values after forward-filling.
+
+\subsection{Sentiment Data (Research Question 3)}
+\label{sec:sentiment_method}
+
+A daily sentiment panel is constructed from two sources.
+\textbf{Google News RSS} is queried with per-stock and market-level
+searches, yielding 1,821 unique English-language headlines spanning
+September~2012 to December~2025. The \textbf{GDELT Global Knowledge
+Graph} API~v2 is queried for Nigerian Exchange coverage from
+March~2020 to December~2024, contributing 126 additional unique
+articles. Each headline is scored using VADER \citep{hutto2014},
+assigning a compound score $s_k \in [-1,1]$. The market-level daily
+signal is:
+
+\begin{equation}
+\hat{S}_t = \frac{1}{|A_t|}\sum_{k \in A_t} s_k
+\label{eq:sent_daily}
+\end{equation}
+
+On dates with no articles, $\hat{S}_t$ is forward-filled for up to
+five business days. Annual trading-day coverage rises from under 3\%
+in 2012--2015 to 85\% by 2025. The sparse pre-2021 archive (mean:
+35 articles per year) limits full-sample sentiment inference;
+the incremental value test is accordingly restricted to the
+2021--2025 sub-period where coverage exceeds 42\% on average.
+
+% ─────────────────────────────────────────────────────────────────
+\section{Feature Engineering}
+\label{sec:features}
+
+Node features for the GAT and state variables for the PPO agent are
+constructed from the price and volume panel. Six feature categories
+are computed strictly from data available before each signal date.
+
+\textbf{Return features:} lagged daily log-return ($r_{i,t-1}$),
+20-session cumulative return (price momentum), and 60-session
+cumulative return.
+
+\textbf{Volatility features:} rolling standard deviation of daily
+returns at 20 and 60 sessions.
+
+\textbf{Volume feature:} log-volume standardised cross-sectionally
+to zero mean and unit variance at each date.
+
+The \textbf{graph adjacency matrix} is computed from trailing 60-session
+Pearson correlations, thresholded at $|\rho_{ij}| \geq 0.30$ with a
+maximum of five strongest neighbours per node plus self-loops:
+
+\begin{equation}
+A_{ij,t} = \begin{cases}
+|\rho_{ij,t}| & \text{if } |\rho_{ij,t}| \geq 0.30 \text{ and } j
+  \in \text{top-5}(i) \\
+0 & \text{otherwise}
+\end{cases}
+\label{eq:adjacency}
+\end{equation}
+
+All features are normalised using parameters estimated from the
+training fold only; no normalisation information from the validation
+or test fold is used.
+
+% ─────────────────────────────────────────────────────────────────
+\section{Graph Attention Network Architecture (RQ1)}
+\label{sec:gat}
+
+\subsection{Architecture Specification}
+
+The GAT architecture follows \citet{velickovic2018} with two
+attention layers. Layer~1 applies $K=2$ attention heads, each
+producing 16-dimensional node embeddings (concatenated output:
+32 dimensions), followed by ELU activation and dropout at
+probability 0.15. Layer~2 applies a single averaging head to
+produce a scalar ranking score per node. The attention coefficient
+for head $k$ at layer $\ell$ is:
+
+\begin{equation}
+\alpha_{ij}^{(k)} = \frac{
+  \exp\!\left(\text{LeakyReLU}\!\left(
+    \mathbf{a}^{(k)\top}[\mathbf{W}^{(k)}\mathbf{h}_i
+    \,\|\, \mathbf{W}^{(k)}\mathbf{h}_j]\right)\right)
+}{
+  \sum_{m \in \mathcal{N}(i) \cup \{i\}}
+  \exp\!\left(\text{LeakyReLU}\!\left(
+    \mathbf{a}^{(k)\top}[\mathbf{W}^{(k)}\mathbf{h}_i
+    \,\|\, \mathbf{W}^{(k)}\mathbf{h}_m]\right)\right)
+}
+\label{eq:gat_attention}
+\end{equation}
+
+The updated node representation aggregates neighbourhood
+information weighted by the learned attention coefficients:
+
+\begin{equation}
+\mathbf{h}_i' = \sigma\!\left(\sum_{j \in \mathcal{N}(i) \cup \{i\}}
+  \alpha_{ij}\,\mathbf{W}\mathbf{h}_j\right)
+\label{eq:gat_update}
+\end{equation}
+
+\subsection{Training Specification}
+
+The supervised target is the next-calendar-month cross-sectional
+return percentile rank among point-in-time active stocks.
+The model is trained with MSE loss on these rank targets.
+The optimiser is Adam with learning rate 0.003 and weight decay
+$10^{-4}$. Training runs for a maximum of 60 epochs, with early
+stopping on validation-fold loss at patience~8. All training
+features are shifted to exclude information from the signal date
+onward, and normalisation parameters are estimated from the
+training fold only.
+
+\subsection{Baselines (RQ1)}
+
+Two baselines are evaluated against the GAT. The \textbf{Momentum}
+baseline ranks stocks by their trailing 60-session cumulative return,
+selecting the top quintile. The \textbf{Random Forest} baseline is a
+150-tree ensemble regression with minimum leaf size~5, trained on
+the same six input features as the GAT but without the graph
+structure.
+
+% ─────────────────────────────────────────────────────────────────
+\section{Reinforcement Learning Portfolio Allocation (RQ2)}
+\label{sec:rl}
+
+\subsection{PPO Agent Specification}
+
+The Proximal Policy Optimisation (PPO) agent of \citet{schulman2017}
+is implemented via the Stable-Baselines3 library with an
+\texttt{MlpPolicy}. The \textbf{action space} is a continuous vector
+of asset scores over the point-in-time active universe, mapped
+through a softmax to long-only portfolio weights summing to one,
+with a 20~per cent per-asset cap:
+
+\begin{equation}
+w_{i,t} = \frac{\exp(a_{i,t})}{\sum_{j=1}^{N} \exp(a_{j,t})},
+\qquad w_{i,t} \leq 0.20
+\label{eq:ppo_weights}
+\end{equation}
+
+The \textbf{state} includes lagged daily stock return features,
+active-universe membership flags, previous portfolio weights,
+a market-return summary, and the eligible-universe fraction.
+The \textbf{reward} balances return against turnover cost:
+
+\begin{equation}
+\mathcal{R}_t = r_t^P - c \cdot \text{TO}_t, \qquad
+\text{TO}_t = \tfrac{1}{2}\sum_{i=1}^{N}|w_{i,t} - w_{i,t-1}|
+\label{eq:ppo_reward}
+\end{equation}
+
+where $c = 10$~bps represents the assumed one-way transaction cost.
+The prototype training budget is 5,000 timesteps per annual fold.
+
+\subsection{Allocation Baselines (RQ2)}
+
+Two allocation baselines are evaluated. The \textbf{equal-weight
+(EW)} portfolio assigns $1/N$ to every point-in-time active stock.
+The \textbf{minimum-variance MVO} portfolio solves the long-only
+quadratic programme:
+
+\begin{equation}
+\min_{\mathbf{w}}\; \mathbf{w}^\top\hat{\boldsymbol{\Sigma}}\mathbf{w}
+\quad \text{s.t.} \quad
+\mathbf{1}^\top\mathbf{w} = 1,\; \mathbf{w} \geq 0,\;
+w_i \leq 0.20\;\forall i
+\label{eq:mvo}
+\end{equation}
+
+where $\hat{\boldsymbol{\Sigma}}$ is the trailing daily return
+covariance matrix estimated from observations strictly before
+the signal date. Net performance for both baselines is reported
+after applying the same 10~bps one-way cost as the PPO reward.
+
+% ─────────────────────────────────────────────────────────────────
+\section{Walk-Forward Evaluation Framework}
+\label{sec:walkforward}
+
+A strictly chronological walk-forward protocol prevents look-ahead
+bias in all reported performance metrics. For each of seven annual
+test folds ($y \in \{2019, 2020, 2021, 2022, 2023, 2024, 2025\}$):
+
+\begin{itemize}
+  \item \textbf{Training labels} end at the close of year $y-2$.
+  \item \textbf{Validation fold} (GAT early stopping) covers year $y-1$.
+  \item \textbf{Test fold} covers year $y$ and is held out until
+        after model training and validation are complete.
+  \item For PPO, the policy is fitted on data ending at $y-1$ and
+        evaluated on year~$y$ only.
+\end{itemize}
+
+Monthly Spearman information coefficients (IC) and equal-weight
+top-minus-bottom quintile return spreads are computed for each month
+in the test fold in which at least five active stocks have observed
+return labels. The seven test folds yield 68 usable monthly
+observations in total, with counts of 11, 9, 12, 11, 6, 10, and
+9 respectively.
+
+The \textbf{Information Coefficient} for month $m$ of fold $y$ is
+the Spearman rank correlation between GAT-predicted scores and
+realised cross-sectional next-month returns:
+
+\begin{equation}
+\text{IC}_{y,m} = \text{Spearman}\!\left(\hat{\mathbf{s}}_{y,m},\;
+  \mathbf{r}_{y,m}^{\text{realised}}\right)
+\label{eq:ic}
+\end{equation}
+
+Portfolio performance is evaluated net of the assumed transaction
+cost, with a cost sensitivity analysis at 5, 10, 25, and 50~bps.
+Key metrics are annualised compound growth rate (CAGR), annualised
+Sharpe ratio with zero risk-free rate, maximum drawdown (Max DD),
+and average monthly one-way portfolio turnover.
+
+% ─────────────────────────────────────────────────────────────────
+\section{Prototype Limitations and Planned Extensions}
+\label{sec:limitations}
+
+The prototype results reported in Chapter~\ref{chap:results}
+carry four material limitations that will be addressed in the
+final dissertation.
+
+\textbf{One seed per fold.} Each GAT and PPO fold uses a single
+random seed. Repeat-seed variance and seed-averaged confidence
+intervals have not been computed. This means individual-fold
+metrics carry seed-specific noise that cannot be quantified
+without additional runs.
+
+\textbf{Short training budget.} The PPO training budget of
+5,000 timesteps per fold is a prototype allocation. Convergence
+diagnostics and hyperparameter sensitivity to reward specification
+and episode length remain to be assessed.
+
+\textbf{Unadjusted prices.} Closing prices are not verified
+total-return adjusted. Corporate actions and delisting proceeds
+are not fully reconciled, meaning unusual price movements
+attributed to bonus issues or mergers may still contaminate some
+return observations.
+
+\textbf{No inferential cross-fold tests.} No Diebold-Mariano
+test or other paired statistical comparison across the seven
+folds has been performed. Statements about GAT or PPO
+superiority are therefore descriptive rather than inferential
+at this stage.
+
+\section{Chapter Summary}
+\label{sec:ch3_summary}
+
+This chapter specified the full methodological architecture of the
+study. The 39-stock, 2012--2025 PIT panel corrects for survivorship
+bias through point-in-time membership enforcement. The two-layer
+GAT with trailing-correlation graphs and the PPO agent with turnover-
+penalised rewards operationalise RQ1 and RQ2 respectively. The
+strictly chronological walk-forward protocol with seven annual folds
+prevents look-ahead bias and yields 68 usable evaluation months.
+VADER-scored Google News and GDELT sentiment, restricted to the
+2021--2025 sub-period for adequate coverage, provides the basis for
+the RQ3 ablation. Chapter~4 presents the full empirical results
+across all four research questions.
