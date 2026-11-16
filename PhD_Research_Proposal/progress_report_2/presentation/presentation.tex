@@ -1,0 +1,345 @@
+% Second Progress Report presentation — 16:9 Beamer, Metropolis theme in NSUK/CCS colours.
+% Build: pdflatex presentation (twice). Figures: make_slide_figures.py.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme[progressbar=frametitle, numbering=fraction, sectionpage=none, block=fill]{metropolis}
+\usepackage[sfdefault,scaled=.88]{FiraSans}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc}
+\graphicspath{{figures/}{logos/}}
+
+% ---------------------------------------------------------------- colours (from the NSUK and CCS logos)
+\definecolor{navy}{HTML}{1B3A57}
+\definecolor{teal}{HTML}{1F7A7A}
+\definecolor{gold}{HTML}{C98A00}
+\definecolor{softgrey}{HTML}{A3ABB3}
+\definecolor{paper}{HTML}{FAFAF8}
+\definecolor{ink}{HTML}{22282E}
+\setbeamercolor{normal text}{fg=ink, bg=paper}
+\setbeamercolor{frametitle}{fg=white, bg=navy}
+\setbeamercolor{progress bar}{fg=gold, bg=navy!40}
+\setbeamercolor{alerted text}{fg=teal}
+\setbeamercolor{block title}{fg=white, bg=teal}
+\setbeamercolor{block body}{fg=ink, bg=teal!8}
+\setbeamercolor{footline}{fg=softgrey}
+\setbeamerfont{frametitle}{size=\large, series=\bfseries}
+\setbeamertemplate{footline}{%
+	\hspace*{1.2em}\raisebox{0.9em}{\scriptsize\color{softgrey}Isichei \textbar\ Second Progress Report \textbar\ November 2026}%
+	\hfill\raisebox{0.9em}{\scriptsize\color{softgrey}\insertframenumber/\inserttotalframenumber}\hspace*{1.2em}}
+% earlier and later points stay visible but faded; the current point is highlighted
+\setbeamercovered{transparent=18}
+
+% TikZ styles with arguments must be defined outside frames
+\tikzset{
+	stage/.style={rectangle, rounded corners=3pt, draw=#1, fill=#1!10, line width=0.8pt, align=center,
+		minimum height=1.15cm, text width=2.55cm, font=\small},
+	flow/.style={-Stealth, line width=1pt, color=navy}}
+
+\newcommand{\takeaway}[1]{%
+	\begin{tikzpicture}\node[fill=teal!10, draw=teal, line width=0.6pt, rounded corners=2pt,
+		text width=0.94\linewidth, inner sep=6pt, font=\small] {#1};\end{tikzpicture}}
+\newcommand{\rejected}{\colorbox{teal!15}{\textcolor{teal}{\textbf{Rejected}}}}
+\newcommand{\notrejected}{\colorbox{gold!15}{\textcolor{gold!80!black}{\textbf{Not rejected}}}}
+
+\title{Machine Learning-Enhanced Portfolio Optimisation for Emerging Markets}
+\subtitle{A Two-Stage Approach for the Nigerian Stock Exchange}
+\author{Isichei, Nnamdi Augustus \quad (PHD24DST0004)}
+\date{Second Progress Report \textbullet\ November 2026}
+
+\begin{document}
+
+% ================================================================ 1. TITLE
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+	\begin{tikzpicture}[remember picture, overlay]
+		\fill[navy] (current page.north west) rectangle ([yshift=-1.25cm]current page.north east);
+		\fill[gold] ([yshift=-1.25cm]current page.north west) rectangle ([yshift=-1.33cm]current page.north east);
+		\node[anchor=north west, inner sep=0pt] at ([xshift=0.6cm, yshift=-1.6cm]current page.north west)
+			{\includegraphics[height=1.9cm]{nsuk_logo.jpg}};
+		\node[anchor=north east, inner sep=0pt] at ([xshift=-0.6cm, yshift=-1.75cm]current page.north east)
+			{\includegraphics[height=1.55cm]{ccs_nsuk.jpg}};
+		\node[anchor=west, text=white, font=\small\bfseries] at ([xshift=0.6cm, yshift=-0.62cm]current page.north west)
+			{Nasarawa State University, Keffi \quad\textbar\quad Centre for Cyberspace Studies};
+	\end{tikzpicture}
+	\vspace{2.5cm}
+	\begin{center}
+		{\LARGE\bfseries\color{navy} Machine Learning-Enhanced Portfolio Optimisation\\[2pt] for Emerging Markets\par}
+		\vspace{4pt}
+		{\large\color{teal} A Two-Stage Approach for the Nigerian Stock Exchange\par}
+		\vspace{14pt}
+		{\normalsize\bfseries Isichei, Nnamdi Augustus\quad\textcolor{softgrey}{\textbar}\quad PHD24DST0004\par}
+		\vspace{3pt}
+		{\small Ph.D.\ Data Science and Technology \textbullet\ Second Progress Report \textbullet\ November 2026\par}
+		\vspace{10pt}
+		{\footnotesize\color{ink!70} Supervisors: Prof.\ H.\ K.\ Oduwole \quad\textbullet\quad Dr.\ S.\ E.\ Chaku\par}
+	\end{center}
+\end{frame}
+}
+
+% ================================================================ 2. PROBLEM
+\begin{frame}{The problem: models built for deep markets meet a thin one}
+	\begin{columns}[T]
+		\begin{column}{0.56\textwidth}
+			\small ML has improved portfolios in the US, China and large emerging markets. The NGX is different:
+			\begin{itemize}\small
+				\item<2-|alert@2> \textbf{Stale prices:} many stocks go days without a price change
+				\item<3-|alert@3> \textbf{Capped prices:} daily moves limited to $\pm$10\%
+				\item<4-|alert@4> \textbf{Unstable currency:} the naira halved after June 2023
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.4\textwidth}
+			\uncover<5->{%
+			\begin{block}{Research gap}
+				\small No study has tested whether ML portfolio methods work on the NGX, or what NGX data
+				require of them.
+			\end{block}}
+		\end{column}
+	\end{columns}
+	\vspace{8pt}
+	\uncover<6->{\takeaway{\textbf{Central question:} can a two-stage ML framework (graph-based stock selection,
+	then reinforcement-learning allocation) build better portfolios on the Nigerian Exchange?}}
+\end{frame}
+
+% ================================================================ 3. RESEARCH QUESTIONS
+\begin{frame}{Four research questions, four testable hypotheses}
+	\small
+	\renewcommand{\arraystretch}{1.25}
+	\begin{tabularx}{\textwidth}{@{}>{\bfseries\color{navy}}l >{\hsize=1.15\hsize}X >{\hsize=0.85\hsize}X@{}}
+		\toprule
+		& \textbf{Research question} & \textbf{Null hypothesis (H$_0$)} \\
+		\midrule
+		RQ1 & What features of the NGX must an ML portfolio system respect? & Returns are normal, independent, of constant variance\\
+		RQ2 & Does a Graph Attention Network (GAT) pick stocks better? & No better than momentum or Random Forest\\
+		RQ3 & Does a reinforcement-learning agent (PPO) allocate better? & Same risk-adjusted return as classical portfolios\\
+		RQ4 & Does news sentiment add value? & Sentiment does not change returns\\
+		\bottomrule
+	\end{tabularx}
+	\vspace{8pt}
+	\uncover<2->{\takeaway{Every hypothesis is tested formally at the 5\% level, corrected for multiple comparisons.}}
+\end{frame}
+
+% ================================================================ 4. FROM PROPOSAL TO NOW
+\begin{frame}{From the proposal (2 June 2026) to today}
+	\small
+	\renewcommand{\arraystretch}{1.12}
+	\begin{tabularx}{\textwidth}{@{}l >{\hsize=0.7\hsize}X >{\hsize=1.3\hsize}X@{}}
+		\toprule
+		& \textbf{Approved proposal} & \textbf{Now} \\
+		\midrule
+		\textbf{Stocks} & 30--50 hand-picked stocks & 38 of the 42 NGX-30 members, including former members\\
+		\textbf{Period} & 2015--2025 & 2012--2025 (defence feedback)\\
+		\textbf{Testing} & One train--test split & Seven yearly out-of-sample tests, 2019--2025\\
+		\textbf{Allocation} & DQN and PPO & PPO (portfolio weights are continuous)\\
+		\textbf{Evidence} & Point estimates & Formal hypothesis tests and power analysis\\
+		\textbf{Outputs} & --- & 1 published paper (PMLR 319), 1 journal manuscript, 1 conference paper, robo-advisor prototype\\
+		\bottomrule
+	\end{tabularx}
+\end{frame}
+
+% ================================================================ 5. APPROACH
+\begin{frame}{The approach: select, then allocate, then test honestly}
+	\centering
+	\begin{tikzpicture}
+		\node[stage=softgrey] (data) {\textbf{NGX data}\\2012--2025\\38 stocks};
+		\node[stage=teal, right=0.75cm of data] (gat) {\textbf{Stage 1: GAT}\\ranks the stocks\\(RQ2)};
+		\node[stage=teal, right=0.75cm of gat] (ppo) {\textbf{Stage 2: PPO}\\sets the weights\\(RQ3)};
+		\node[stage=navy, right=0.75cm of ppo] (port) {\textbf{Monthly}\\\textbf{portfolio}};
+		\node[stage=gold, above=0.35cm of gat, text width=3.6cm, minimum height=0.7cm] (rq1) {Market features (RQ1)};
+		\node[stage=gold, below=0.35cm of gat, text width=3.6cm, minimum height=0.7cm] (rq4) {News sentiment (RQ4)};
+		\draw[flow] (data) -- (gat); \draw[flow] (gat) -- (ppo); \draw[flow] (ppo) -- (port);
+		\draw[flow, color=gold] (rq1) -- (gat); \draw[flow, color=gold, dashed] (rq4) -- (gat);
+	\end{tikzpicture}
+	\vspace{4pt}
+	\begin{columns}[T]
+		\begin{column}{0.47\textwidth}
+			\begin{itemize}\small
+				\item<2-|alert@2> \textbf{Benchmarks:} momentum, Random Forest, equal weight, minimum variance
+				\item<3-|alert@3> \textbf{Walk-forward testing:} models never see the year they are tested on
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.47\textwidth}
+			\begin{itemize}\small
+				\item<4-|alert@4> \textbf{68 test months} from 2019 to 2025
+				\item<5-|alert@5> \textbf{Costs included:} every trade pays a transaction cost
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ================================================================ 6. RQ1 (a)
+\begin{frame}{RQ1 finding 1: prices on most NGX stocks are stale}
+	\begin{columns}[c]
+		\begin{column}{0.6\textwidth}
+			\includegraphics[width=\linewidth]{zero_returns.pdf}
+		\end{column}
+		\begin{column}{0.38\textwidth}
+			\begin{itemize}\small
+				\item<1-|alert@1> The typical stock's price is \textbf{unchanged on 44\%} of trading days
+				\item<2-|alert@2> Since 2018: \textbf{banks trade, other sectors stand still}
+				\item<3-|alert@3> Returns are \textbf{non-normal} for all 37 stocks tested, with \textbf{changing volatility}
+			\end{itemize}
+			\vspace{4pt}
+			\uncover<4->{\rejected\ {\small H$_{01}$}}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ================================================================ 7. RQ1 (b)
+\begin{frame}{RQ1 finding 2: hidden co-movement and currency risk}
+	\begin{columns}[T]
+		\begin{column}{0.37\textwidth}
+			\centering
+			\includegraphics[width=\linewidth]{comovement.pdf}
+			\uncover<2->{\small Daily data \textbf{hide two-thirds} of how much stocks move together}
+		\end{column}
+		\begin{column}{0.4\textwidth}
+			\centering
+			\uncover<3->{\includegraphics[width=\linewidth]{currency.pdf}
+			\small Risk-adjusted return \textbf{falls from 1.62 to 0.44} in US dollars}
+		\end{column}
+		\begin{column}{0.2\textwidth}
+			\uncover<4->{\small\textbf{\color{teal}Design rules}\\[4pt]
+			\textbullet\ use weekly or monthly correlations\\[3pt]
+			\textbullet\ control trading\\[3pt]
+			\textbullet\ report results in naira \emph{and} dollars}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ================================================================ 8. RQ2
+\begin{frame}{RQ2: graph-based stock selection is promising but not yet better}
+	\begin{columns}[c]
+		\begin{column}{0.5\textwidth}
+			\includegraphics[width=\linewidth]{ic.pdf}
+			{\scriptsize\color{ink!60} Bars: average ranking accuracy (IC); lines: 95\% confidence intervals}
+		\end{column}
+		\begin{column}{0.47\textwidth}
+			\begin{itemize}\small
+				\item<1-|alert@1> GAT ranks stocks with \textbf{positive accuracy} (IC 0.042) and the \textbf{highest top-vs-bottom gap} (1.9\% a month)
+				\item<2-|alert@2> Random Forest is the only model \textbf{significantly above zero}
+				\item<3-|alert@3> GAT is \textbf{not significantly better} than either baseline
+				\item<4-|alert@4> Why: graph built from \textbf{stale daily correlations}
+			\end{itemize}
+			\vspace{4pt}
+			\uncover<3->{\notrejected\ {\small H$_{02}$}}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ================================================================ 9. RQ3
+\begin{frame}{RQ3: the RL agent matches the best benchmark and trades far less}
+	\begin{columns}[c]
+		\begin{column}{0.6\textwidth}
+			\includegraphics[width=\linewidth]{allocation.pdf}
+		\end{column}
+		\begin{column}{0.38\textwidth}
+			\begin{itemize}\small
+				\item<1-|alert@1> Sharpe ratio: PPO \textbf{1.07}, equal weight \textbf{1.07}, min.\ variance 1.02
+				\item<2-|alert@2> Differences are \textbf{not significant}
+				\item<3-|alert@3> PPO trades \textbf{5\%} of the portfolio a month, min.\ variance \textbf{33\%}
+				\item<4-|alert@4> Short training made the agent \textbf{copy equal weighting}
+			\end{itemize}
+			\vspace{4pt}
+			\uncover<2->{\notrejected\ {\small H$_{03}$}}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ================================================================ 10. RQ4
+\begin{frame}{RQ4: news sentiment does not improve the portfolio}
+	\begin{columns}[c]
+		\begin{column}{0.6\textwidth}
+			\includegraphics[width=\linewidth]{sentiment.pdf}
+			{\scriptsize\color{ink!60} 1,947 headlines scored with VADER; 2021--2025, before costs}
+		\end{column}
+		\begin{column}{0.38\textwidth}
+			\begin{itemize}\small
+				\item<1-|alert@1> Adding sentiment \textbf{lowers} annual return by 1.4 points
+				\item<2-|alert@2> The difference is \textbf{statistically zero} ($p = 0.78$) and it \textbf{raises trading}
+				\item<3-|alert@3> Root cause: only \textbf{7 of 36} stocks have recent news in a typical month
+			\end{itemize}
+			\vspace{4pt}
+			\uncover<2->{\notrejected\ {\small H$_{04}$}}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ================================================================ 11. SCORECARD AND POWER
+\begin{frame}{What the evidence says, and what it cannot yet say}
+	\small
+	\renewcommand{\arraystretch}{1.3}
+	\begin{tabularx}{\textwidth}{@{}l X l X@{}}
+		\toprule
+		& \textbf{Result} & \textbf{Decision} & \textbf{Smallest effect the test could detect}\\
+		\midrule
+		H$_{01}$ & NGX data break classical assumptions & \rejected & ---\\
+		H$_{02}$ & GAT not better than baselines & \notrejected & IC gap of 0.06 (observed $-0.02$)\\
+		H$_{03}$ & PPO = equal weight; $\approx$ min.\ variance & \notrejected & Sharpe gap 0.02 vs EW; 0.6 vs MV\\
+		H$_{04}$ & Sentiment adds nothing & \notrejected & 14 points a year\\
+		\bottomrule
+	\end{tabularx}
+	\vfill
+	\begin{itemize}
+		\item<2-|alert@2> \textbf{Strong result:} the agent really does behave like equal weighting
+		\item<3-|alert@3> \textbf{Weak tests elsewhere:} 68 months can only detect \emph{large} improvements
+	\end{itemize}
+	\uncover<4->{\takeaway{``Not rejected'' here means \textbf{no evidence of a large improvement}, not proof that ML cannot help.}}
+\end{frame}
+
+% ================================================================ 12. CONTRIBUTIONS AND NEXT STEPS
+\begin{frame}{Contributions so far and the plan to completion}
+	\begin{columns}[T]
+		\begin{column}{0.47\textwidth}
+			\textbf{\color{teal}Contributions}
+			\begin{itemize}\small
+				\item<1-|alert@1> First ML-oriented, survivorship-aware map of the NGX
+				\item<1-|alert@1> First formal tests of graph selection, RL allocation and news sentiment on an African market
+				\item<1-|alert@1> 1 published paper (PMLR 319), 1 journal manuscript, 1 conference paper
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.5\textwidth}
+			\uncover<2->{\textbf{\color{teal}Pre-registered plan for the final runs}
+			\begin{itemize}\small
+				\item Fix calendar: \textbf{68 $\to$ $\sim$120} test months
+				\item Graphs from weekly/monthly data; graph-free check
+				\item PPO: 50$\times$ longer training; selects from GAT's top stocks
+				\item Untouched \textbf{2026} confirmation year
+			\end{itemize}}
+		\end{column}
+	\end{columns}
+	\vspace{6pt}
+	\uncover<3->{%
+	\begin{tikzpicture}[x=1.65cm, y=1cm, font=\scriptsize]
+		\draw[navy, line width=1.2pt] (0,0) -- (7.6,0);
+		\foreach \x/\lab/\c in {0/{Q1 2027\\data fixes}/teal, 1.5/{Q2 2027\\final\\experiments}/teal,
+			3/{Q3 2027\\integration,\\2026 test}/teal, 4.5/{Q4 2027\\robo-advisor,\\writing}/teal,
+			6/{Q1 2028\\pre-defence}/gold, 7.6/{Q2 2028\\submission}/gold}{
+			\fill[\c] (\x,0) circle (3pt);
+			\node[align=center, below=3pt] at (\x,0) {\lab};}
+	\end{tikzpicture}}
+\end{frame}
+
+% ================================================================ 13. CLOSING
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+	\begin{tikzpicture}[remember picture, overlay]
+		\fill[navy] (current page.south west) rectangle (current page.north east);
+		\fill[gold] ([yshift=-0.04cm]current page.west) rectangle ([yshift=0.04cm]current page.east);
+	\end{tikzpicture}
+	\vspace{1.4cm}
+	\begin{center}
+		{\color{white}\Large\bfseries On a thin market, ML adds value by respecting the data\par}
+		\vspace{6pt}
+		{\color{white!80}\small stale-price-aware inputs \textbullet\ controlled trading \textbullet\ evaluation in more than one currency\par}
+		\vspace{1.6cm}
+		{\color{gold}\Large\bfseries Thank you\par}
+		\vspace{4pt}
+		{\color{white!85}\small Questions and comments are welcome\par}
+	\end{center}
+\end{frame}
+}
+
+\end{document}
