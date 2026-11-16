@@ -1,0 +1,754 @@
+% ============================================================
+% CHAPTER THREE: RESEARCH METHODOLOGY — general structure, Part Three §3.3
+% Sources: ../Chapter3_part1.tex and ../Chapter3_part2.tex (proposal), ../Chapter3_updated.tex
+% (Progress Report 1), the journal manuscript (RQ1 methods) and the code in scripts/
+% (prepare_model_data.py, train_gat_walkforward.py, train_ppo_walkforward.py,
+% analyze_sentiment_increment.py, sentiment_robustness.py, significance_tests.py, rq4_journal_analysis.py).
+% Every specification below is taken from the code that produced the results in Chapter Four.
+% Style: British English; no personal pronouns; equations numbered within the chapter.
+% ============================================================
+\chapter[RESEARCH METHODOLOGY]{Research Methodology}
+\label{ch:methodology}
+
+This chapter describes how the study was carried out. Section~\ref{sec:design} sets out the research
+design, the study setting and the revisions made to the approved proposal.
+Section~\ref{sec:population} defines the population, sample and sampling technique,
+Section~\ref{sec:data_collection} the data and their collection, and Section~\ref{sec:analysis}
+the techniques of analysis and the specification of every model, one research question at a time.
+Section~\ref{sec:justification} justifies the methods chosen.
+
+% ------------------------------------------------------------------
+\section{Research Design}
+\label{sec:design}
+
+The study adopts a \emph{design science research} (DSR) design within a positivist, quantitative
+paradigm. Design science research creates an artefact to solve a practical problem and evaluates it
+rigorously against explicit criteria \citep{hevner2004,peffers2007design}; it has been applied to the
+design and evaluation of machine learning systems \citep{muntean2022design}. The artefact here is the
+two-stage portfolio framework and the robo-advisory platform that implements it. The positivist
+paradigm, in which hypotheses derived from theory are tested against observed data
+\citep{ali2024}, governs the evaluation. Within this overall design, three types of quantitative
+design are used:
+
+\begin{enumerate}
+	\item a \textbf{longitudinal descriptive design} for RQ1, in which the statistical properties of
+	daily stock returns, trading activity and co-movement are measured over fourteen years;
+	\item a \textbf{comparative experimental design} for RQ2 and RQ3, in which each model is compared
+	with benchmark methods on identical data, identical information sets and identical out-of-sample
+	periods; and
+	\item an \textbf{ablation design} for RQ4, in which one input, news sentiment, is added to or
+	withheld from an otherwise identical portfolio rule so that its contribution can be isolated.
+\end{enumerate}
+
+All model comparisons are carried out under a strictly chronological walk-forward protocol
+(Section~\ref{sec:walkforward}), in which every reported result is obtained on data that played no
+part in training, model selection or feature scaling. This protocol is the experimental control of
+the study: it prevents look-ahead bias, which reviews identify as a common weakness of published
+ML backtests \citep{olorunnimbe2023deep,giantsidi2025deep}.
+
+The research proceeds in five phases, which correspond to the objectives in Section~\ref{sec:objectives}:
+(i) data collection and construction of the point-in-time panel; (ii) market characterisation
+(Objective~1); (iii) development and evaluation of the pre-selection and allocation models
+(Objectives~2 and~3) and of the sentiment input (Objective~4); (iv) integration of the two stages
+(Objective~5); and (v) implementation of the robo-advisory artefact (Objective~6). Phases (i) to
+(iii) are complete at prototype level; phases (iv) and (v) are in progress (Appendix~\ref{app:workplan}).
+
+\subsection{Study Setting}
+\label{sec:setting}
+
+The study is set on the Nigerian Exchange (NGX) in Lagos. Equities trade in naira through a
+continuous electronic order book, and the daily movement of each stock's price is limited to
+$\pm10$ per cent of the previous close. Short selling is not practically available to most
+investors, so the portfolios studied here are long-only. The NGX-30 index, which tracks the 30 most capitalised
+and liquid stocks and is rebalanced periodically, defines the investable universe of the study.
+Over the study period the market experienced the oil-price collapse and devaluation of 2015--2016,
+the COVID-19 shock of 2020, and the unification of the official exchange-rate windows in June 2023,
+after which the naira lost more than half of its value against the United States dollar.
+
+\subsection{Revisions to the Approved Proposal}
+\label{sec:revisions}
+
+Table~\ref{tab:revisions} records how the methodology has evolved since the proposal was approved,
+and why. Most revisions respond to feedback at the proposal defence of 2 June 2026 and the first
+progress review in October 2026,
+or to problems discovered in the data.
+
+\begin{singlespace}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{3.6cm}%
+		>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.0cm}@{}}
+	\caption{Revisions to the approved proposal}\label{tab:revisions}\\
+	\toprule
+	\textbf{Element} & \textbf{Approved proposal} & \textbf{Current study} & \textbf{Reason}\\
+	\midrule
+	\endfirsthead
+	\toprule
+	\textbf{Element} & \textbf{Approved proposal} & \textbf{Current study} & \textbf{Reason}\\
+	\midrule
+	\endhead
+	\bottomrule
+	\endfoot
+	Research questions & Market characterisation was RQ4 & Market characterisation is RQ1; the others move down one place & Its findings inform the design of every model, so it comes first\\
+	Hypotheses & Research questions only & Null hypotheses H$_{01}$--H$_{04}$ with stated tests & Required by the SPGS guidelines; examiners' feedback\\
+	Universe & 30--50 stocks chosen by capitalisation, volume and sector & The 42 NGX-30 members of 2012--2025 (38 with valid price data), with point-in-time membership & Removes survivorship and selection bias\\
+	Period & January 2015 to December 2025 & January 2012 to December 2025 & Proposal defence feedback: cover more market cycles\\
+	Data exclusion & None & GSK Consumer Nigeria excluded (38 stocks with valid prices) & Its only price file is a GSK plc depositary receipt, not the NGX stock\\
+	Features & Many technical indicators & Six price and volume features & Parsimony on a short, noisy panel; indicators are functions of the same prices\\
+	Graph & Correlation threshold plus same-sector edges & Correlation threshold with at most five neighbours per stock & Avoids imposing sector structure that the attention mechanism can learn\\
+	Evaluation & Single split, 2015--2019 training & Seven annual walk-forward folds, 2019--2025 & Repeated out-of-sample testing across regimes\\
+	RL algorithms & DQN and PPO & PPO only & Portfolio weights are continuous; DQN requires discrete actions\\
+	RL reward & Risk-adjusted (Sharpe-type) & Net monthly return after costs & Simpler, stable prototype; risk-adjusted reward planned\\
+	Training budget & Not specified & 2,048 timesteps per fold (Progress Report~1 stated 5,000 in error) & Prototype budget on a personal computer\\
+	Sentiment & Conditional on data availability & Completed: VADER-scored headlines, 2021--2025 primary window & Data collected; coverage adequate only from 2021\\
+	Inference & Point estimates & Formal tests with multiple-testing control & Short samples make point estimates unreliable\\
+\end{longtable}
+\end{singlespace}
+
+% ------------------------------------------------------------------
+\section{Population, Sample and Sampling Techniques}
+\label{sec:population}
+
+The \textbf{population} of the study is the set of equities listed on the Nigerian Exchange. The
+\textbf{sampling frame} is the set of stocks that were members of the NGX-30 index at any time
+between January 2012 and December 2025. The sample is drawn by \textbf{purposive, criterion-based
+sampling}: a stock is included if it was an index member at any time in the period, whether or not it
+remained a member at the end. Including the stocks that left the index removes the survivorship bias
+of samples drawn from current members \citep{yahaya2023stock}. Probability sampling is neither
+needed nor appropriate, because the NGX-30 constituents are the investable universe of the
+institutional investors to whom the framework is addressed, and the study observes the whole of
+that universe rather than a random subset of it.
+
+Membership dates were reconstructed from the index rebalancing announcements. The frame contains
+42 stocks: 30 members at the end of 2025 and 12 former members, of which eight left through
+rebalancing, three through delisting and one through merger. Daily price histories could not be
+obtained for three former members, Diamond Bank (merged into Access Bank in 2019), 11 Plc (formerly
+Mobil Oil Nigeria, delisted in 2021) and Union Bank of Nigeria (delisted in 2023), because the data
+provider removes the history of delisted securities. GSK Consumer Nigeria is excluded because its
+only available price series is that of a GSK plc depositary receipt, which continues to December
+2025 although the company left the index in 2018. The final sample is 38 stocks. Because the three
+stocks without data left the index through merger or delisting, the sample reduces survivorship bias
+substantially but does not remove it entirely; this is recorded as a limitation
+(Section~\ref{sec:limitations}). For stock-level
+statistics in RQ1, a stock must have at least 500 daily returns, which excludes Aradel Holdings
+(listed in 2024) and leaves 37 stocks.
+
+Point-in-time membership is imposed through an indicator of whether stock $i$ is an index member on
+date $t$:
+\begin{equation}
+	a_{i,t} = \mathbf{1}\!\left[\,E_i \le t \le X_i\,\right]\cdot\mathbf{1}\!\left[P_{i,t}\ \text{observed}\right],
+	\label{eq:active}
+\end{equation}
+where $E_i$ and $X_i$ are the dates on which the stock entered and left the index and $P_{i,t}$ is
+its closing price. Only stocks with $a_{i,t}=1$ on a signal date are eligible for selection or
+allocation on that date, so no model can use or trade a stock that an investor could not have held
+in the index at the time.
+
+% ------------------------------------------------------------------
+\section{Methods of Data Collection}
+\label{sec:data_collection}
+
+The study uses secondary data only. Table~\ref{tab:data_sources} lists the series, their sources
+and their use.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Data sources and uses}
+	\label{tab:data_sources}
+	\begin{singlespace}
+	\footnotesize
+	\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{3.6cm}@{}}
+		\toprule
+		\textbf{Series} & \textbf{Source} & \textbf{Frequency} & \textbf{Use}\\
+		\midrule
+		Open, high, low and close prices; share volume (38 stocks) & Investing.com, checked against the NGX data portal & Daily & All research questions\\
+		NGX-30 membership dates & NGX index rebalancing announcements & Event dates & Point-in-time universe\\
+		Brent crude oil price; broad US dollar index; CBOE VIX; federal funds rate; US 10-year yield & Federal Reserve Economic Data (FRED) & Daily & Candidate model inputs; context\\
+		Gold futures price & Yahoo Finance & Daily & Candidate model input\\
+		CBN monetary policy rate & Central Bank of Nigeria policy decisions & Event dates & Candidate model input\\
+		Nigerian inflation; GDP growth; official naira--dollar rate & World Bank & Annual & Context\\
+		Naira--dollar exchange rate (NGN=X), cleaned & Yahoo Finance & Daily & Currency conversion, RQ1 (Section~\ref{sec:data_quality})\\
+		S\&P 500 index; iShares MSCI Emerging Markets ETF & Yahoo Finance & Daily & Benchmarks (RQ1)\\
+		News headlines on each stock & Google News search results & Daily (dated) & Sentiment (RQ4)\\
+		Market-wide news records & GDELT & Daily & Coverage statistics (RQ4)\\
+		\bottomrule
+	\end{tabular}
+	\end{singlespace}
+\end{table}
+
+\subsection{Price and Volume Data}
+\label{sec:price_data}
+
+Daily prices and volumes were downloaded for every stock in the sampling frame from Investing.com
+and checked against the NGX data portal. Daily simple returns are computed from closing prices,
+\begin{equation}
+	r_{i,t} = \frac{P_{i,t}}{P_{i,t-1}} - 1,
+	\label{eq:return}
+\end{equation}
+and log returns as $\ell_{i,t}=\ln(1+r_{i,t})$. Returns are not computed across missing days.
+Monthly returns are obtained by compounding daily returns within each calendar month. The panel has
+3,653 business days from 2 January 2012 to 31 December 2025.
+
+\subsection{Macroeconomic and Benchmark Data}
+\label{sec:macro_data}
+
+Ten macroeconomic series were assembled on the daily business-day calendar of the panel
+(Table~\ref{tab:data_sources}). Series published less often than daily are carried forward from
+their dates of publication, so that no value is used before it was released. The six series
+designated as candidate model inputs are the Brent crude oil price, the naira--dollar exchange rate,
+consumer price inflation, the CBN monetary policy rate, the broad US dollar index and the CBOE VIX.
+In the prototype models reported in this report, the models use price and volume features only; the
+macroeconomic inputs are scheduled for the integrated framework (Objective~5).
+
+\subsection{News Headline Data}
+\label{sec:news_data}
+
+Headlines about each stock were collected from Google News with queries of the form
+\enquote{\textit{TICKER} NGX Nigeria stock}, and market-wide records were collected from the Global
+Database of Events, Language and Tone (GDELT). After removal of duplicates by title and date, the
+corpus contains 1,947 unique dated articles published between September 2012 and December 2025,
+1,821 from Google News and 126 from GDELT, drawn mainly from Nigerian business outlets such as
+Nairametrics, \textit{The Guardian} (Nigeria), MarketForces Africa and Business Post Nigeria. The
+headlines returned by the ticker-specific queries are attributed to stocks; 770 of them, covering 37
+of the 38 stocks of the sample, fall within the analysis window. Only the date and the title of each
+headline are used.
+
+\subsection{Data Quality, Validity and Reliability}
+\label{sec:data_quality}
+
+Because the NGX limits daily price movements to $\pm10$ per cent, a daily return larger than 20 per
+cent in absolute value cannot be a genuine price movement. Seven such returns occur, all associated
+with unadjusted capital reconstructions or data errors; in the RQ1 analysis they are set to missing.
+The reliability of the price data was assessed by comparing closing prices with the NGX data portal,
+and the validity of the membership data by reconciling the reconstructed index with published
+constituent lists.
+
+Four limitations of the data are recorded here so that the results can be read correctly. First,
+the prices are not adjusted for dividends, so returns exclude dividend income. Second, the screen for
+returns above 20 per cent has so far been applied in the RQ1 analysis only; the model pipeline for
+RQ2 to RQ4 will apply the same screen in the final runs. Third, the naira--dollar series in the
+macroeconomic panel is the World Bank's annual average official rate interpolated to daily
+frequency. It reproduces the long-run depreciation of the naira but not its timing within years,
+and in particular smooths the step change of June 2023. For the conversion of returns into US
+dollars in RQ1, a daily naira--dollar series from Yahoo Finance (NGN=X) is used instead. It contains
+isolated erroneous quotes and short spells in which the quoted rate switches between the CBN official
+rate and the investors' and exporters' window rate; quotes more than 20 per cent from their 11-day
+rolling median, and jumps of more than 8 per cent that reverse within ten trading days, are removed
+and the previous rate carried forward. Genuine devaluations, which do not reverse, are retained. The
+cleaned series will be checked against the CBN's published daily rates before the results are
+finalised. Fourth, the price history of Access Holdings begins in March 2022, when the holding company
+replaced Access Bank Plc on the exchange, so the Access group is absent from the panel before 2022
+although it was an index member throughout; the Access Bank history will be added.
+
+% ------------------------------------------------------------------
+\section{Technique for Data Analysis and Model Specification}
+\label{sec:analysis}
+
+This section specifies the analysis for each research question in turn. The common evaluation
+protocol and performance measures are set out in Section~\ref{sec:walkforward}. All analysis is
+carried out in Python; the code and its outputs are documented in Appendix~\ref{app:hyperparameters}.
+
+\subsection{Market Characterisation Methods (RQ1)}
+\label{sec:methods_rq1}
+
+\textbf{Return distributions.} For each stock, the annualised mean and volatility of daily returns,
+the skewness $\hat{S}$ and the excess kurtosis $\hat{K}$ are computed. Normality is tested with the
+Jarque--Bera statistic \citep{jarque1987},
+\begin{equation}
+	JB = \frac{n}{6}\left(\hat{S}^2 + \frac{\hat{K}^2}{4}\right) \;\sim\; \chi^2_2 \quad\text{under normality},
+	\label{eq:jb}
+\end{equation}
+where $n$ is the number of returns. Because sample kurtosis is unreliable when tails are very heavy,
+a GARCH(1,1) model with Student-$t$ innovations is also fitted, and its degrees-of-freedom parameter
+$\nu$ is reported as a tail index: moments of order $\nu$ and above do not exist, so $\nu<4$ implies
+an infinite fourth moment \citep{nicolau2023tail}. Tail risk is summarised by the one-day 95 per cent
+historical value-at-risk and conditional value-at-risk.
+
+\textbf{Serial dependence and efficiency.} Linear dependence is tested with the Ljung--Box statistic
+\citep{ljungbox1978},
+\begin{equation}
+	Q(m) = n(n+2)\sum_{k=1}^{m}\frac{\hat{\rho}_k^2}{n-k} \;\sim\; \chi^2_m,
+	\label{eq:ljungbox}
+\end{equation}
+with $m=10$, where $\hat{\rho}_k$ is the lag-$k$ autocorrelation of log returns. The variance ratio of
+\citet{lo1988stock},
+\begin{equation}
+	VR(q) = \frac{\widehat{\mathrm{Var}}\!\left(\ell_{t}+\ell_{t-1}+\dots+\ell_{t-q+1}\right)}{q\,\widehat{\mathrm{Var}}(\ell_t)},
+	\label{eq:vr}
+\end{equation}
+is computed for $q=2,5,10$ with its heteroskedasticity-robust test statistic. Under a random walk
+$VR(q)=1$; values above one indicate positive autocorrelation, which thin trading can induce. Unit
+roots in log prices are tested with the augmented Dickey--Fuller test. Recent applications of such
+tests to frontier and small markets include \citet{aslam2023investigating} and
+\citet{ronkko2024adaptive}.
+
+\textbf{Volatility dynamics.} Conditional heteroskedasticity is tested with the ARCH Lagrange
+multiplier test \citep{engle1982autoregressive}, which regresses squared demeaned returns
+$\varepsilon_t^2$ on their own lags,
+\begin{equation}
+	\varepsilon_t^2 = \delta_0 + \sum_{j=1}^{p}\delta_j\,\varepsilon_{t-j}^2 + u_t,
+	\qquad LM = nR^2 \;\sim\; \chi^2_p,
+	\label{eq:archlm}
+\end{equation}
+under the null hypothesis $\delta_1=\dots=\delta_p=0$. Volatility is modelled with the GARCH(1,1)
+specification \citep{bollerslev1986generalized},
+\begin{equation}
+	\ell_t = \mu + \varepsilon_t,\qquad \varepsilon_t = \sigma_t z_t,\qquad
+	\sigma_t^2 = \omega + \alpha\,\varepsilon_{t-1}^2 + \beta\,\sigma_{t-1}^2,
+	\label{eq:garch}
+\end{equation}
+estimated by quasi-maximum likelihood with robust standard errors. Persistence is measured by
+$\alpha+\beta$ and the half-life of a volatility shock by
+\begin{equation}
+	h = \frac{\ln 0.5}{\ln(\alpha+\beta)}.
+	\label{eq:halflife}
+\end{equation}
+Asymmetry is tested with the GJR-GARCH(1,1) model \citep{glosten1993relation},
+\begin{equation}
+	\sigma_t^2 = \omega + \left(\alpha + \gamma\,\mathbf{1}[\varepsilon_{t-1}<0]\right)\varepsilon_{t-1}^2 + \beta\,\sigma_{t-1}^2,
+	\label{eq:gjr}
+\end{equation}
+in which $\gamma>0$ indicates a leverage effect and $\gamma<0$ an inverse effect. Because stale
+prices and price limits can create spurious clustering in daily data, the GARCH(1,1) model is
+re-estimated on weekly returns. GARCH-type models remain the standard tool for emerging and African
+market volatility \citep{aawaar2023equity,salisu2022geopolitical}.
+
+\textbf{Liquidity and thin trading.} For each stock, the share of zero-volume days, the share of
+zero-return days \citep{lesmond1999new},
+\begin{equation}
+	ZR_i = \frac{1}{T_i}\sum_{t}\mathbf{1}\!\left[r_{i,t}=0\right],
+	\label{eq:zeroreturn}
+\end{equation}
+and the illiquidity ratio of \citet{amihud2002illiquidity},
+\begin{equation}
+	ILLIQ_i = \frac{1}{T_i}\sum_{t}\frac{|r_{i,t}|}{P_{i,t}V_{i,t}}\times10^{6},
+	\label{eq:amihud}
+\end{equation}
+are computed, where $V_{i,t}$ is share volume, so that $P_{i,t}V_{i,t}$ is the naira value traded and
+$ILLIQ_i$ is the average price impact per million naira. The share of returns within half a
+percentage point of the $\pm10$ per cent price limit, and the coefficient of variation of daily
+volume, which measures how episodic trading is, are also reported. The illiquidity premium remains
+an active question in recent work \citep{amihud2021pricing,sterenczak2024illiquidity}.
+
+\textbf{Correlation structure.} Pairwise Pearson correlations are computed from daily, weekly and
+monthly log returns, the latter two formed by summing daily log returns, using all overlapping
+observations (at least 250 days, 52 weeks or 24 months). If low daily correlations reflect
+non-synchronous trading rather than genuine independence, correlations rise with the sampling
+interval \citep{epps1979comovements,chang2021epps}. The average pairwise correlation among index
+members is also computed in rolling 126-day windows, and windows in the top quintile of composite
+volatility are compared with the rest.
+
+\textbf{Pricing of illiquidity.} Each month $t$, the next month's return of each index member is
+regressed on standardised characteristics measured in month $t$ \citep{fama1973risk}:
+\begin{equation}
+	r_{i,t+1} = \lambda_{0,t} + \lambda_{1,t}\ln ILLIQ_{i,t} + \lambda_{2,t}ZR_{i,t} + \lambda_{3,t}r_{i,t} + \lambda_{4,t}\sigma_{i,t} + e_{i,t+1},
+	\label{eq:fmb}
+\end{equation}
+and the coefficients are averaged over months, $\bar{\lambda}_k=T^{-1}\sum_t\hat{\lambda}_{k,t}$, with
+Newey--West standard errors (three lags). A significant $\bar{\lambda}_1$ or $\bar{\lambda}_2$ would
+indicate that illiquidity is priced.
+
+\textbf{Currency-adjusted performance.} An equal-weighted composite of the stocks that are index
+members on each day is formed. Its naira return $r^{\mathrm{NGN}}_t$ is converted to US dollars by
+\begin{equation}
+	r^{\mathrm{USD}}_t = \left(1+r^{\mathrm{NGN}}_t\right)\frac{S_{t-1}}{S_t} - 1,
+	\label{eq:usd}
+\end{equation}
+where $S_t$ is the official naira price of one US dollar, and compared with the S\&P 500 and an
+emerging-market index fund. Frontier-market returns and exchange rates move between distinct
+volatility regimes \citep{korley2021regime}, so results are reported separately before and after
+the exchange-rate unification of June 2023.
+
+\textbf{Test of H$_{01}$.} The Jarque--Bera test, the Ljung--Box test with ten lags and the ARCH-LM test
+with five lags are applied to each stock at the five per cent level, with $p$-values adjusted across
+stocks by the procedure of \citet{holm1979simple}; the variance ratios are reported as supporting
+evidence on serial dependence. H$_{01}$ is rejected if, after adjustment, the null of normality, of no serial
+correlation or of no ARCH effects is rejected for a majority of stocks.
+
+\subsection{Graph Attention Network Pre-Selection (RQ2)}
+\label{sec:methods_rq2}
+
+\textbf{Features.} At the last trading day $\tau$ of each month, six features are computed for every
+eligible stock from data available strictly before $\tau$:
+\begin{align}
+	x^{(1)}_{i,\tau} &= r_{i,\tau-1}, \label{eq:f_ret}\\
+	x^{(2)}_{i,\tau} &= \frac{P_{i,\tau-1}}{P_{i,\tau-21}} - 1,\qquad
+	x^{(3)}_{i,\tau} = \frac{P_{i,\tau-1}}{P_{i,\tau-61}} - 1, \label{eq:f_mom}\\
+	x^{(4)}_{i,\tau} &= \mathrm{sd}\!\left(r_{i,\tau-20},\dots,r_{i,\tau-1}\right),\qquad
+	x^{(5)}_{i,\tau} = \mathrm{sd}\!\left(r_{i,\tau-60},\dots,r_{i,\tau-1}\right), \label{eq:f_vol}\\
+	x^{(6)}_{i,\tau} &= \frac{v_{i,\tau-1} - \bar{v}_{i,\tau-1}^{(20)}}{s_{i,\tau-1}^{(20)}},\qquad v_{i,t}=\ln(1+V_{i,t}), \label{eq:f_volume}
+\end{align}
+that is, the previous day's return, 20- and 60-session momentum, 20- and 60-session volatility, and
+log volume standardised over the previous 20 sessions. Each feature is standardised with the mean
+and standard deviation of the training sample of the fold and clipped to $[-8,8]$, so that no test
+data enter the scaling.
+
+\textbf{Target.} The supervised target is the percentile rank of the stock's next-month return among
+the eligible stocks of that month,
+\begin{equation}
+	y_{i,\tau} = \frac{\mathrm{rank}\!\left(R_{i,m+1}\right)}{N_\tau}, \qquad
+	R_{i,m+1} = \prod_{t\in m+1}\left(1+r_{i,t}\right) - 1,
+	\label{eq:target}
+\end{equation}
+where $m+1$ is the month after the signal date and $N_\tau$ the number of eligible stocks. Ranking
+removes the market-wide component of returns, so the model learns relative rather than absolute
+performance, which is what pre-selection requires.
+
+\textbf{Graph construction.} On each signal date a graph is built over the eligible stocks from the
+Pearson correlation $\hat{\rho}_{ij}$ of their daily returns over the previous 60 sessions (at least 30
+overlapping observations). Stock $j$ is linked to stock $i$ if
+\begin{equation}
+	(i,j)\in\mathcal{E}_\tau \iff |\hat{\rho}_{ij}| \ge \theta \;\text{ and }\; j \in \mathrm{Top}_k\!\left\{|\hat{\rho}_{il}| : l\neq i\right\},
+	\qquad \theta = 0.30,\; k=5,
+	\label{eq:graph}
+\end{equation}
+edges are made symmetric, and every node has a self-loop. The threshold removes weak links, and the
+limit of five neighbours prevents highly correlated clusters, such as the banks, from dominating the
+graph.
+
+\textbf{Architecture.} The model has two graph attention layers of the form given in
+Equation~(\ref{eq:gat}). The first layer has two attention heads whose outputs are concatenated, and
+the second a single head:
+\begin{align}
+	\mathbf{h}^{(1)}_i &= \Big\Vert_{k=1}^{2}\,\mathrm{ELU}\!\Big(\sum_{j\in\mathcal{N}(i)}\alpha^{(1,k)}_{ij}W^{(1,k)}\mathbf{x}_j\Big), \label{eq:gat_l1}\\
+	\mathbf{h}^{(2)}_i &= \mathrm{ELU}\!\Big(\sum_{j\in\mathcal{N}(i)}\alpha^{(2)}_{ij}W^{(2)}\mathbf{h}^{(1)}_j\Big),
+	\qquad \hat{y}_i = \mathbf{w}_o^\top\mathbf{h}^{(2)}_i + b_o, \label{eq:gat_l2}
+\end{align}
+with 16 hidden units per head, dropout of 0.15 on features and attention coefficients, and a linear
+output $\hat{y}_i$, the score used to rank stock $i$.
+
+\textbf{Training.} The parameters are chosen to minimise the mean squared error between scores and
+target ranks over the stocks with observed labels,
+\begin{equation}
+	\mathcal{L}_{\mathrm{GAT}} = \frac{1}{|\mathcal{M}|}\sum_{(i,\tau)\in\mathcal{M}}\left(\hat{y}_{i,\tau} - y_{i,\tau}\right)^2,
+	\label{eq:gat_loss}
+\end{equation}
+using the Adam optimiser (learning rate 0.003, weight decay $10^{-4}$), one month's graph at a time.
+Training runs for at most 60 epochs and stops when the validation loss has not improved for eight
+epochs; the parameters with the lowest validation loss are kept.
+
+\textbf{Baselines.} Two baselines receive identical inputs. The \emph{momentum} baseline ranks stocks by
+60-session momentum, $x^{(3)}_{i,\tau}$, the standard price-based selection rule. The \emph{Random
+Forest} baseline \citep{breiman2001random} averages the predictions of 150 regression trees (minimum
+leaf size five, 80 per cent of features considered at each split) fitted to the same features and
+target. Tree ensembles are strong benchmarks in recent cross-sectional studies
+\citep{hanauer2023machine,leippold2022machine}.
+
+\textbf{Evaluation.} Each month the information coefficient, Equation~(\ref{eq:ic}), and the
+top-minus-bottom quintile spread,
+\begin{equation}
+	SP_\tau = \frac{1}{|Q^{\mathrm{top}}_\tau|}\sum_{i\in Q^{\mathrm{top}}_\tau}R_{i,m+1} - \frac{1}{|Q^{\mathrm{bot}}_\tau|}\sum_{i\in Q^{\mathrm{bot}}_\tau}R_{i,m+1},
+	\label{eq:spread}
+\end{equation}
+are computed for each model, where $Q^{\mathrm{top}}_\tau$ and $Q^{\mathrm{bot}}_\tau$ are the
+$\lceil 0.2N_\tau\rceil$ highest- and lowest-scored stocks. Months with fewer than five eligible stocks
+are excluded.
+
+\textbf{Test of H$_{02}$.} For each baseline $b$, the monthly difference $d_\tau = IC^{\mathrm{GAT}}_\tau -
+IC^{b}_\tau$ (and likewise for the spread) is tested for a zero mean with a heteroskedasticity- and
+autocorrelation-consistent (HAC) $t$-statistic,
+\begin{equation}
+	t_{\mathrm{HAC}} = \frac{\bar{d}}{\sqrt{\hat{\Omega}/M}},\qquad
+	\hat{\Omega} = \hat{\gamma}_0 + 2\sum_{l=1}^{L}\left(1-\frac{l}{L+1}\right)\hat{\gamma}_l,
+	\label{eq:hac}
+\end{equation}
+where $\bar{d}$ is the mean of the $M$ monthly differences, $\hat{\gamma}_l$ their lag-$l$
+autocovariance and $L=3$ the number of lags \citep{newey1987simple}. The $p$-values for the two
+baselines are adjusted by Holm's procedure. H$_{02}$ is rejected if either adjusted $p$-value is below
+0.05.
+
+\subsection{Reinforcement Learning Portfolio Allocation (RQ3)}
+\label{sec:methods_rq3}
+
+\textbf{Markov decision process.} Allocation is formulated as a Markov decision process with one step
+per month. At signal date $\tau$ the state is
+\begin{equation}
+	s_\tau = \Big(\left\{\tilde{\mathbf{x}}_{i,\tau},\, a_{i,\tau},\, w_{i,\tau-1}\right\}_{i=1}^{N},\;
+	\bar{r}^{(20)}_{\tau},\; \tfrac{1}{N}\textstyle\sum_i e_{i,\tau}\Big),
+	\label{eq:state}
+\end{equation}
+which contains the standardised features of every stock, its membership indicator, its current
+portfolio weight, the average return of the universe over the previous 20 sessions, and the share of
+stocks eligible for trading ($e_{i,\tau}=1$ if the stock is a member with complete features).
+
+\textbf{Action and weights.} The action is a vector of scores $\mathbf{u}_\tau\in[-1,1]^N$. Scores are
+mapped to long-only weights over the eligible stocks by a softmax,
+\begin{equation}
+	\tilde{w}_{i,\tau} = \frac{e_{i,\tau}\exp(u_{i,\tau})}{\sum_{j}e_{j,\tau}\exp(u_{j,\tau})},
+	\label{eq:softmax}
+\end{equation}
+followed by an iterative cap: any weight above $\bar{w}=0.20$ is set to $\bar{w}$ and the remaining
+capital is redistributed among the uncapped stocks in proportion to $\tilde{w}_{i,\tau}$, until
+\begin{equation}
+	\sum_{i}w_{i,\tau}=1,\qquad 0\le w_{i,\tau}\le \bar{w}.
+	\label{eq:cap}
+\end{equation}
+
+\textbf{Reward.} The reward is the portfolio's next-month return net of transaction costs,
+\begin{equation}
+	\mathcal{R}_{\tau+1} = \sum_{i}w_{i,\tau}R_{i,m+1} - c\sum_{i}\left|w_{i,\tau}-w_{i,\tau-1}\right|,
+	\label{eq:reward}
+\end{equation}
+with $c=0.001$ (10 basis points per unit of value traded). The cost term is turnover as defined in
+Equation~(\ref{eq:turnover}); the previous weights are the targets set a month earlier, without
+adjustment for price movements during the month.
+
+\textbf{Agent.} The policy and value function are multilayer perceptrons with two hidden layers of 32
+units each. The agent is trained with proximal policy optimisation \citep{schulman2017}, which
+maximises
+\begin{equation}
+	L(\theta) = \hat{\mathbb{E}}_t\!\left[L^{\mathrm{CLIP}}_t(\theta) - c_v\left(V_\theta(s_t)-\hat{V}_t\right)^2 + c_e\,\mathcal{H}\!\left[\pi_\theta(\cdot\mid s_t)\right]\right],
+	\label{eq:ppo_full}
+\end{equation}
+where $L^{\mathrm{CLIP}}_t$ is the clipped objective of Equation~(\ref{eq:ppo}), the second term trains
+the value function towards the empirical return $\hat{V}_t$ and the third, the entropy of the policy,
+encourages exploration. Advantages are estimated by generalised advantage estimation,
+\begin{equation}
+	\hat{A}_t = \sum_{l=0}^{\infty}(\gamma\lambda)^l\,\delta_{t+l},\qquad
+	\delta_t = \mathcal{R}_{t+1} + \gamma V(s_{t+1}) - V(s_t).
+	\label{eq:gae}
+\end{equation}
+Table~\ref{tab:ppo_hyper} lists the hyperparameters. PPO is used because it handles continuous
+actions directly and is a standard agent in recent comparative studies of portfolio RL
+\citep{espiga2024,rezaei2025taxonomy}.
+
+\begin{table}[htbp]
+	\centering
+	\caption{PPO hyperparameters (prototype)}
+	\label{tab:ppo_hyper}
+	\begin{singlespace}
+	\small
+	\begin{tabular}{@{}lr@{\hspace{2.5em}}lr@{}}
+		\toprule
+		Parameter & Value & Parameter & Value\\
+		\midrule
+		Learning rate & $3\times10^{-4}$ & Clip range $\epsilon$ & 0.2\\
+		Rollout length & 128 & Discount factor $\gamma$ & 0.99\\
+		Mini-batch size & 64 & GAE parameter $\lambda$ & 0.95\\
+		Epochs per update & 5 & Value coefficient $c_v$ & 0.5\\
+		Timesteps per fold & 2,048 & Entropy coefficient $c_e$ & 0.01\\
+		Hidden layers & $32\times32$ & Weight cap $\bar{w}$ & 0.20\\
+		\bottomrule
+	\end{tabular}
+	\end{singlespace}
+\end{table}
+
+\textbf{Benchmarks.} The \emph{minimum-variance} portfolio solves
+\begin{equation}
+	\min_{\mathbf{w}}\;\mathbf{w}^\top\hat{\Sigma}_\tau\mathbf{w}\quad\text{subject to}\quad
+	\mathbf{1}^\top\mathbf{w}=1,\;\; 0\le w_i\le\bar{w},\;\; w_i=0 \text{ if } e_{i,\tau}=0,
+	\label{eq:minvar}
+\end{equation}
+by sequential quadratic programming, where $\hat{\Sigma}_\tau$ is the sample covariance of the last 36
+monthly returns of the eligible stocks (at least 12), with $10^{-5}$ added to the diagonal for numerical
+stability. Expected returns are not used, because their estimation error produces extreme and
+unstable mean--variance weights \citep{gunjan2023,lolic2024}. The \emph{equally weighted} portfolio holds $1/N_\tau$ of each eligible
+stock. All three strategies use the same eligible universe, constraints and cost.
+
+\textbf{Test of H$_{03}$.} For PPO and each benchmark $b$, with monthly net returns of Sharpe ratios
+$\widehat{SR}_p$ and $\widehat{SR}_b$ and correlation $\hat{\rho}$ over $T$ months, the test of
+\citet{jobson1981performance} with the correction of \citet{memmel2003performance} is
+\begin{equation}
+	z_{JK} = \frac{\widehat{SR}_p - \widehat{SR}_b}{\sqrt{\hat{\vartheta}}},\qquad
+	\hat{\vartheta} = \frac{1}{T}\left[2-2\hat{\rho} + \frac{1}{2}\left(\widehat{SR}_p^2+\widehat{SR}_b^2-2\widehat{SR}_p\widehat{SR}_b\hat{\rho}^2\right)\right].
+	\label{eq:jk}
+\end{equation}
+Because this test assumes independent, normally distributed returns, the HAC test of
+\citet{ledoit2008robust} is also applied. It writes the Sharpe difference as a function
+$f(\mathbf{u})$ of the first and second moments $\mathbf{u}=(\mu_p,\mu_b,\gamma_p,\gamma_b)$, where
+$\gamma=\mathbb{E}[r^2]$, and estimates its standard error by the delta method,
+\begin{equation}
+	\widehat{\mathrm{se}}(\hat{\Delta}) = \sqrt{\frac{\nabla f(\hat{\mathbf{u}})^\top\,\hat{\Psi}\,\nabla f(\hat{\mathbf{u}})}{T}},
+	\qquad \hat{\Delta} = \frac{\hat{\mu}_p}{\sqrt{\hat{\gamma}_p-\hat{\mu}_p^2}} - \frac{\hat{\mu}_b}{\sqrt{\hat{\gamma}_b-\hat{\mu}_b^2}},
+	\label{eq:lw}
+\end{equation}
+where $\hat{\Psi}$ is the HAC covariance matrix of $(r_p, r_b, r_p^2, r_b^2)$ estimated with Bartlett
+weights and three lags. A 95 per cent confidence interval for the annualised difference is obtained
+from 10,000 circular block-bootstrap resamples with blocks of three months. Holm's procedure adjusts
+the $p$-values for the two benchmarks. As a supplementary test, the mean difference in monthly
+turnover is tested with Equation~(\ref{eq:hac}), excluding the first month of each fold, in which every
+strategy starts from cash.
+
+\subsection{Sentiment Ablation (RQ4)}
+\label{sec:methods_rq4}
+
+\textbf{Scoring.} Each headline $h$ is scored with VADER \citep{hutto2014}, which sums the valences
+of the words in the text, adjusted by rules for negation, intensifiers and punctuation, into a raw
+score $x_h$ and normalises it to the compound score
+\begin{equation}
+	c_h = \frac{x_h}{\sqrt{x_h^2+\alpha}}\in[-1,1],\qquad \alpha=15.
+	\label{eq:vader}
+\end{equation}
+Lexicon methods remain widely used baselines in financial sentiment analysis \citep{du2024financial}.
+
+\textbf{Stock sentiment.} The sentiment of stock $i$ for month $m+1$ is the mean compound score of the
+headlines about the stock published in the 30 days before the month begins,
+\begin{equation}
+	\bar{c}_{i,m+1} = \frac{1}{|\mathcal{H}_{i,m}|}\sum_{h\in\mathcal{H}_{i,m}}c_h,
+	\label{eq:stock_sent}
+\end{equation}
+so that only news available before the portfolio is formed is used. Stocks without recent headlines
+receive the neutral rank of 0.5.
+
+\textbf{Portfolio rules.} Each month, eligible stocks (those with a return in the month and at least
+40 returns in the previous 60 sessions) are ranked by 60-session momentum. Unlike the RQ2 and RQ3
+analyses, the prototype ablation does not yet impose point-in-time index membership; this filter
+will be added in the final run. The percentile rank of a stock by momentum is $q^{M}_{i}$ and by
+sentiment $q^{S}_{i}$. Three equally weighted portfolios are formed: \emph{price-only momentum} holds the top
+fifth by $q^{M}_i$; \emph{momentum plus sentiment} holds the top fifth by the blended score
+\begin{equation}
+	q^{B}_{i} = (1-\omega)\,q^{M}_{i} + \omega\,q^{S}_{i},\qquad \omega = 0.5;
+	\label{eq:blend}
+\end{equation}
+and the \emph{equal-weight} portfolio holds every eligible stock. In this analysis turnover is reported
+one-way, $\tfrac{1}{2}TO_t$, and costs of 5, 10, 25 and 50 basis points are charged on one-way
+turnover.
+
+\textbf{Test of H$_{04}$.} The monthly return difference $d_m = R^{B}_m - R^{M}_m$ between the blended and
+price-only portfolios is tested for a zero mean with the HAC statistic of Equation~(\ref{eq:hac}). The
+primary window is January 2021 to December 2025 (60 months), the first period in which headline
+coverage exceeds 42 per cent of trading days; the full sample (166 months) is a secondary check.
+Robustness is assessed over a grid of blend weights $\omega\in\{0.25,0.5,0.75,1\}$ and look-back windows
+of 14, 30, 60 and 90 days, with a Bonferroni threshold of $|t|>2.96$ for the sixteen tests in each
+period.
+
+\subsection{Walk-Forward Evaluation and Performance Metrics}
+\label{sec:walkforward}
+
+\textbf{Folds.} Models are evaluated in seven annual folds with test years $y=2019,\dots,2025$. For the
+GAT and the Random Forest, the training labels end in year $y-2$, year $y-1$ is the validation year used
+for early stopping, and year $y$ is the test year:
+\begin{equation}
+	\begin{aligned}
+		\mathcal{D}^{\mathrm{train}}_y &= \{\tau : \mathrm{year}(m+1)\le y-2\},\\
+		\mathcal{D}^{\mathrm{val}}_y &= \{\tau : \mathrm{year}(m+1)= y-1\},\\
+		\mathcal{D}^{\mathrm{test}}_y &= \{\tau : \mathrm{year}(m+1)= y\}.
+	\end{aligned}
+	\label{eq:folds}
+\end{equation}
+The PPO agent is trained on all months up to the end of year $y-1$ and evaluated on year $y$; each
+fold starts from cash. The training window therefore expands from fold to fold, as in recent
+cross-sectional ML studies \citep{hanauer2023machine,cakici2023machine}, and evaluation follows the
+rolling-origin principle of forecast evaluation \citep{petropoulos2022forecasting}. After the
+exclusion of months with fewer than five eligible stocks, the folds provide 68 test months
+(11, 9, 12, 11, 6, 10 and 9 by year). The 16 excluded months are an artefact of the prototype's
+calendar, which includes public holidays (Section~\ref{sec:analysis_plan}), and will be recovered in
+the final runs.
+
+\textbf{Performance measures.} For a strategy with monthly net returns $R_1,\dots,R_T$ and wealth
+$W_t=\prod_{s\le t}(1+R_s)$, the study reports
+\begin{align}
+	\mathrm{CAGR} &= W_T^{12/T} - 1, \label{eq:cagr}\\
+	\hat{\sigma}_{\mathrm{ann}} &= \sqrt{12}\;\mathrm{sd}(R_t),\qquad
+	\widehat{SR}_{\mathrm{ann}} = \frac{12\,\bar{R}}{\hat{\sigma}_{\mathrm{ann}}}, \label{eq:sr_ann}\\
+	\mathrm{MDD} &= \min_{t}\left(\frac{W_t}{\max_{s\le t}W_s}-1\right), \label{eq:mdd}
+\end{align}
+together with the average turnover. The Sharpe ratio is computed with a zero risk-free rate, so that
+strategies are compared on the same basis; Nigerian Treasury bill yields, which would be the natural
+risk-free rate for a naira investor, will be used in the final analysis. Transaction-cost sensitivity
+is assessed at 5, 10, 25 and 50 basis points per unit traded.
+
+\textbf{Integration of the two stages (Objective 5).} In the prototype the two stages are evaluated
+separately: the PPO agent allocates across all eligible stocks. In the integrated framework the
+agent's universe at each date will be restricted to the $K$ stocks ranked highest by the GAT, with $K$
+chosen on the validation years, and the integrated framework will be compared with each stage alone
+and with the benchmarks using the tests of Sections~\ref{sec:methods_rq2} and~\ref{sec:methods_rq3}.
+
+\subsection{Pre-specified Plan for the Final Analysis}
+\label{sec:analysis_plan}
+
+The prototype results of Chapter Four have low statistical power for most comparisons
+(Section~\ref{sec:disc_power}) and rest on a pipeline with known shortcomings. The changes below are
+fixed in advance, on 16 November 2026, before any final run, so that the final results are not shaped
+by repeated inspection of the test data. Each change is justified by the data audit, the findings of
+RQ1 or the methodological literature, not by its effect on test-period results.
+
+\textbf{(a) Data corrections.} (i) The panel will be rebuilt on actual NGX trading days, and returns
+computed between consecutive trading days. In the prototype, the business-day calendar includes public
+holidays on which all prices are missing; when a month ends on a holiday no stock is eligible, and when
+the day before the month end is a holiday the previous-day return is missing for every stock. These
+two effects remove 16 of the 84 months from 2019 to 2025. (ii) The screen for daily returns beyond 20
+per cent, applied in RQ1, will be applied in the model pipeline. (iii) The price history of Access Bank
+before 2022 and, if obtainable, of Diamond Bank, 11 Plc and Union Bank of Nigeria will be added.
+(iv) Dividend-adjusted returns will be used if a reliable source is found. (v) The exchange rate will be
+checked against the CBN's published daily rates, and the sentiment ablation will impose point-in-time
+membership.
+
+\textbf{(b) A longer test period and a confirmation period.} The first test year will be moved from 2019
+to 2016, giving about 120 test months over 2016--2025 once the calendar is corrected; the training labels
+for the 2016 fold begin in 2012. Because 2019--2025 has already been examined in the prototype, the
+twelve months of 2026, which no model has yet seen, will be held out as a confirmation period: the
+final models, fixed after the 2016--2025 evaluation, will be run once on 2026 and the results reported
+whatever they show.
+
+\textbf{(c) Pre-selection (RQ2).} Following the finding that daily correlations understate co-movement,
+three graph constructions will be compared on the validation years only: correlations of weekly returns
+over 52 weeks, correlations of monthly returns over 36 months, and daily correlations with added edges
+between stocks of the same sector. The zero-return share and the Amihud ratio will be added to the
+features. Each model will be trained with five random seeds and the predictions averaged. A further
+pre-specified comparison will isolate the contribution of the graph: the same network with every edge
+removed except self-loops, which reduces the GAT to a multilayer perceptron on the same features. The
+GAT will be compared with this graph-free network, with momentum and with the Random Forest, with Holm
+adjustment across the three comparisons.
+
+\textbf{(d) Allocation (RQ3) and integration (Objective 5).} The PPO agent will be trained for at least
+100,000 timesteps per fold, with convergence checked on the training reward; with a reward net of
+transaction costs that penalises the variance of portfolio returns; and with five random seeds whose
+weights are averaged. In the integrated framework the agent will allocate among the $K$ stocks ranked
+highest by the GAT, with $K\in\{8, 10, 15\}$ chosen on the validation years. The integrated framework
+will be compared with PPO over the full universe, with GAT selection weighted equally, and with the
+minimum-variance and equally weighted portfolios.
+
+\textbf{(e) Sentiment (RQ4).} The final run will impose point-in-time membership. A finance-specific
+scorer will be applied once, as a robustness check of the measurement; no further search over
+sentiment specifications will be made.
+
+\textbf{(f) Inference and reporting.} The tests of Sections~\ref{sec:methods_rq2}--\ref{sec:methods_rq4}
+will be used unchanged, with Holm adjustment across all pre-specified comparisons within each
+hypothesis. Every comparison will be reported with its confidence interval and minimum detectable
+effect, and every variant tried will be reported, not only the best.
+
+% ------------------------------------------------------------------
+\section{Justification of Methods}
+\label{sec:justification}
+
+\textbf{Design science and walk-forward evaluation.} The study builds and evaluates an artefact, so
+design science is the appropriate design \citep{peffers2007design,muntean2022design}. Walk-forward
+evaluation is used instead of random cross-validation because random splits let models train on
+future data; reviews of ML backtesting identify this leakage as a principal source of overstated
+results \citep{olorunnimbe2023deep,giantsidi2025deep}.
+
+\textbf{Point-in-time sampling.} Restricting each decision to the stocks that were index members at the
+time removes survivorship bias and mirrors the opportunity set of a real investor.
+
+\textbf{Market characterisation tests.} The Jarque--Bera, Ljung--Box, variance-ratio and ARCH-LM tests
+are the standard tests of the assumptions on which mean--variance and many ML methods rely, so
+rejecting them identifies concrete design requirements. Weekly re-estimation and multi-frequency
+correlations are included because thin trading can create spurious clustering and hide co-movement
+\citep{chang2021epps}.
+
+\textbf{Graph attention over other architectures.} Attention lets the model weight each neighbour by
+its current relevance instead of fixing relations in advance, which suits noisy, time-varying
+correlations in a thin market \citep{lei2024drgat,lu2025}. A correlation graph is used because the
+supply-chain and ownership data used to build graphs in larger markets are not available for the NGX.
+The Random Forest baseline guards against attributing to graph structure what a strong non-graph
+model could achieve with the same features.
+
+\textbf{PPO over DQN.} Portfolio weights are continuous, and the DQN considered in the proposal
+requires a discrete action set, which would either coarsen the weights or explode the number of
+actions. PPO handles continuous actions directly and is stable in training because of its clipped
+objective \citep{espiga2024,rezaei2025taxonomy}.
+
+\textbf{Minimum-variance and equal-weight benchmarks.} These are the benchmarks that any learned
+allocation must beat: the minimum-variance portfolio avoids the estimation of expected returns, the
+least reliable input of classical optimisation \citep{lolic2024}, and the equally weighted portfolio
+is hard to beat out of sample (Section~\ref{sec:emp_allocation}).
+
+\textbf{VADER sentiment.} VADER is transparent, reproducible and needs no labelled Nigerian financial
+text, which does not exist. It therefore provides a baseline against which finance-specific models
+can later be compared \citep{du2024financial}.
+
+\textbf{Formal inference.} Sharpe ratios and information coefficients estimated from five to six years
+of monthly data are imprecise, so differences are tested formally, with HAC standard errors because
+monthly portfolio returns are autocorrelated and heteroskedastic, and with Holm or Bonferroni
+adjustment because several comparisons are made for each hypothesis.

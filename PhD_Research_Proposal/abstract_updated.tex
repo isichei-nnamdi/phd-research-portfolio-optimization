@@ -1,0 +1,50 @@
+% ============================================================
+% ABSTRACT — Progress Report Version
+% NSUK SPGS: ≤350 words, single-spaced, one paragraph
+% ============================================================
+
+\begin{nsukabstract}
+Portfolio investment on the Nigerian Stock Exchange (NGX) presents persistent
+challenges that conventional financial models struggle to resolve: thin trading
+volumes, severe return non-normality, oil-price-induced volatility, currency
+instability, and a small pool of genuinely liquid equities. This study develops
+and empirically evaluates a two-stage machine learning framework tailored
+specifically to the NGX, combining a Graph Attention Network (GAT) for
+graph-based stock pre-selection with a Proximal Policy Optimisation (PPO)
+reinforcement learning agent for dynamic portfolio allocation. The empirical
+panel comprises 39 NGX equities spanning the full NGX-30 constituency and
+qualifying former constituents, observed over the fourteen-year period from
+January 2012 to December 2025, yielding 3,653 business days of point-in-time,
+survivorship-bias-corrected daily return observations. Six macroeconomic series
+are incorporated as auxiliary inputs, including Brent crude oil prices, the
+NGN/USD exchange rate, the CBN Monetary Policy Rate, and the CBOE VIX. Four
+research questions are investigated: whether the GAT outperforms conventional
+stock pre-selection baselines on the NGX; whether the PPO agent achieves
+superior risk-adjusted returns relative to minimum-variance MVO and equal-weight
+benchmarks; whether Nigerian financial news sentiment adds incremental predictive
+value beyond price-based features; and what structural characteristics of the
+NGX govern how such a framework should be designed. A strictly chronological
+seven-fold walk-forward evaluation spanning 2019 to 2025, with 68 usable monthly
+observations, ensures that all reported metrics are genuinely out-of-sample. The
+NGX market characterisation, published as a co-authored conference paper in the
+Proceedings of Machine Learning Research (PMLR, Vol. 319, IndabaX Nigeria 2026),
+confirms that all 39 study equities reject normality and exhibit ARCH volatility
+clustering, validating the motivation for an adaptive learning-based framework.
+Prototype results indicate that the GAT achieves a mean monthly top-minus-bottom
+quintile return spread of 2.22 per cent across seven folds; the PPO agent
+delivers a pooled Sharpe ratio of 1.077 at 15.2 per cent monthly turnover,
+exceeding minimum-variance MVO (Sharpe 1.024, turnover 39.8 per cent) and
+demonstrating superior cost robustness at transaction cost levels from 5 to
+50 basis points. Sentiment analysis, evaluated over the 2021 to 2025 sub-period
+using VADER-scored Google News and GDELT headlines, yields a null result:
+the HAC-corrected t-statistic for the sentiment increment is $-0.820$
+($p \approx 0.41$), confirming that publicly available English-language news
+sentiment does not add significant predictive value on the NGX at this stage.
+
+\vspace{12pt}
+\noindent\textbf{Keywords:} Portfolio optimisation, Graph Attention Network,
+Reinforcement Learning, proximal policy optimisation, Nigerian Stock Exchange,
+emerging markets, stock pre-selection, graph neural networks, point-in-time
+panel, survivorship bias, sentiment analysis, mean-variance optimisation,
+walk-forward validation, market microstructure, African capital markets
+\end{nsukabstract}

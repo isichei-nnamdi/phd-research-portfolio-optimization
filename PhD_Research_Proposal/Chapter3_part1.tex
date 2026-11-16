@@ -1,0 +1,699 @@
+% ============================================================
+% CHAPTER THREE: RESEARCH METHODOLOGY (Part 1)
+% Machine Learning-Enhanced Portfolio Optimisation for
+% Emerging Markets: A Two-Stage Approach for the NGX
+% Revised per NSUK SPGS 2023 Guidelines
+% \bibliographystyle removed -- defined once in main.tex
+% ============================================================
+
+\chapter{Research Methodology}
+
+\section{Research Design}
+
+This study employs a quantitative research design that integrates data-driven
+machine learning methodologies with empirical financial analysis. The research
+progresses through a structured six-phase framework designed to systematically
+address each of the four research questions whilst maintaining scientific rigour
+and practical applicability in the Nigerian Stock Exchange (NGX) context.
+
+\subsection{Overall Research Framework}
+
+Figure~\ref{fig:methodology_framework} presents the comprehensive research
+methodology framework, illustrating the six interconnected phases of this study
+and their sequential relationships.
+
+\begin{figure}[htbp]
+	\centering
+	\begin{tikzpicture}[
+		node distance=1.2cm and 0.8cm,
+		phase/.style={rectangle, draw, fill=blue!30, text width=4cm,
+			text centered, rounded corners, minimum height=1.2cm,
+			font=\small\bfseries},
+		task/.style={rectangle, draw, fill=green!20, text width=3.5cm,
+			text centered, font=\footnotesize, minimum height=0.8cm},
+		output/.style={rectangle, draw, fill=yellow!30, text width=3.5cm,
+			text centered, font=\footnotesize, minimum height=0.7cm,
+			rounded corners},
+		arrow/.style={-Stealth, thick},
+		decision/.style={diamond, draw, fill=orange!30, text width=2cm,
+			text centered, font=\tiny, aspect=2}
+		]
+		
+		% Phase 1
+		\node[phase] (phase1) {Phase 1: Data Collection \& Market
+			Characterisation (RQ4)};
+		\node[task,   below=0.3cm of phase1] (task1a)
+		{Collect NGX historical data (2015--2025)};
+		\node[task,   below=0.2cm of task1a] (task1b)
+		{Gather macroeconomic indicators};
+		\node[task,   below=0.2cm of task1b] (task1c)
+		{Perform EDA \& characterisation};
+		\node[output, below=0.2cm of task1c] (out1)
+		{Output: Clean dataset, market analysis report};
+		
+		% Phase 2
+		\node[phase, below=1.5cm of out1] (phase2)
+		{Phase 2: Feature Engineering \& Preprocessing};
+		\node[task,   below=0.3cm of phase2] (task2a)
+		{Create technical indicators};
+		\node[task,   below=0.2cm of task2a] (task2b)
+		{Build correlation networks};
+		\node[task,   below=0.2cm of task2b] (task2c)
+		{Normalise \& scale features};
+		\node[output, below=0.2cm of task2c] (out2)
+		{Output: Engineered features ready for ML};
+		
+		% Phase 3
+		\node[phase, right=1.5cm of phase1] (phase3)
+		{Phase 3: GNN Stock Pre-Selection (RQ1)};
+		\node[task,   below=0.3cm of phase3] (task3a)
+		{Implement GAT architecture};
+		\node[task,   below=0.2cm of task3a] (task3b)
+		{Train \& validate GNN models};
+		\node[task,   below=0.2cm of task3b] (task3c)
+		{Compare vs.\ baselines};
+		\node[output, below=0.2cm of task3c] (out3)
+		{Output: Stock pre-selection system};
+		
+		% Phase 4
+		\node[phase, below=1.5cm of out3] (phase4)
+		{Phase 4: RL Portfolio Optimisation (RQ2)};
+		\node[task,   below=0.3cm of phase4] (task4a)
+		{Implement DQN \& PPO algorithms};
+		\node[task,   below=0.2cm of task4a] (task4b)
+		{Train RL agents};
+		\node[task,   below=0.2cm of task4b] (task4c)
+		{Backtest \& evaluate};
+		\node[output, below=0.2cm of task4c] (out4)
+		{Output: Optimised portfolio framework};
+		
+		% Decision point for Phase 5
+		\node[decision, below=0.5cm of out4] (decision) {On Schedule?};
+		
+		% Phase 5 (Conditional)
+		\node[phase, below=0.8cm of decision] (phase5)
+		{Phase 5: Sentiment Integration (RQ3) [Conditional]};
+		\node[task,   below=0.3cm of phase5, fill=green!10] (task5a)
+		{Collect news \& social media data};
+		\node[task,   below=0.2cm of task5a, fill=green!10] (task5b)
+		{Extract sentiment features};
+		\node[task,   below=0.2cm of task5b, fill=green!10] (task5c)
+		{Assess incremental value};
+		\node[output, below=0.2cm of task5c, fill=yellow!20] (out5)
+		{Output: Enhanced multi-modal framework};
+		
+		% Phase 6
+		\node[phase, right=1.5cm of phase4] (phase6)
+		{Phase 6: Evaluation \& Validation};
+		\node[task,   below=0.3cm of phase6] (task6a)
+		{Comprehensive backtesting};
+		\node[task,   below=0.2cm of task6a] (task6b)
+		{Cross-market validation (JSE)};
+		\node[task,   below=0.2cm of task6b] (task6c)
+		{Explainability analysis (SHAP/LIME)};
+		\node[output, below=0.2cm of task6c] (out6)
+		{Output: Final thesis \& publications};
+		
+		% Flow arrows
+		\draw[arrow] (out1) -- (phase2);
+%		\draw[arrow] (out2) -- (phase3);
+		\draw[arrow] (out2.east) -- ++(1.2,0)
+		node[above, font=\tiny, pos=0.5] { } |- (phase3.west);
+		\draw[arrow] (out3) -- (phase4);
+		\draw[arrow] (out4) -- (decision);
+		\draw[arrow] (decision) -- node[right, font=\tiny] {Yes} (phase5);
+		\draw[arrow] (decision.east) -- ++(1,0)
+		node[above, font=\tiny, pos=0.5] {No: Skip to Phase 6}
+		|- (phase6.west);
+		
+%		\draw[arrow] (out5) -| (phase6);
+		
+		\draw[arrow] (out5.east) -- ++(1.2,0)
+		node[above, font=\tiny, pos=0.5] { } |- (phase6.west);
+		\draw[arrow, dashed] (out2.east) -- ++(0.5,0) |- (phase4.west);
+		
+		% Timeline labels
+		\node[above=0.1cm of phase1, font=\tiny\bfseries, text=red]
+		{Months 1--2};
+		\node[above=0.1cm of phase2, font=\tiny\bfseries, text=red]
+		{Months 1--2};
+		\node[above=0.1cm of phase3, font=\tiny\bfseries, text=red]
+		{Months 3--6};
+		\node[above=0.1cm of phase4, font=\tiny\bfseries, text=red]
+		{Months 7--12};
+		\node[above=0.1cm of phase5, font=\tiny\bfseries, text=red]
+		{Months 13--16};
+		\node[above=0.1cm of phase6, font=\tiny\bfseries, text=red]
+		{Months 17--24};
+		
+	\end{tikzpicture}
+	\caption{Proposed Research Methodology Framework}
+	\label{fig:methodology_framework}
+\end{figure}
+
+As illustrated in Figure~\ref{fig:methodology_framework}, the research design
+progresses through six phases. Phase~1 involves the collection of historical
+NGX market data and macroeconomic indicators, accompanied by comprehensive
+exploratory data analysis to characterise the exchange's volatility patterns,
+liquidity distribution, and inter-stock correlation structure, corresponding
+to Research Question~4 (RQ4). Phase~2 transforms raw data into engineered
+features, including technical indicators, rolling statistics, and
+correlation-based graph representations, suitable for the ML components that
+follow. Phase~3 develops and evaluates GNN architectures with attention
+mechanisms for stock pre-selection, addressing RQ1. Phase~4 implements and
+compares RL algorithms for dynamic portfolio allocation, addressing RQ2.
+Phase~5, which is conditional on maintaining the research schedule through
+the core phases, investigates the integration of sentiment signals extracted
+from Nigerian financial news and social media, addressing RQ3. Phase~6
+undertakes comprehensive backtesting, cross-market validation on the
+Johannesburg Stock Exchange (JSE), and explainability analysis using
+SHapley Additive Explanations (SHAP) and Local Interpretable
+Model-agnostic Explanations (LIME) methods.
+
+\subsection{Research Philosophy}
+
+The study adopts a positivist philosophical stance, positioning it firmly
+within the tradition of empirical, objective inquiry. Positivism holds that
+knowledge is derived from observable, measurable phenomena and that research
+should aim to establish causal or predictive relationships through systematic
+data collection and analysis \citep{ali2024}. This philosophical commitment
+aligns with the quantitative, data-driven nature of the research, where ML
+model performance is assessed against verifiable empirical benchmarks and
+all findings are reproducible through documented code and data pipelines.
+The positivist epistemology adopted here is appropriate for financial
+research, which relies on price records, volume data, and economic
+indicators that are directly observable and quantifiable. It does not
+preclude acknowledgement of the contextual and institutional factors that
+shape Nigerian markets; rather, it commits to representing those factors
+through measurable proxies wherever possible.
+
+\subsection{Methodological Approach}
+
+Beyond the overarching quantitative design, the study applies design science
+research (DSR) principles at the methodological level. DSR, as a paradigm
+for information systems and computational research, holds that scholarly
+contribution can reside in the creation and empirical evaluation of a
+technological artefact, provided that the artefact addresses a real-world
+problem and its development is guided by scientific rigour \citep{dsr2022}.
+In this study, the artefact is the two-stage GNN-RL portfolio optimisation
+framework. DSR is appropriate here because the research does not merely
+seek to explain or predict a financial phenomenon but to design and
+validate a computational system that produces actionable portfolio
+recommendations under the specific institutional and data constraints of
+the NGX. Evaluation proceeds not through behavioural-science hypothesis
+testing alone but through performance comparison against established
+benchmarks, including mean-variance portfolios, equal-weight strategies,
+and the NGX All-Share Index, across multiple out-of-sample test periods and
+market regimes. This design science orientation is consistent with
+established practice in ML-based financial research \citep{dsr2022}.
+
+\section{Data Collection}
+
+Data collection constitutes the empirical foundation of all subsequent phases.
+The strategy is organised around three primary streams: NGX market microstructure
+data, macroeconomic covariates, and conditional alternative data for the
+sentiment analysis component.
+
+\subsection{Primary Data Sources}
+
+\subsubsection{NGX Historical Market Data}
+
+The principal data source is daily Open, High, Low, Close, and Volume (OHLCV)
+records for the top 30 to 50 NGX equities by market capitalisation and average
+daily trading volume, spanning January 2015 to December 2025. This ten-year
+window provides approximately 2,500 trading days, sufficient for robust model
+training, walk-forward validation, and out-of-sample testing while capturing
+diverse market regimes, including the oil price downturn of 2015 to 2016, the
+COVID-19 shock of 2020, and the subsequent macroeconomic adjustment and
+Naira devaluation cycle.
+
+Stock selection follows three criteria. First, a stock must be actively traded,
+with an average daily volume above a threshold determined empirically from the
+distribution of trading volumes across the NGX universe, so that portfolio
+positions are practically replicable without excessive market impact. Second,
+each stock must possess a relatively complete price history, with fewer than
+five per cent of trading days missing over the full observation period. Third,
+selected stocks must collectively span the five dominant market sectors of
+Financial Services, Consumer Goods, Oil and Gas, Industrial Goods, and
+Information and Communications Technology, ensuring that the pre-selection
+model is not inadvertently confined to a single sector.
+
+Data are sourced primarily from the NGX Group's official market data portal,
+with Investing.com serving as a cross-validation source and the EODHD
+Financial Data API as a supplementary feed for corporate action adjustments.
+All closing price series are adjusted for dividends, stock splits, rights
+issues, and bonus share allocations to ensure return continuity throughout
+the sample period.
+
+\subsubsection{Benchmark Index Data}
+
+The NGX All-Share Index and the NGX~30 Index serve as performance benchmarks.
+Sector-level indices, specifically the NGX Banking Index, NGX Consumer Goods
+Index, and NGX Oil and Gas Index, provide additional granularity for the
+sector-level market characterisation in Phase~1. All index series are obtained
+from the NGX official portal and are subject to the same completeness and
+continuity checks applied to individual equity series.
+
+\subsubsection{Comparative Market Data}
+
+Cross-market validation in Phase~6 draws on OHLCV data for the top 30 to 40
+JSE equities by capitalisation over the same period. These data are sourced
+from Yahoo Finance and the JSE official portal and are used exclusively for
+the generalisability assessment rather than for model training.
+
+\subsubsection{International Benchmark Data}
+
+The S\&P~500 Index and the MSCI Emerging Markets Index serve as international
+benchmarks for contextualising NGX performance characteristics. Both series
+are freely available via Yahoo Finance with sufficient historical depth for
+the full observation period.
+
+\subsection{Macroeconomic Data}
+
+\subsubsection{Nigerian Economic Indicators}
+
+Five categories of Nigerian macroeconomic data are incorporated as auxiliary
+model inputs. Brent crude oil spot prices, available at daily frequency from
+the US Energy Information Administration (EIA), capture the petroleum revenue
+channel through which global energy markets transmit shocks to Nigerian fiscal
+capacity, corporate earnings, and investor sentiment. The official Naira-to-US
+Dollar exchange rate, published by the Central Bank of Nigeria (CBN), reflects
+currency risk dynamics that affect the real returns of Nigerian equities for
+both domestic and foreign investors. The CBN Monetary Policy Rate (MPR),
+which is available at monthly frequency, proxies the opportunity cost of
+equity investment relative to the risk-free rate applicable in the Nigerian
+context. Consumer Price Index (CPI) monthly figures from the Nigerian Bureau
+of Statistics capture the inflation dynamics that erode real returns and
+influence monetary policy decisions. Finally, quarterly GDP growth rates from
+the Nigerian Bureau of Statistics and the World Bank provide a coarse but
+informative indicator of the macroeconomic cycle within which the NGX operates.
+
+\subsubsection{Global Economic Indicators}
+
+Three global variables are included to capture the external environment. The
+US~10-year Treasury yield, sourced from the Federal Reserve Economic Data
+(FRED) database, serves as the international risk-free rate and governs the
+global cost of capital against which emerging market risk premia are measured.
+The CBOE Volatility Index (VIX) provides a daily measure of global risk
+appetite and has demonstrated consistent co-movement with volatility in
+emerging equity markets. World Bank commodity price indices for agricultural
+products are included given the structural importance of agriculture to
+Nigerian GDP and to the earnings of several NGX-listed consumer goods
+companies.
+
+\subsection{Alternative Data (Conditional -- RQ3)}
+
+Should the research schedule permit pursuit of Research Question~3, financial
+news and social media sentiment data will be collected from Nigerian financial
+media. Primary domestic sources include BusinessDay Nigeria, Nairametrics,
+The Guardian Nigeria Business section, and Vanguard Nigeria Business. These
+publications provide the most consistent, digitally accessible coverage of
+NGX-listed companies and are available for web scraping under their publicly
+accessible archival pages. International sources covering Nigerian markets,
+including Reuters Africa and Bloomberg Africa, supplement domestic coverage
+with cross-border perspectives on oil market developments and sovereign risk
+events.
+
+Data are collected via automated Python-based web scraping using the
+BeautifulSoup and Scrapy libraries, with strict adherence to each outlet's
+robots.txt protocols and rate-limiting conventions to avoid overloading
+servers. Raw HTML is archived for reproducibility. Social media data, if
+accessible through the Twitter/X Academic Research API, will be filtered
+using financial-relevance hashtags and the NGX equity tickers of selected
+companies.
+
+An important methodological consideration for this data stream is that the
+volume and analytical quality of Nigerian investment-oriented digital media
+differ substantially from mature market equivalents. Quality filtering
+procedures, including removal of duplicate articles, bot-generated content,
+and off-topic posts, are applied before any sentiment extraction step.
+
+\subsection{Data Quality and Validation}
+
+All primary price series undergo a systematic quality assurance procedure
+comprising five checks. First, a completeness audit identifies the proportion
+of missing trading days for each stock and time period, flagging any series
+exceeding the five per cent threshold for removal from the investable universe.
+Second, a cross-source consistency check compares closing prices across the
+primary NGX portal and Investing.com feeds; discrepancies exceeding 0.5 per
+cent on any given day trigger manual investigation. Third, an outlier
+detection pass flags any single-day price movements exceeding 25 per cent in
+magnitude for domain review, distinguishing genuine market events from data
+entry errors. Fourth, corporate action verification confirms that all
+adjustment factors applied to the price series are consistent with
+announcements published in the NGX official circular register. Fifth, a
+trading volume validation step identifies zero-volume days and anomalous
+volume spikes, both of which may indicate suspended trading or data errors
+requiring separate treatment.
+
+All preprocessing decisions are logged in a structured data provenance
+document and all dataset versions are maintained under Data Version Control
+(DVC) to ensure full reproducibility of the empirical analysis.
+
+\section{Data Preparation and Feature Engineering}
+
+\subsection{Data Cleaning and Preprocessing}
+
+\subsubsection{Handling Missing Data}
+
+Missing observations arise in NGX price data primarily because of trading
+suspensions, public holidays not synchronised with international exchanges,
+and occasional data feed interruptions. The treatment strategy is hierarchical,
+with the method selected based on the nature and extent of the missingness.
+
+For price series, the forward-fill rule applies in all cases where the gap
+does not exceed three consecutive trading days, reflecting the assumption that
+prices do not change during non-trading periods. For gaps of four to seven
+days, linear interpolation is applied:
+
+\begin{equation}
+	\label{eq:linear_interp}
+	\hat{P}_{t} = P_{t-k} + \frac{P_{t+m} - P_{t-k}}{k + m + 1} \times k
+\end{equation}
+
+where $P_{t-k}$ is the last known price before the gap and $P_{t+m}$ is the
+first observed price after the gap, with $k$ and $m$ denoting the distances
+from the imputed point to the boundary observations on either side. For
+volume data, missing values are set to zero, which accurately represents the
+absence of trading activity. Binary missingness indicator variables are
+created for all imputed observations, enabling the learning algorithm to
+incorporate uncertainty about the reliability of imputed values. Any stock
+for which the total proportion of missing values exceeds ten per cent of the
+observation period is excluded from the investable universe regardless of
+its capitalisation or liquidity rank.
+
+\subsubsection{Outlier Detection and Treatment}
+
+Outlier detection employs a two-stage approach. In the statistical stage,
+the Z-score criterion and the Inter-Quartile Range (IQR) method are applied
+to each return series:
+
+\begin{equation}
+	\label{eq:zscore_outlier}
+	\left|\frac{x - \mu}{\sigma}\right| > 3
+\end{equation}
+
+\begin{equation}
+	\label{eq:iqr_bounds}
+	x < Q_1 - 1.5 \times \text{IQR} \quad \text{or} \quad
+	x > Q_3 + 1.5 \times \text{IQR}
+\end{equation}
+
+In the domain-specific stage, price changes exceeding 25 per cent in a single
+session are independently flagged for manual verification. For each flagged
+observation, the corresponding NGX official circular and news archive are
+consulted to determine whether the movement corresponds to a documented
+corporate event (earnings release, dividend announcement, regulatory
+intervention). Confirmed genuine market events are retained in the dataset.
+Observations confirmed as data errors are removed. Unresolved cases are
+treated by Winsorisation at the 95th and 5th percentile bounds:
+
+\begin{equation}
+	\label{eq:winsorize}
+	x_{\text{winsor}} =
+	\begin{cases}
+		P_{5}  & \text{if } x < P_{5}  \\
+		x      & \text{if } P_{5} \leq x \leq P_{95} \\
+		P_{95} & \text{if } x > P_{95}
+	\end{cases}
+\end{equation}
+
+\subsubsection{Data Normalisation}
+
+Feature normalisation is applied after all cleaning and imputation steps.
+The normalisation method is selected based on the distributional
+characteristics of each feature class. Min-max scaling is used for
+bounded technical indicators such as the Relative Strength Index (RSI) and
+the Stochastic Oscillator:
+
+\begin{equation}
+	\label{eq:minmax_full}
+	x_{\text{scaled}} = \frac{x - x_{\min}}{x_{\max} - x_{\min}}
+\end{equation}
+
+Z-score standardisation is applied to return series and volume-based
+features that are unbounded but approximately symmetric:
+
+\begin{equation}
+	\label{eq:zscore_full}
+	x_{\text{scaled}} = \frac{x - \mu}{\sigma}
+\end{equation}
+
+Robust scaling, which uses the median and interquartile range rather than
+the mean and standard deviation, is applied to features with heavy-tailed
+distributions to limit the influence of residual extreme observations:
+
+\begin{equation}
+	\label{eq:robust_full}
+	x_{\text{scaled}} = \frac{x - \text{median}}{\text{IQR}}
+\end{equation}
+
+Log transformation is applied to volume and market capitalisation series,
+whose multiplicative dynamics make the logarithmic scale more appropriate
+for machine learning:
+
+\begin{equation}
+	\label{eq:log_transform}
+	x_{\text{scaled}} = \log(1 + x)
+\end{equation}
+
+A critical methodological constraint governs all normalisation procedures:
+normalisation parameters (means, standard deviations, minima, maxima, and
+medians) are computed exclusively on the training data partition. The
+parameters derived from the training set are then applied without alteration
+to the validation and test sets, thereby preventing any form of look-ahead
+bias that would artificially inflate out-of-sample performance estimates.
+
+\subsection{Feature Engineering}
+
+Feature engineering transforms the cleaned and normalised price series into
+informative representations that enhance the learning capacity of the GNN
+and RL components. The feature set combines standard financial domain
+knowledge with graph-theoretic constructs required for the GNN architecture.
+
+\subsubsection{Return and Momentum Features}
+
+Log returns provide the primary price-change signal, preferred over arithmetic
+returns for their additive temporal properties and their approximate conformity
+to the normality assumption over short horizons:
+
+\begin{equation}
+	\label{eq:log_returns}
+	r_t = \log\!\left(\frac{P_t}{P_{t-1}}\right)
+\end{equation}
+
+Multi-period momentum features are constructed using cumulative compounded
+returns and rate-of-change metrics:
+
+\begin{align}
+	\label{eq:cumulative_returns}
+	R_t(n) &= \prod_{i=0}^{n-1}(1 + r_{t-i}) - 1 \\[4pt]
+	\label{eq:momentum}
+	M_t(n) &= \frac{P_t}{\text{SMA}_t(n)} - 1 \\[4pt]
+	\label{eq:roc}
+	\text{ROC}_t(n) &= \frac{P_t - P_{t-n}}{P_{t-n}} \times 100
+\end{align}
+
+Rolling volatility measures are constructed using both standard deviation and
+more sophisticated intraday estimators that exploit the information in
+high-low-open-close prices:
+
+\begin{align}
+	\label{eq:rolling_std}
+	\sigma_t(n) &= \sqrt{\frac{1}{n}\sum_{i=0}^{n-1}(r_{t-i} - \bar{r})^2} \\[4pt]
+	\label{eq:parkinson}
+	\sigma_P &= \sqrt{\frac{1}{4n\ln 2}
+		\sum_{i=1}^{n}\!\left[\ln\!\left(\frac{H_i}{L_i}\right)\right]^2} \\[4pt]
+	\label{eq:garman_klass}
+	\sigma_{\text{GK}} &= \sqrt{\frac{1}{n}\sum_{i=1}^{n}\!\left[
+		\tfrac{1}{2}\!\left(\ln\frac{H_i}{L_i}\right)^{\!2}
+		- (2\ln 2 - 1)\!\left(\ln\frac{C_i}{O_i}\right)^{\!2}\right]}
+\end{align}
+
+The Garman-Klass estimator $\sigma_{\text{GK}}$ is particularly valuable for
+the NGX, where intraday bid-ask spreads can be wide and the high-low range
+may capture information not visible in daily close-to-close returns.
+
+\subsubsection{Technical Indicators}
+
+The full suite of technical indicators constructed for this study includes
+momentum indicators (RSI, MACD and its signal line and histogram), trend
+indicators (Simple Moving Averages at multiple lookback windows, Exponential
+Moving Averages, and Bollinger Bands with their percentage-width metric),
+volume indicators (VWAP, On-Balance Volume, Accumulation/Distribution line),
+and volatility indicators (Average True Range, Bollinger Band Width, and
+historical volatility at 10, 20, and 60-day rolling windows). The specific
+formulations for MACD, Bollinger Bands, the Stochastic Oscillator, and the
+Average Directional Index are as follows.
+
+The MACD indicator and its derived signal line and histogram are:
+
+\begin{align}
+	\label{eq:macd}
+	\text{MACD}_t &= \text{EMA}_t(12) - \text{EMA}_t(26) \\[3pt]
+	\label{eq:macd_signal}
+	\text{Signal}_t &= \text{EMA}_t(\text{MACD},\,9) \\[3pt]
+	\label{eq:macd_histogram}
+	\text{Hist}_t &= \text{MACD}_t - \text{Signal}_t
+\end{align}
+
+Bollinger Bands quantify the dispersion of price around a centred moving
+average:
+
+\begin{align}
+	\label{eq:bollinger_upper}
+	\text{Upper}_t &= \text{SMA}_t(20) + 2\,\sigma_t(20) \\[3pt]
+	\label{eq:bollinger_lower}
+	\text{Lower}_t &= \text{SMA}_t(20) - 2\,\sigma_t(20) \\[3pt]
+	\label{eq:bollinger_width}
+	\text{BBWidth}_t &= \frac{\text{Upper}_t - \text{Lower}_t}{\text{SMA}_t(20)}
+\end{align}
+
+The Stochastic Oscillator, which expresses the current closing price
+relative to the recent trading range, is defined as:
+
+\begin{align}
+	\label{eq:stochastic_k}
+	\%K_t &= \frac{C_t - L_{14}}{H_{14} - L_{14}} \times 100 \\[3pt]
+	\label{eq:stochastic_d}
+	\%D_t &= \text{SMA}_t(\%K,\,3)
+\end{align}
+
+where $H_{14}$ and $L_{14}$ denote the highest high and lowest low observed
+over the preceding fourteen periods. The Average Directional Index (ADX)
+quantifies trend strength irrespective of direction. The positive and negative
+directional movements are:
+
+\begin{align}
+	\label{eq:plus_dm}
+	{+}DM_t &= \max(H_t - H_{t-1},\; 0) \\[3pt]
+	\label{eq:minus_dm}
+	{-}DM_t &= \max(L_{t-1} - L_t,\; 0)
+\end{align}
+
+The directional indicators and the ADX are then:
+
+\begin{align}
+	\label{eq:plus_di}
+	{+}DI_t &= 100 \times
+	\frac{\text{EMA}({+}DM,\,14)}{\text{ATR}_{14}} \\[3pt]
+	\label{eq:minus_di}
+	{-}DI_t &= 100 \times
+	\frac{\text{EMA}({-}DM,\,14)}{\text{ATR}_{14}} \\[4pt]
+	\label{eq:adx}
+	\text{ADX}_t &= 100 \times
+	\text{EMA}\!\left(
+	\frac{|{+}DI_t - {-}DI_t|}{{+}DI_t + {-}DI_t},\; 14
+	\right)
+\end{align}
+
+\subsubsection{Cross-Sectional and Risk-Adjusted Features}
+
+Cross-sectional features that situate each stock's performance within the
+broader NGX investment universe are constructed as follows. Relative strength
+computes each stock's return scaled by the contemporaneous market return:
+
+\begin{equation}
+	\label{eq:relative_strength}
+	\text{RS}_{i,t} = \frac{r_{i,t}}{r_{m,t}}
+\end{equation}
+
+Cross-sectional percentile rankings normalise any feature $f$ to the unit
+interval across all stocks at each point in time:
+
+\begin{equation}
+	\label{eq:percentile_rank}
+	\text{Rank}_{i,t}(f) =
+	\frac{\displaystyle\sum_{j=1}^{N} \mathbb{1}(f_{j,t} \leq f_{i,t})}{N}
+\end{equation}
+
+Rolling market beta, which quantifies each stock's systematic risk exposure,
+is estimated from a rolling 60-day regression of individual stock returns on
+the NGX All-Share Index return:
+
+\begin{equation}
+	\label{eq:beta}
+	\hat{\beta}_{i,t} =
+	\frac{\widehat{\text{Cov}}(r_i,\, r_m)}{\widehat{\text{Var}}(r_m)}
+\end{equation}
+
+\subsubsection{Graph-Based Features for GNN Construction}
+
+The graph construction step is central to enabling the GNN's relational
+learning capability. A rolling 60-day Pearson correlation matrix is computed
+for the return series of all stocks in the investable universe at each
+rebalancing date:
+
+\begin{equation}
+	\label{eq:correlation_matrix}
+	\rho_{ij,t} =
+	\frac{\displaystyle\sum_{\tau=t-59}^{t}
+		(r_{i,\tau} - \bar{r}_i)(r_{j,\tau} - \bar{r}_j)}
+	{\sqrt{\displaystyle\sum_{\tau=t-59}^{t}(r_{i,\tau} - \bar{r}_i)^2}\,
+		\sqrt{\displaystyle\sum_{\tau=t-59}^{t}(r_{j,\tau} - \bar{r}_j)^2}}
+\end{equation}
+
+The signed graph adjacency matrix is defined by thresholding:
+
+\begin{equation}
+	\label{eq:adjacency}
+	A_{ij} =
+	\begin{cases}
+		|\rho_{ij}| & \text{if } |\rho_{ij}| > \theta \\
+		0 & \text{otherwise}
+	\end{cases}
+\end{equation}
+
+where $\theta$ is a correlation threshold of 0.30, consistent with established
+practice in financial network construction. The choice of threshold is
+validated through sensitivity analysis in Phase~3. Network-level statistics
+that characterise each stock's structural position in the correlation graph
+are also constructed as GNN node features, including degree centrality,
+betweenness centrality, and the local clustering coefficient:
+
+\begin{align}
+	\label{eq:node_degree}
+	\text{Degree}(i) &= \sum_{j=1}^{N} \mathbb{1}(A_{ij} > 0) \\[4pt]
+	\label{eq:betweenness}
+	\text{Betweenness}(i) &=
+	\sum_{s \neq i \neq t} \frac{\sigma_{st}(i)}{\sigma_{st}} \\[4pt]
+	\label{eq:clustering}
+	\text{Clustering}(i) &= \frac{2e_i}{k_i(k_i-1)}
+\end{align}
+
+where $\sigma_{st}$ is the number of shortest paths from node $s$ to node $t$,
+$\sigma_{st}(i)$ is the count of those paths passing through $i$, $e_i$ is
+the number of edges connecting the immediate neighbours of $i$ to one
+another, and $k_i$ is the degree of node $i$.
+
+\subsubsection{Sentiment Features (Conditional -- Phase 5)}
+
+If sentiment data are collected as part of Phase~5, daily aggregate sentiment
+scores are derived for each stock in the investable universe. Each news
+article or social media post is assigned a sentiment polarity score
+$s_{ij,t} \in [-1, 1]$ using a pre-trained financial NLP model such as
+FinBERT, and the daily aggregate score for stock $i$ is the mean polarity
+across all relevant documents on that date:
+
+\begin{equation}
+	\label{eq:sentiment_score}
+	S_{i,t} = \frac{1}{n_t}\sum_{j=1}^{n_t} s_{ij,t}
+\end{equation}
+
+Two derived sentiment features are also constructed: sentiment momentum,
+which captures the directional change in prevailing tone over a lookback
+period $k$, and sentiment volatility, which measures the dispersion of
+daily scores over a rolling window:
+
+\begin{align}
+	\label{eq:sentiment_momentum}
+	\Delta S_{i,t} &= S_{i,t} - S_{i,t-k} \\[4pt]
+	\label{eq:sentiment_volatility}
+	\sigma_{S,i,t} &= \sqrt{\frac{1}{n}\sum_{\tau=t-n+1}^{t}
+		(S_{i,\tau} - \bar{S}_i)^2}
+\end{align}
+
+These three sentiment features, alongside the aggregate score itself, are
+appended to the GNN node feature vector and to the RL state representation,
+enabling the incremental contribution of alternative data to be isolated
+through controlled ablation experiments.

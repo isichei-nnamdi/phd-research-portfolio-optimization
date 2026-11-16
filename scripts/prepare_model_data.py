@@ -15,6 +15,8 @@ PRICES_PATH = ROOT / "data" / "processed" / "ngx_prices_wide.csv"
 VOLUME_PATH = ROOT / "data" / "processed" / "ngx_volume_wide.csv"
 OUTPUT_DIR = ROOT / "data" / "processed" / "model_inputs"
 MEMBERSHIP_SCRIPT = ROOT / "scripts" / "ngx_data_downloader.py"
+# GSK's only price file is a GSK plc depositary-receipt series, not the NGX-listed stock.
+EXCLUDED_TICKERS = ["GSK"]
 
 
 def load_membership() -> pd.DataFrame:
@@ -38,6 +40,7 @@ def align_panel(path: Path, columns: list[str]) -> pd.DataFrame:
 def build_daily_inputs() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     returns = pd.read_csv(RETURNS_PATH, index_col=0, parse_dates=True)
     returns = returns.apply(pd.to_numeric, errors="coerce").sort_index()
+    returns = returns.drop(columns=EXCLUDED_TICKERS, errors="ignore")
     tickers = returns.columns.astype(str).tolist()
     prices = align_panel(PRICES_PATH, tickers)
     volume = align_panel(VOLUME_PATH, tickers)

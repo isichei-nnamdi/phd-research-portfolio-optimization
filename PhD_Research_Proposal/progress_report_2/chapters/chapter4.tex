@@ -1,0 +1,702 @@
+% ============================================================
+% CHAPTER FOUR: DATA PRESENTATION AND ANALYSIS — general structure, Part Three §3.4
+% Results in ascending order of objectives; one subsection per research question/hypothesis.
+% Every number is taken from results/tables (GSK excluded; daily exchange rate for RQ1 currency
+% results). Scripts: rq4_journal_analysis.py, rq1_hypothesis_tests.py, train_gat_walkforward.py,
+% train_ppo_walkforward.py, significance_tests.py, analyze_sentiment_increment.py,
+% sentiment_robustness.py; figures from make_figures.py, the journal manuscript and the
+% IndabaX 2027 paper.
+% Style: British English; no personal pronouns; reporting verbs in the present tense.
+% ============================================================
+\chapter[DATA PRESENTATION AND ANALYSIS]{Data Presentation and Analysis}
+\label{ch:results}
+
+This chapter presents the data (Section~\ref{sec:data_presentation}), reports the results for each
+research question in the order of the objectives together with the decision on each null
+hypothesis (Section~\ref{sec:analysis_results}), and discusses the findings in the light of the
+literature reviewed in Chapter Two (Section~\ref{sec:discussion}). Results for RQ1 and RQ4 are final
+for the data described in Chapter Three; results for RQ2 and RQ3 come from the prototype models and
+will be updated after the extensions listed in Appendix~\ref{app:workplan}.
+
+% ------------------------------------------------------------------
+\section{Data Presentation}
+\label{sec:data_presentation}
+
+\textbf{Sample.} Table~\ref{tab:sample} describes the 38 stocks of the sample by sector. Financial and
+consumer-goods stocks make up more than half of the sample, and five of the eight former members
+are consumer-goods companies whose shares lost liquidity during the period. The panel contains
+3,653 business days from 2 January 2012 to 31 December 2025. Seven daily returns larger than 20 per
+cent in absolute value, impossible under the $\pm10$ per cent price limit, are treated as data errors
+in RQ1 (Section~\ref{sec:data_quality}).
+
+\begin{table}[htbp]
+	\centering
+	\caption{Sample composition by sector}
+	\label{tab:sample}
+	\begin{singlespace}
+	\small
+	\begin{tabular}{@{}lccp{5.6cm}@{}}
+		\toprule
+		Sector & Stocks & Former & Examples\\
+		\midrule
+		Financial & 11 & 1 & Zenith Bank, GTCO, Access, UBA, FBN Holdings\\
+		Consumer goods & 10 & 5 & Nestl\'e Nigeria, Dangote Sugar, Nigerian Breweries\\
+		Oil and gas & 5 & 1 & Seplat, TotalEnergies, Oando\\
+		Industrial and agro-industrial & 6 & 1 & Dangote Cement, Lafarge Africa, Presco\\
+		Information and communication & 2 & 0 & MTN Nigeria, Airtel Africa\\
+		Conglomerate and agriculture & 4 & 0 & Transcorp, NASCON, Okomu Oil\\
+		\midrule
+		Total & 38 & 8 & \\
+		\bottomrule
+	\end{tabular}
+	\end{singlespace}
+\end{table}
+
+\textbf{News data.} Figure~\ref{fig:coverage} shows the coverage of the headline corpus. Fewer than a
+quarter of trading days have a ticker-specific headline before 2021; from 2021 onwards coverage
+exceeds 42 per cent of trading days and reaches 85 per cent in 2025. Thirty-seven of the 38 stocks have
+at least one headline in the analysis window (median 20 per stock, range 7 to 38).
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{fig1_coverage.pdf}
+	\caption{News headline coverage: (a) unique headlines per year; (b) share of trading days with at
+		least one ticker-specific headline}
+	\label{fig:coverage}
+\end{figure}
+
+% ------------------------------------------------------------------
+\section{Data Analysis and Results}
+\label{sec:analysis_results}
+
+\subsection{Research Question One: Characteristics of the NGX}
+\label{sec:res_rq1}
+
+\textbf{Return distributions.} Table~\ref{tab:rq1_summary} summarises the stock-level statistics of
+the 37 stocks with at least 500 daily returns. Annualised volatility has a median of 45.7 per cent.
+All 37 stocks are positively skewed, the opposite of the negative skewness of developed-market
+indices (the S\&P 500's daily skewness over the same period is $-0.37$). Median excess kurtosis is
+3.9, but this understates the tails: the Student-$t$ tail index is below four for 32 stocks
+(median 2.5), so the fourth moment of their returns is unlikely to exist. For three stocks with
+more than 85 per cent zero-return days (BUA Foods, Geregu Power and Airtel Africa), the historical
+95 per cent value-at-risk is exactly zero, so a daily VaR model would classify them as riskless. The
+$\pm10$ per cent price limit is visible in the data: on average 2.4 per cent of daily returns lie
+within half a percentage point of the limit.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Cross-sectional summary of stock-level statistics (37 stocks, daily, 2012--2025)}
+	\label{tab:rq1_summary}
+	\begin{singlespace}
+	\small
+	\begin{tabular}{@{}lrrrl@{}}
+		\toprule
+		Statistic & Median & Min & Max & Stocks meeting criterion\\
+		\midrule
+		Annualised volatility (\%) & 45.7 & 27.9 & 63.1 & ---\\
+		Skewness & 0.29 & 0.04 & 1.86 & 37 positive\\
+		Excess kurtosis & 3.89 & 0.47 & 22.9 & 37 reject normality\\
+		Student-$t$ tail index $\nu$ & 2.47 & 2.05 & 7.02 & 32 with $\nu<4$\\
+		Returns at $\pm10$\% limit (\%) & 2.1 & 0.7 & 6.8 & mean 2.4\%\\
+		\midrule
+		Zero-volume days (\%) & 0.09 & 0.00 & 3.8 & ---\\
+		Zero-return days (\%) & 44.0 & 10.2 & 92.0 & ---\\
+		Median/mean daily volume & 0.38 & 0.01 & 0.69 & 13 below 0.30\\
+		\midrule
+		GARCH persistence, daily & 0.90 & 0.74 & 1.00 & 19 above 0.90\\
+		GARCH persistence, weekly & 0.82 & 0.25 & 1.00 & 10 above 0.90\\
+		GJR asymmetry $\gamma$ & $-0.02$ & $-0.16$ & 0.10 & 0 positive, 3 negative (5\%)\\
+		\midrule
+		Lag-1 autocorrelation & 0.04 & $-0.12$ & 0.25 & 26 significant (20 positive)\\
+		Variance-ratio statistic $z^{*}$, $q=2$ & 1.39 & $-4.2$ & 7.3 & 17 reject random walk\\
+		\bottomrule
+	\end{tabular}
+	\end{singlespace}
+\end{table}
+
+\textbf{Liquidity.} Zero-volume days are almost absent (median 0.09 per cent of days), but the median
+stock's closing price is unchanged on 44 per cent of trading days. Stocks therefore trade, but in
+quantities that often leave the closing price unchanged; trading is also episodic, with a typical
+day's volume only 38 per cent of the average day's. Figure~\ref{fig:zero} shows that until 2017 banks
+and other stocks had similar zero-return shares, between 9 and 19 per cent. From 2018 the two groups
+diverged: the median non-bank stock's share rose to about 70 per cent in 2019 and 82 per cent in 2025,
+while the median bank's stayed between 13 and 28 per cent. The NGX has become a two-tier market in
+which bank shares have daily price discovery and most other large stocks do not.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.95\textwidth]{fig1_zero_returns.pdf}
+	\caption{Share of trading days with a zero return, median across NGX-30 members, banks and other
+		sectors, 2012--2025}
+	\label{fig:zero}
+\end{figure}
+
+\textbf{Volatility.} Volatility is persistent: the median daily GARCH(1,1) persistence is 0.90, which
+implies a half-life of about seven trading days, and 19 of the 37 stocks exceed 0.90. With weekly
+returns, which are less affected by stale prices and price limits, median persistence falls to 0.82,
+so part of the daily persistence reflects microstructure rather than fundamental clustering. There is
+no leverage effect: the GJR coefficient $\gamma$ is not significantly positive for any stock and is
+significantly negative for three (TotalEnergies, Presco and Conoil), and the asymmetric model improves
+the Akaike information criterion for only 14 stocks.
+
+\textbf{Efficiency.} The augmented Dickey--Fuller test fails to reject a unit root in log prices for
+36 of the 37 stocks, so prices behave like random walks in levels. Returns are nevertheless
+predictable in the short run: lag-one autocorrelation is significant for 26 stocks (positive for 20),
+and the variance-ratio test rejects the random walk for 17 stocks at $q=2$, 14 at $q=5$ and 11 at
+$q=10$, mostly with $VR(q)>1$. The rank correlation between a stock's zero-return share and its
+autocorrelation is only $-0.07$, so stale prices do not explain all of the dependence.
+
+\textbf{Correlation structure.} Table~\ref{tab:rq1_corr} and Figure~\ref{fig:corrfreq} show that daily
+correlations understate co-movement. Across 702 pairs, the mean correlation is 0.08 with daily returns,
+0.15 with weekly returns and 0.23 with monthly returns. Bank pairs are the most correlated at every
+frequency. The average pairwise correlation in rolling 126-day windows is 0.14 in the most volatile
+fifth of windows and 0.08 in the rest, and the correlation between the rolling average correlation and
+composite volatility is 0.83 (Figure~\ref{fig:rollcorr}): diversification is weakest when it is most
+needed.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Pairwise correlations by sampling frequency}
+	\label{tab:rq1_corr}
+	\begin{singlespace}
+	\small
+	\begin{tabular}{@{}lrrrrrr@{}}
+		\toprule
+		Frequency & Pairs & Mean & Median & Share $>0.30$ & Bank pairs & Other pairs\\
+		\midrule
+		Daily & 702 & 0.079 & 0.064 & 2.7\% & 0.256 & 0.063\\
+		Weekly & 702 & 0.151 & 0.148 & 8.7\% & 0.372 & 0.133\\
+		Monthly & 666 & 0.227 & 0.243 & 32.0\% & 0.432 & 0.209\\
+		\bottomrule
+	\end{tabular}
+	\end{singlespace}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.95\textwidth]{fig2_correlation_frequency.pdf}
+	\caption{Distribution of pairwise correlations at daily, weekly and monthly frequency}
+	\label{fig:corrfreq}
+\end{figure}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.95\textwidth]{fig3_rolling_correlation.pdf}
+	\caption{Average pairwise correlation among index members (126-day windows) and composite
+		volatility}
+	\label{fig:rollcorr}
+\end{figure}
+
+\textbf{Pricing of illiquidity.} Table~\ref{tab:rq1_fmb} reports the Fama--MacBeth regressions of
+Equation~(\ref{eq:fmb}) over 164 months. Neither the Amihud ratio ($t=1.28$) nor the zero-return share
+($t=0.23$) significantly predicts next-month returns, so illiquidity is not priced in the
+cross-section of NGX-30 stocks.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Fama--MacBeth regressions of next-month returns on liquidity characteristics}
+	\label{tab:rq1_fmb}
+	\begin{singlespace}
+	\small
+	\begin{tabular}{@{}lrr@{}}
+		\toprule
+		Variable (standardised) & Mean coefficient (\%) & Newey--West $t$\\
+		\midrule
+		Intercept & 1.95 & 2.98\\
+		Log Amihud ratio & 0.35 & 1.28\\
+		Zero-return share & 0.05 & 0.23\\
+		Return, current month & $-0.17$ & $-0.55$\\
+		Volatility, current month & 0.18 & 0.57\\
+		\bottomrule
+	\end{tabular}
+	\end{singlespace}
+\end{table}
+
+\textbf{Currency-adjusted performance.} Table~\ref{tab:rq1_fx} and Figure~\ref{fig:currency} compare
+the equal-weighted NGX-30 composite in naira and in US dollars with global benchmarks. Over 2012--2025
+the composite earned 28.2 per cent a year in naira with a Sharpe ratio of 1.62, but 8.4 per cent a year
+in US dollars with a Sharpe ratio of 0.44, below that of the S\&P 500 (0.80). Conversion also raises
+volatility from 16 to 27 per cent and introduces strong negative skewness, because devaluations arrive
+as large one-day falls. The gap between the two currencies is concentrated in the devaluation periods:
+in June 2023 to December 2025 the composite earned 73.3 per cent a year in naira but only 7.8 per cent
+in dollars.
+
+\begin{table}[htbp]
+	\centering
+	\caption{NGX-30 equal-weighted composite in naira and US dollars versus global benchmarks}
+	\label{tab:rq1_fx}
+	\begin{singlespace}
+	\footnotesize
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabular}{@{}llrrrr@{}}
+		\toprule
+		Period & Series & CAGR (\%) & Vol.\ (\%) & Sharpe & Max.\ DD (\%)\\
+		\midrule
+		\multirow{4}{*}{2012--2025} & NGX composite, NGN & 28.2 & 16.1 & 1.62 & $-52.4$\\
+		& NGX composite, USD & 8.4 & 27.2 & 0.44 & $-71.8$\\
+		& S\&P 500, USD & 12.8 & 16.8 & 0.80 & $-33.9$\\
+		& MSCI EM ETF, USD & 4.7 & 19.9 & 0.33 & $-39.8$\\
+		\midrule
+		2012--2015 & Composite, NGN / USD & 27.0 / 19.9 & 17.8 / 23.4 & 1.43 / 0.89 & \\
+		2016--2019 & Composite, NGN / USD & 9.9 / $-6.4$ & 15.3 / 25.6 & 0.69 / $-0.12$ & \\
+		2020--Jun 2023 & Composite, NGN / USD & 23.8 / 14.6 & 14.4 / 21.0 & 1.55 / 0.76 & \\
+		Jun 2023--2025 & Composite, NGN / USD & 73.3 / 7.8 & 16.8 / 39.8 & 3.35 / 0.40 & \\
+		\bottomrule
+	\end{tabular}
+	\end{singlespace}
+	\vspace{2pt}
+	{\footnotesize\singlespacing\raggedright Sharpe ratios use a zero risk-free rate. US-dollar returns use the cleaned daily
+	naira--dollar rate (Section~\ref{sec:data_quality}).\par}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.95\textwidth]{fig_currency_wealth.pdf}
+	\caption{Growth of one unit invested in the NGX-30 composite in naira and in US dollars, and in
+		global benchmarks, 2012--2025 (log scale; shading marks the 2016 and 2023--2024 devaluations)}
+	\label{fig:currency}
+\end{figure}
+
+\textbf{Test of H$_{01}$.} Table~\ref{tab:h01} reports the stock-level tests after Holm adjustment across
+the 37 stocks. Normality is rejected for all 37 stocks, conditional heteroskedasticity is present in all
+37, and serial correlation is significant for 21 (57 per cent).
+
+\begin{table}[htbp]
+	\centering
+	\caption{Test of H$_{01}$: stock-level tests with Holm adjustment (5\% level, 37 stocks)}
+	\label{tab:h01}
+	\begin{singlespace}
+	\small
+	\begin{tabular}{@{}lccc@{}}
+		\toprule
+		Null hypothesis (per stock) & Test & Stocks rejected & Share\\
+		\midrule
+		Returns are normally distributed & Jarque--Bera & 37 & 100\%\\
+		Returns are serially uncorrelated & Ljung--Box $Q(10)$ & 21 & 57\%\\
+		No conditional heteroskedasticity & ARCH-LM (5 lags) & 37 & 100\%\\
+		\bottomrule
+	\end{tabular}
+	\end{singlespace}
+\end{table}
+
+\textbf{Decision on H$_{01}$:} each component of the null hypothesis is rejected for a majority of stocks,
+so \textbf{H$_{01}$ is rejected}. NGX-30 returns are non-normal, heavy-tailed, conditionally
+heteroskedastic and, for most stocks, serially dependent.
+
+\subsection{Research Question Two: GAT Stock Pre-Selection}
+\label{sec:res_rq2}
+
+Table~\ref{tab:rq2_annual} reports the mean monthly information coefficient (IC) and top-minus-bottom
+quintile spread of each model in each test year, and Figure~\ref{fig:ic} plots the ICs. Over the 68 test
+months, the Random Forest has the highest mean IC (0.066), followed by the GAT (0.042), while momentum
+has a negative mean IC ($-0.030$). The GAT has the highest mean quintile spread (1.87 per cent a month),
+narrowly ahead of the Random Forest (1.75 per cent) and well ahead of momentum (0.61 per cent). The
+rankings vary from year to year: the GAT's IC is negative in 2020 and close to zero in four of the seven
+years, its best year is 2022, and momentum, the weakest model overall, is the best in 2023 and 2024.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Pre-selection performance by test year: mean monthly IC and quintile spread (\%)}
+	\label{tab:rq2_annual}
+	\begin{singlespace}
+	\small
+	\begin{tabular}{@{}lcrrrrrr@{}}
+		\toprule
+		& & \multicolumn{3}{c}{Information coefficient} & \multicolumn{3}{c}{Quintile spread (\%)}\\
+		\cmidrule(lr){3-5}\cmidrule(l){6-8}
+		Test year & Months & GAT & Momentum & RF & GAT & Momentum & RF\\
+		\midrule
+		2019 & 11 & 0.024 & $-0.088$ & 0.032 & $-0.03$ & $-0.42$ & 3.26\\
+		2020 & 9 & $-0.056$ & $-0.087$ & 0.071 & $-3.14$ & $-3.53$ & 1.02\\
+		2021 & 12 & 0.020 & $-0.118$ & $-0.007$ & 0.99 & $-1.94$ & 2.04\\
+		2022 & 11 & 0.187 & $-0.044$ & 0.224 & 7.27 & $-1.45$ & 5.66\\
+		2023 & 6 & 0.015 & 0.035 & $-0.017$ & 0.17 & 4.71 & 0.71\\
+		2024 & 10 & 0.051 & 0.130 & 0.056 & 3.14 & 6.91 & $-2.15$\\
+		2025 & 9 & 0.022 & 0.013 & 0.076 & 3.47 & 2.20 & 0.50\\
+		\midrule
+		All months & 68 & 0.042 & $-0.030$ & 0.066 & 1.87 & 0.61 & 1.75\\
+		\bottomrule
+	\end{tabular}
+	\end{singlespace}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.95\textwidth]{fig_ic_by_year.pdf}
+	\caption{Mean monthly rank information coefficient of each pre-selection model by test year}
+	\label{fig:ic}
+\end{figure}
+
+\textbf{Test of H$_{02}$.} Table~\ref{tab:h02} reports the paired HAC tests. The GAT's IC exceeds that of
+momentum by 0.072 a month ($t=1.92$, $p=0.059$), which is not significant at the 5 per cent level and
+becomes $p=0.118$ after Holm adjustment. Its IC is lower than that of the Random Forest by 0.024
+($p=0.25$), and neither spread difference is close to significance. Tested against zero, only the Random
+Forest's mean IC is significant ($t=3.25$, $p=0.002$); the GAT's is marginal ($t=1.83$, $p=0.072$).
+
+\begin{table}[htbp]
+	\centering
+	\caption{Test of H$_{02}$: paired HAC tests of GAT minus baseline (68 months)}
+	\label{tab:h02}
+	\begin{singlespace}
+	\small
+	\begin{tabular}{@{}llrrrr@{}}
+		\toprule
+		Measure & Comparison & Mean difference & HAC $t$ & $p$ & Holm $p$\\
+		\midrule
+		IC & GAT $-$ Momentum & 0.072 & 1.92 & 0.059 & 0.118\\
+		IC & GAT $-$ Random Forest & $-0.024$ & $-1.17$ & 0.247 & 0.247\\
+		Spread & GAT $-$ Momentum & 1.25 pp & 0.76 & 0.453 & 0.906\\
+		Spread & GAT $-$ Random Forest & 0.12 pp & 0.10 & 0.920 & 0.920\\
+		\bottomrule
+	\end{tabular}
+	\end{singlespace}
+\end{table}
+
+\textbf{Decision on H$_{02}$:} no adjusted $p$-value is below 0.05, so \textbf{H$_{02}$ is not rejected}. In
+the prototype, GAT pre-selection does not predict the cross-section of NGX returns significantly better
+than momentum or the Random Forest.
+
+\subsection{Research Question Three: PPO Portfolio Allocation}
+\label{sec:res_rq3}
+
+Table~\ref{tab:rq3_pooled} reports the performance of the three allocation strategies over the 68
+stitched test months, net of a cost of 10 basis points per unit traded, and Figure~\ref{fig:alloc} shows
+their wealth paths and turnover. The three strategies end with similar wealth. PPO and the equally
+weighted portfolio are almost indistinguishable (Sharpe ratios 1.071 and 1.072), while the
+minimum-variance portfolio has a slightly higher CAGR but more volatility and a lower Sharpe ratio
+(1.024). The clearest difference is turnover: in months after the first month of each fold, the
+minimum-variance portfolio trades 32.9 per cent of its value a month, against 5.3 per cent for PPO and
+3.4 per cent for equal weight.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Allocation performance, 68 test months, net of 10 basis points per unit traded}
+	\label{tab:rq3_pooled}
+	\begin{singlespace}
+	\footnotesize
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabular}{@{}lrrrrrr@{}}
+		\toprule
+		& & & & Max. & \multicolumn{2}{c}{Turnover}\\
+		\cmidrule(l){6-7}
+		Strategy & CAGR & Volatility & Sharpe & drawdown & All & Rebalancing\\
+		\midrule
+		PPO & 25.6\% & 24.1\% & 1.071 & $-39.9$\% & 15.1\% & 5.3\%\\
+		Minimum variance & 26.4\% & 26.3\% & 1.024 & $-40.5$\% & 39.8\% & 32.9\%\\
+		Equal weight & 25.4\% & 24.0\% & 1.072 & $-39.6$\% & 13.4\% & 3.4\%\\
+		\bottomrule
+	\end{tabular}
+	\end{singlespace}
+	\vspace{2pt}
+	{\footnotesize\singlespacing\raggedright Turnover is the monthly sum of absolute weight changes (Equation~(\ref{eq:turnover})).
+	\enquote{All} includes the first month of each fold, in which every strategy is bought from cash;
+	\enquote{rebalancing} excludes those seven months.\par}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{fig_allocation_wealth.pdf}
+	\caption{Growth of one naira (net of 10 basis points per unit traded) and monthly turnover of the
+		allocation strategies over the 68 stitched test months, 2019--2025}
+	\label{fig:alloc}
+\end{figure}
+
+Annual results (Table~\ref{tab:rq3_annual}) show that PPO's return is within one percentage point of the
+equally weighted portfolio's in every year, while the minimum-variance portfolio differs by up to 19
+percentage points, doing better in 2020, 2021 and 2025 and worse in 2019, 2023 and 2024.
+Figure~\ref{fig:costs} shows that the performance of all three strategies declines as costs rise, but
+that the minimum-variance portfolio, which trades most, falls fastest: its CAGR is the highest at 5
+basis points and the lowest at 50 basis points.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Annual net returns of the allocation strategies (\%)}
+	\label{tab:rq3_annual}
+	\begin{singlespace}
+	\small
+	\begin{tabular}{@{}lrrrrrrr@{}}
+		\toprule
+		Strategy & 2019 & 2020 & 2021 & 2022 & 2023 & 2024 & 2025\\
+		\midrule
+		PPO & $-14.0$ & $-7.3$ & 11.5 & 32.9 & 63.9 & 108.8 & 40.5\\
+		Minimum variance & $-20.0$ & 1.9 & 18.1 & 33.0 & 44.1 & 102.6 & 52.8\\
+		Equal weight & $-13.7$ & $-7.3$ & 11.4 & 32.2 & 63.0 & 108.2 & 40.6\\
+		\bottomrule
+	\end{tabular}
+	\end{singlespace}
+	\vspace{2pt}
+	{\footnotesize\singlespacing\raggedright Compound returns over the test months of each year (6 to 12 months).\par}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.7\textwidth]{fig_cost_sensitivity.pdf}
+	\caption{CAGR of the allocation strategies at different transaction-cost levels}
+	\label{fig:costs}
+\end{figure}
+
+\textbf{Test of H$_{03}$.} Table~\ref{tab:h03} reports the tests of equal Sharpe ratios. Neither difference
+is close to significance under the Jobson--Korkie--Memmel test or the HAC test of Ledoit and Wolf, and
+the bootstrap interval for the difference between PPO and equal weight, $[-0.014, 0.011]$, is very
+narrow around zero. PPO's turnover is significantly lower than that of the minimum-variance portfolio
+($t=-6.84$) and slightly but significantly higher than that of equal weight ($t=9.86$).
+
+\begin{table}[htbp]
+	\centering
+	\caption{Test of H$_{03}$: equality of annualised Sharpe ratios (68 months, net of 10 basis points)}
+	\label{tab:h03}
+	\begin{singlespace}
+	\footnotesize
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabular}{@{}lrrrrr@{}}
+		\toprule
+		& & \multicolumn{3}{c}{$p$-value} & \\
+		\cmidrule(lr){3-5}
+		Comparison & Difference & JK--Memmel & Ledoit--Wolf & Holm & 95\% bootstrap CI\\
+		\midrule
+		PPO $-$ minimum variance & 0.048 & 0.857 & 0.827 & 1.000 & $[-0.372, 0.519]$\\
+		PPO $-$ equal weight & $-0.001$ & 0.934 & 0.909 & 1.000 & $[-0.014, 0.011]$\\
+		\bottomrule
+	\end{tabular}
+	\end{singlespace}
+\end{table}
+
+\textbf{Decision on H$_{03}$:} \textbf{H$_{03}$ is not rejected}. The prototype PPO agent does not achieve a
+significantly different risk-adjusted return from either benchmark; it matches equal weight and trades far
+less than the minimum-variance portfolio.
+
+\subsection{Research Question Four: Incremental Value of News Sentiment}
+\label{sec:res_rq4}
+
+Table~\ref{tab:rq4_main} reports the sentiment ablation. In the primary window, 2021--2025, price-only
+momentum compounds at 53.0 per cent a year against 51.2 per cent for the blend of momentum and
+sentiment, with almost identical Sharpe ratios (1.427 and 1.420); the blend trades more (49.0 against
+43.1 per cent one-way turnover a month). The paired difference is $-1.39$ percentage points a year, with
+a 95 per cent HAC interval of $[-11.1, +8.3]$ and $t=-0.28$ ($p\approx0.78$). Over 2012--2025 the
+difference is $-0.06$ percentage points ($t=-0.03$), because in 66.9 per cent of months the two
+portfolios hold exactly the same stocks: before 2021 too few stocks have recent news for sentiment to
+change the selection. The equally weighted portfolio has the highest Sharpe ratio in both periods.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Sentiment ablation: portfolio results gross of costs}
+	\label{tab:rq4_main}
+	\begin{singlespace}
+	\footnotesize
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabular}{@{}llrrrrr@{}}
+		\toprule
+		Period & Strategy & CAGR & Volatility & Sharpe & Max.\ DD & Turnover\\
+		\midrule
+		\multirow{3}{*}{\shortstack[l]{2021--2025\\(60 months)}}
+		& Price-only momentum & 53.0\% & 33.9\% & 1.427 & $-25.3$\% & 43.1\%\\
+		& Momentum + sentiment & 51.2\% & 33.1\% & 1.420 & $-23.6$\% & 49.0\%\\
+		& Equal weight & 38.1\% & 21.3\% & 1.636 & $-19.0$\% & 1.9\%\\
+		\midrule
+		\multirow{3}{*}{\shortstack[l]{2012--2025\\(166 months)}}
+		& Price-only momentum & 8.8\% & 33.2\% & 0.409 & $-84.9$\% & 48.2\%\\
+		& Momentum + sentiment & 8.8\% & 32.8\% & 0.413 & $-84.7$\% & 50.7\%\\
+		& Equal weight & 11.6\% & 25.8\% & 0.553 & $-75.0$\% & 2.8\%\\
+		\bottomrule
+	\end{tabular}
+	\end{singlespace}
+	\vspace{2pt}
+	{\footnotesize\singlespacing\raggedright Turnover is one-way ($\tfrac{1}{2}TO_t$), as defined for this analysis in
+	Section~\ref{sec:methods_rq4}.\par}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{fig2_wealth.pdf}
+	\caption{Growth of one naira, January 2021 to December 2025, gross of costs}
+	\label{fig:sent_wealth}
+\end{figure}
+
+Figure~\ref{fig:sent_wealth} shows that the two momentum portfolios track each other closely until
+2025, when price-only momentum pulls slightly ahead. Across the robustness grid (Figure~\ref{fig:robust}),
+the sentiment increment in 2021--2025 is negative in 15 of 16 specifications; four are nominally
+significant, all negative, and none passes the Bonferroni threshold ($|t|>2.96$; the most extreme is
+$-2.82$). Sentiment alone ($\omega=1$) is clearly worse than momentum, with CAGRs of 22 to 32 per cent.
+Over 2012--2025 the estimates are small, of mixed sign and never significant.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.9\textwidth]{fig3_robustness.pdf}
+	\caption{HAC $t$-statistics of the sentiment increment across blend weights and look-back windows}
+	\label{fig:robust}
+\end{figure}
+
+\textbf{Decision on H$_{04}$:} the increment is not significantly different from zero in the primary
+window, in the full sample or in any robustness specification after correction, so \textbf{H$_{04}$ is not
+rejected}. Headline sentiment scored with VADER does not improve NGX momentum portfolios.
+
+% ------------------------------------------------------------------
+\section{Discussion of Findings}
+\label{sec:discussion}
+
+Table~\ref{tab:hyp_summary} summarises the decisions. One of the four null hypotheses is rejected: the
+NGX violates the distributional assumptions of classical portfolio methods. The other three are not
+rejected: in the prototype, neither graph-based pre-selection, nor reinforcement-learning allocation,
+nor news sentiment improves on the corresponding benchmark by a statistically significant margin.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Summary of hypothesis decisions}
+	\label{tab:hyp_summary}
+	\begin{singlespace}
+	\small
+	\begin{tabular}{@{}lp{6.2cm}p{4.2cm}l@{}}
+		\toprule
+		& Null hypothesis & Key evidence & Decision\\
+		\midrule
+		H$_{01}$ & NGX-30 returns are normal, serially uncorrelated and homoskedastic & JB and ARCH-LM: 37 of 37; Ljung--Box: 21 of 37 & Rejected\\
+		H$_{02}$ & GAT predicts no better than momentum or Random Forest & Holm $p=0.118$ and $0.247$ (IC) & Not rejected\\
+		H$_{03}$ & PPO's Sharpe ratio equals the benchmarks' & Holm $p=1.000$ for both & Not rejected\\
+		H$_{04}$ & Sentiment does not change portfolio returns & $t=-0.28$, $p\approx0.78$ & Not rejected\\
+		\bottomrule
+	\end{tabular}
+	\end{singlespace}
+\end{table}
+
+\subsection{Discussion of Research Question One}
+\label{sec:disc_rq1}
+
+The rejection of H$_{01}$ is consistent with the heavy tails and volatility clustering documented for
+frontier and African markets \citep{aslam2023investigating,aawaar2023equity} and with time-varying tail
+risk \citep{nicolau2023tail}. Three findings go beyond that literature. First, NGX skewness is
+uniformly positive, so the downside-focused risk measures that motivate much portfolio research matter
+less here than the tendency of thinly traded stocks to jump upwards. Second, liquidity risk on the NGX
+takes the form of stale prices rather than missing trades, and since 2018 it has divided the market
+into a liquid banking tier and an illiquid remainder. Stale prices bias daily correlations downwards,
+as predicted by the Epps effect \citep{epps1979comovements,chang2021epps}, and make the most illiquid
+stocks look riskless to daily VaR. Third, illiquidity is not priced in the cross-section, unlike the
+time-varying premium found in the United States \citep{amihud2021pricing} but consistent with evidence
+that the premium depends on investors' horizons in less developed markets \citep{sterenczak2024illiquidity}.
+The absence of a leverage effect, unlike the asymmetric volatility found in many markets, suggests that
+symmetric GARCH specifications are adequate for NGX stocks.
+
+The currency results bear directly on the case for frontier-market investment \citep{thomas2022role}.
+Most of the composite's naira premium compensates for the depreciation of the naira, and conversion
+nearly doubles volatility and makes returns strongly negatively skewed. The regime-dependence of stock
+and currency markets found by \citet{korley2021regime} is evident in the concentration of currency
+losses in 2016 and 2023--2024. These findings translate into design requirements for the framework:
+ranking rather than return targets (because of heavy tails), lower-frequency or adjusted correlation
+estimates for graphs and covariances (because of the Epps effect), explicit handling of stocks with
+stale prices, and evaluation in both naira and US dollars.
+
+\subsection{Discussion of Research Question Two}
+\label{sec:disc_rq2}
+
+The failure to reject H$_{02}$ contrasts with the gains reported for graph attention models in larger
+markets \citep{feng2022relation,song2023stock,lei2024drgat}. The findings of RQ1 offer an explanation.
+The graph of the prototype is built from 60 sessions of daily correlations, which on the NGX are low
+(mean 0.08) and understate the true co-movement by about two-thirds; with a threshold of 0.30, most
+stocks outside the banking cluster have few genuine neighbours, so the attention mechanism has little
+relational information to exploit. The strong performance of the Random Forest is consistent with
+cross-sectional studies in which tree ensembles perform well in emerging markets
+\citep{hanauer2023machine,leippold2022machine}, and shows that the information in the six price and
+volume features is better captured by non-linear interactions among a stock's own features than by
+its neighbours' features. The year-to-year instability of all models, with momentum the weakest overall
+yet the best in 2023--2024, agrees with the adaptive markets view of predictability that comes and goes
+\citep{lo2004adaptive,ronkko2024adaptive}, and underlines the value of the multi-year walk-forward
+design. The GAT's quintile spread is the highest of the three models, and its IC is marginally
+significant, so the result is a failure to demonstrate superiority rather than evidence of failure; the
+extensions planned for the graph (weekly or monthly correlations, sector edges and multiple seeds) address
+the weaknesses identified here.
+
+\subsection{Discussion of Research Question Three}
+\label{sec:disc_rq3}
+
+The failure to reject H$_{03}$ is consistent with the difficulty of beating the equally weighted
+portfolio documented by \citet{gelmini2024equally}. The narrow bootstrap interval around zero for the
+difference between PPO and equal weight indicates that, with 2,048 training steps per fold, the agent
+has learned a policy close to uniform weighting; this is the sensitivity to training budget and reward
+design emphasised in the RL literature \citep{hambly2023recent,espiga2024}. Two results are nevertheless
+useful. First, the agent matches the best benchmark while trading far less than the minimum-variance
+portfolio, whose weights are unstable because covariance estimates are noisy \citep{lolic2024}; on a
+market with high trading costs, this matters, as the cost-sensitivity results show. Second, the
+equivalence of the two simple strategies and the agent defines a clear target for the final study:
+longer training, a risk-adjusted reward, multiple seeds and restriction of the agent's universe to the
+stocks selected by the first stage (Objective~5).
+
+\subsection{Discussion of Research Question Four}
+\label{sec:disc_rq4}
+
+The failure to reject H$_{04}$ differs from studies that find news sentiment predictive in Europe, the
+United States and other large markets \citep{gambarelli2025news,katsafados2023twitter,deveikyte2022} and
+from the positive link between survey-based sentiment and aggregate Nigerian returns found by
+\citet{john2022}. Three explanations are consistent with the evidence. First, coverage: even in
+2021--2025 only about seven of 36 eligible stocks have a recent headline in a typical month, so the blend
+mostly reshuffles a few large, well-followed stocks whose news is already in the price. Second,
+measurement: VADER is a general-purpose lexicon, and finance-specific and machine-learning measures
+capture sentiment better \citep{frankel2022disclosure,chiu2025finance}. Third, timing: a 30-day average
+aligned to a monthly holding period may be too slow for news that the market prices within days. In
+terms of theory, the result is consistent with semi-strong efficiency \citep{fama1970} with respect to
+the information tested, but, as the adaptive markets view implies, not with the absence of exploitable
+information in general. For the framework, the result argues against adding lexicon sentiment as a
+ranking input, since it raises turnover without improving returns.
+
+\subsection{Statistical Power of the Tests}
+\label{sec:disc_power}
+
+A failure to reject a null hypothesis is evidence of no effect only if the test could have detected
+an effect of meaningful size. Table~\ref{tab:power} reports, for each comparison, the minimum
+detectable effect (MDE): the smallest true difference that a two-sided test at the 5 per cent level
+would detect with 80 per cent probability, $\mathrm{MDE}=(z_{0.975}+z_{0.80})\,\widehat{\mathrm{se}}
+\approx 2.80\,\widehat{\mathrm{se}}$, where $\widehat{\mathrm{se}}$ is the standard error implied by the
+test reported in Section~\ref{sec:analysis_results}.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Minimum detectable effects of the tests of H$_{02}$--H$_{04}$ (5\% level, 80\% power)}
+	\label{tab:power}
+	\begin{singlespace}
+	\footnotesize
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabular}{@{}llrrrr@{}}
+		\toprule
+		& & & & \multicolumn{2}{c}{MDE}\\
+		\cmidrule(l){5-6}
+		Hypothesis & Comparison and measure & Observed & SE & 68 months & 120 months\\
+		\midrule
+		H$_{02}$ & GAT $-$ Momentum, monthly IC & 0.072 & 0.037 & 0.104 & 0.079\\
+		H$_{02}$ & GAT $-$ Random Forest, monthly IC & $-0.024$ & 0.021 & 0.058 & 0.044\\
+		H$_{02}$ & GAT $-$ Momentum, spread (pp a month) & 1.25 & 1.66 & 4.65 & 3.50\\
+		H$_{02}$ & GAT $-$ Random Forest, spread (pp a month) & 0.12 & 1.16 & 3.26 & 2.45\\
+		H$_{03}$ & PPO $-$ minimum variance, annual Sharpe & 0.048 & 0.218 & 0.611 & 0.460\\
+		H$_{03}$ & PPO $-$ equal weight, annual Sharpe & $-0.001$ & 0.006 & 0.017 & 0.013\\
+		H$_{04}$ & Blend $-$ momentum, annual return (pp) & $-1.39$ & 4.93 & 13.8$^{a}$ & ---\\
+		\bottomrule
+	\end{tabular}
+	\end{singlespace}
+	\vspace{2pt}
+	{\footnotesize\singlespacing\raggedright The 120-month column assumes the extended test period of
+	Section~\ref{sec:analysis_plan}, with standard errors scaled by $\sqrt{68/120}$. $^{a}$~60 months,
+	2021--2025; the sentiment test cannot be extended backwards because news coverage before 2021 is
+	sparse.\par}
+\end{table}
+
+The power of the tests differs sharply between comparisons. The test of PPO against equal weight is
+powerful: because the two return series move almost together, a difference in Sharpe ratio of 0.017
+would be detected, so the non-rejection is strong evidence that the prototype agent behaves like the
+equally weighted portfolio. The other tests are weak. For the GAT to be shown better than the Random
+Forest, its monthly IC would have to exceed the Random Forest's by about 0.06, that is, reach about
+0.12 against an observed 0.042; the PPO agent would have to beat the minimum-variance portfolio by about
+0.6 in annual Sharpe ratio; and sentiment would have to add about 14 percentage points a year. Effects of
+the size reported for ML models in larger markets would not be detected. The non-rejections of H$_{02}$,
+of H$_{03}$ against minimum variance and of H$_{04}$ are therefore best read as an absence of evidence of
+large improvements, not as evidence that no improvement exists. Two remedies follow: more test months,
+and models whose effects, if real, are larger. Both are part of the analysis plan for the final runs
+(Section~\ref{sec:analysis_plan}).
+
+\subsection{Implications for the Framework and Shortcomings}
+\label{sec:disc_overall}
+
+Taken together, the results show that the characteristics measured in RQ1 shape the performance of
+every model: stale prices weaken the correlation graph of the GAT, the costliness of trading favours the
+low-turnover policies, and sparse news coverage limits the value of sentiment. The prototype results
+also have shortcomings. Returns are price-only and in nominal naira; the model pipeline does not yet
+apply the screen for impossible returns used in RQ1; each model is trained with a single seed; the PPO
+training budget is small; the sentiment ablation does not yet impose point-in-time membership; and the
+annual test windows are short (6 to 12 months). These are addressed in the work plan in
+Appendix~\ref{app:workplan} and are discussed further in Section~\ref{sec:limitations}.

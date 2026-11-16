@@ -24,6 +24,8 @@ NEWS_PATH = (
     / "sentiment"
     / "google_news_headlines.csv"
 )
+# GSK's only price file is a GSK plc depositary-receipt series, not the NGX-listed stock.
+EXCLUDED_TICKERS = ["GSK"]
 TABLE_DIR = ROOT / "results" / "tables"
 FIGURE_DIR = ROOT / "results" / "figures"
 TOP_FRACTION = 0.20
@@ -102,6 +104,7 @@ def run_analysis(
     daily_returns = pd.read_csv(RETURNS_PATH, index_col=0, parse_dates=True)
     daily_returns = daily_returns.apply(pd.to_numeric, errors="coerce").sort_index()
     daily_returns = daily_returns.replace([np.inf, -np.inf], np.nan)
+    daily_returns = daily_returns.drop(columns=EXCLUDED_TICKERS, errors="ignore")
     tickers = daily_returns.columns.astype(str).tolist()
     ticker_articles, daily_sentiment = load_ticker_sentiment(tickers)
     ticker_articles = ticker_articles.loc[

@@ -1,0 +1,70 @@
+% APPENDIX C — model settings and reproducibility
+\chapter[MODEL HYPERPARAMETERS AND CODE AVAILABILITY]{Model Hyperparameters and Code Availability}
+\label{app:hyperparameters}
+
+\section*{C.1 Model and Test Settings}
+
+The PPO hyperparameters are given in Table~\ref{tab:ppo_hyper}. Table~\ref{tab:settings} lists the
+settings of the other models and tests. All settings are those of the prototype runs reported in
+Chapter Four.
+
+\begin{singlespace}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{10.6cm}@{}}
+	\caption{Model and test settings}\label{tab:settings}\\
+	\toprule
+	Component & Settings\\
+	\midrule
+	\endfirsthead
+	\toprule
+	Component & Settings\\
+	\midrule
+	\endhead
+	\bottomrule
+	\endfoot
+	Features & Previous-day return; 20- and 60-session momentum; 20- and 60-session volatility (minimum 15 and 40 observations); log volume standardised over 20 sessions; standardised with training-fold mean and standard deviation, clipped to $[-8, 8]$\\
+	Graph & Pearson correlation of daily returns over the previous 60 sessions (at least 30 overlapping observations); edge if $|\rho|\ge0.30$, at most five neighbours per stock, symmetric, with self-loops\\
+	GAT & Two GATConv layers: 16 hidden units, 2 heads (concatenated) then 1 head; ELU activations; dropout 0.15; linear output; MSE loss on next-month return ranks; Adam, learning rate 0.003, weight decay $10^{-4}$; at most 60 epochs, early stopping after 8 epochs without validation improvement; seed 42\\
+	Random Forest & 150 trees, minimum leaf size 5, 80\% of features per split; seed 42 plus the test year\\
+	Momentum baseline & Rank by 60-session momentum\\
+	PPO environment & Monthly steps; state of features, membership flags, previous weights, 20-session market return and eligible share; softmax mapping of actions with a 20\% cap; reward net of 10 basis points per unit traded\\
+	Minimum variance & Sample covariance of the last 36 monthly returns (at least 12) plus $10^{-5}I$; SLSQP; long-only, fully invested, 20\% cap\\
+	Sentiment ablation & VADER compound score of headline titles; 30-day look-back; top fifth by rank; blend weight 0.5; robustness grid of weights $\{0.25, 0.5, 0.75, 1\}$ and look-backs of 14, 30, 60 and 90 days\\
+	Walk-forward folds & Test years 2019--2025; GAT and Random Forest trained on labels to year $y-2$, validated on $y-1$; PPO trained to $y-1$; months with fewer than five eligible stocks excluded\\
+	Inference & Newey--West standard errors with 3 lags; Holm adjustment within each hypothesis; Jobson--Korkie test with Memmel correction; Ledoit--Wolf HAC test; circular block bootstrap with 10,000 resamples and blocks of 3 months\\
+	Exchange rate & Yahoo Finance NGN=X; quotes more than 20\% from the 11-day rolling median removed; jumps of more than 8\% that reverse within 10 trading days removed; previous rate carried forward\\
+\end{longtable}
+\end{singlespace}
+
+\section*{C.2 Software}
+
+The analysis is carried out in Python 3.14 with pandas 3.0, NumPy 2.4, SciPy 1.17, statsmodels 0.14,
+arch 8.0 (GARCH models), scikit-learn 1.9 (Random Forest), PyTorch 2.14 with PyTorch Geometric 2.8
+(GAT), Stable-Baselines3 2.9 with Gymnasium (PPO), vaderSentiment (sentiment scoring) and yfinance
+(exchange rate and benchmarks). The report is typeset in \LaTeX{} with biblatex-apa. The robo-advisory
+prototype uses a Next.js web application and a FastAPI inference service.
+
+\section*{C.3 Code Availability and Reproduction}
+
+The code, processed data and result tables are kept in the project repository
+(\url{https://github.com/isichei-nnamdi/phd-research-portfolio-optimization}). The results in Chapter Four
+are reproduced, from the repository root, by running the following scripts in order:
+
+\begin{singlespace}
+\small
+\begin{enumerate}
+	\item \nolinkurl{scripts/prepare_model_data.py}: point-in-time panel and monthly snapshots;
+	\item \nolinkurl{scripts/build_daily_fx.py}: cleaned daily exchange rate;
+	\item \nolinkurl{scripts/rq4_journal_analysis.py} and \nolinkurl{scripts/rq1_hypothesis_tests.py}: RQ1;
+	\item \nolinkurl{scripts/train_gat_walkforward.py}: RQ2;
+	\item \nolinkurl{scripts/train_ppo_walkforward.py}: RQ3;
+	\item \nolinkurl{scripts/significance_tests.py}: tests of H$_{02}$ and H$_{03}$, followed by
+	\nolinkurl{scripts/power_analysis.py}: minimum detectable effects;
+	\item \nolinkurl{scripts/analyze_sentiment_increment.py}, once for the full sample and once with the
+	options \nolinkurl{--start-date 2021-01-01}, \nolinkurl{--end-date 2025-12-31} and
+	\nolinkurl{--output-suffix 2021_2025}, followed by \nolinkurl{scripts/sentiment_robustness.py}: RQ4;
+	\item \nolinkurl{PhD_Research_Proposal/progress_report_2/make_figures.py} and
+	\nolinkurl{make_appendix_b.py}: figures and Appendix~B.
+\end{enumerate}
+\end{singlespace}

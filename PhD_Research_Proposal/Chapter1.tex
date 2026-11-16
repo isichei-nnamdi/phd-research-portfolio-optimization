@@ -1,0 +1,385 @@
+% ============================================================
+% CHAPTER ONE: INTRODUCTION
+% Machine Learning-Enhanced Portfolio Optimisation for
+% Emerging Markets: A Two-Stage Approach for the NGX
+% Revised per NSUK SPGS 2023 Guidelines
+% ============================================================
+
+\chapter{Introduction}
+
+\section{Background to the Study}
+
+Portfolio optimisation has been a central preoccupation of financial theory since
+Markowitz (1952) established the mean-variance framework, which formalised the
+trade-off between expected return and risk through strategic asset allocation. Despite
+the enduring influence of this foundational contribution, traditional optimisation
+methods face formidable challenges in emerging markets characterised by pronounced
+volatility, severe liquidity constraints, persistent information asymmetry, and
+inadequate financial infrastructure \citep{gunjan2023}. These structural limitations
+reduce the practical utility of classical models in contexts where their underlying
+assumptions, such as normally distributed returns and stable covariance structures,
+are routinely violated.
+
+The Nigerian Stock Exchange (NGX), which ranks as Africa's second-largest bourse by
+market capitalisation, exemplifies both the opportunities and the constraints inherent
+in frontier and emerging equity markets. Despite representing a critical node in
+sub-Saharan Africa's financial architecture, the NGX remains substantially
+under-researched from a quantitative finance and computational perspective
+\citep{omorokunwa2023}. Its relatively thin trading volumes, high return volatility,
+and susceptibility to macroeconomic shocks create conditions that demand context-specific
+analytical frameworks rather than the uncritical transplantation of methods developed
+for deeper, more liquid markets.
+
+Recent advances in machine learning (ML) and artificial intelligence (AI) have opened
+new avenues for addressing precisely these challenges in portfolio management
+\citep{huang2024, lu2025}. Among the most promising developments are Graph Neural
+Networks (GNNs), which are capable of modelling complex relational structures among
+stocks, and Reinforcement Learning (RL) algorithms, which enable an agent to learn
+dynamic allocation strategies through interaction with historical market environments.
+These techniques have demonstrated superior performance in capturing non-linear
+relationships within financial data and in adapting to shifting market conditions
+\citep{orra2025}. However, the overwhelming majority of existing studies apply these
+methods to developed markets, such as the United States and Western Europe, or to
+large emerging economies such as China and India. African markets, including the NGX,
+remain largely outside the scope of this growing literature, constituting a significant
+gap that this study seeks to address \citep{okonkwo2022}.
+
+It is also worth noting that ML-based portfolio optimisation research typically treats
+either stock pre-selection or portfolio weight allocation as a standalone problem. As
+Huang et al. (2024) observed, the two stages of portfolio construction are rarely
+integrated within a coherent two-stage framework. This fragmentation is particularly
+costly in thin markets such as the NGX, where including illiquid stocks in an
+optimisation model without prior filtering can severely distort the resulting portfolio.
+Furthermore, although alternative data sources, including sentiment derived from
+financial news and social media, have been incorporated into portfolio models for
+developed markets, their potential remains largely unexplored in African contexts
+\citep{deveikyte2022}.
+
+The Nigerian financial market additionally presents macroeconomic characteristics
+that compound the challenges of portfolio construction. Chronic inflation, persistent
+currency devaluation, and oil-price-induced fiscal volatility have combined to produce
+an investment environment characterised by elevated uncertainty and intermittent
+capital flight \citep{john2022}. Fund managers and retail investors operating in this
+environment require sophisticated analytical tools tailored to these specific dynamics,
+rather than generic models calibrated on fundamentally different market conditions.
+
+Beyond macroeconomic volatility, the infrastructure constraints endemic to Nigerian
+markets, which include limited availability of clean historical data, inconsistent
+internet connectivity, and restricted computational resources at the firm level
+\citep{ozili2022}, add further complexity to the deployment of advanced ML frameworks.
+Any viable solution must therefore be designed with these practical constraints in
+mind. This study aims to address all of the foregoing challenges by developing and
+validating a hybrid deep learning framework that integrates GNN-based stock pre-selection
+with RL-based dynamic portfolio allocation, built specifically for and empirically tested
+on the Nigerian Stock Exchange.
+
+\section{Statement of the Problem}
+
+Portfolio optimisation in emerging markets is beset by a cluster of interrelated
+problems that conventional methods are ill-equipped to resolve. In the Nigerian context,
+these difficulties are particularly acute and can be articulated across six dimensions.
+
+First, the theoretical assumptions underpinning traditional Mean-Variance Optimisation
+(MVO), namely stable return distributions, linear asset relationships, and normally
+distributed returns, are systematically violated in volatile emerging markets
+\citep{lolic2024}. On the NGX, return series routinely exhibit high kurtosis, pronounced
+skewness, and time-varying conditional volatility, all of which render MVO-constructed
+portfolios prone to underperformance and unexpected tail risk during market downturns
+\citep{gunjan2023}. The persistence of these departures from normality demands that any
+viable alternative incorporate distributional flexibility as a core design principle.
+
+Second, the dominant strand of portfolio optimisation research employs a single-stage
+approach, focusing either on the selection of candidate stocks or on the determination
+of their optimal weights, but rarely on both within a unified framework \citep{huang2024}.
+This limitation is especially damaging in markets like the NGX, where a substantial
+proportion of listed equities suffer from chronic illiquidity. Committing to an
+optimisation procedure without first filtering the investable universe for liquidity
+and predictability introduces systematic noise that undermines the resulting allocation.
+The absence of rigorous two-stage frameworks integrating pre-selection and allocation
+therefore represents a critical methodological gap in the literature.
+
+Third, while ML techniques have demonstrated impressive results in portfolio management
+and financial forecasting for developed markets, their application to African exchanges
+remains sparse \citep{orra2025, lu2025}. The constraints encountered in African markets,
+including shorter historical price records, lower average daily trading volumes, higher
+transaction costs, and limited access to alternative data, differ substantially from
+those of the markets where existing models were conceived and validated
+\citep{okonkwo2022, omorokunwa2023}. The extrapolation of these models to the NGX
+without re-validation or structural adaptation is therefore methodologically
+unjustifiable.
+
+Fourth, the contribution of alternative data, particularly sentiment signals derived
+from financial news and social media, to portfolio performance enhancement has attracted
+growing scholarly interest in developed market settings \citep{deveikyte2022}. However,
+the dynamics of information dissemination and sentiment formation in Nigerian markets
+differ from those in markets where such studies have been conducted. The question of
+whether sentiment data improves prediction accuracy in a market characterised by
+concentrated media ownership, lower investor literacy, and limited real-time financial
+commentary remains entirely unresolved and demands empirical investigation.
+
+Fifth, the idiosyncratic risk factors governing NGX returns, which include oil price
+shocks, foreign exchange pressure, political instability, and periodic episodes of
+capital flow reversal, are inadequately captured by generic ML architectures trained on
+structurally dissimilar data \citep{john2022}. There is therefore a clear need for
+systematic empirical characterisation of Nigerian market microstructure, as a
+prerequisite for developing adapted ML frameworks that reflect its specific risk
+environment and return-generating dynamics.
+
+Sixth and finally, the opacity of complex deep learning models constitutes a practical
+obstacle to their adoption by fund managers, institutional investors, and regulatory
+bodies \citep{weber2023}. In the absence of interpretable explanations for model
+decisions, practitioners are unlikely to act on algorithmic recommendations, and
+regulators may resist approving algorithmic trading systems whose logic cannot be
+articulated. This explainability deficit is especially pressing in the Nigerian context,
+where the regulatory framework governing algorithmic and quantitative trading is still
+nascent and where trust in technology-driven financial tools must be deliberately
+cultivated through transparency.
+
+In response to these six interconnected problems, this research adopts a comprehensive
+approach that: (1) develops a two-stage hybrid framework combining GNNs for stock
+pre-selection and RL for dynamic portfolio allocation; (2) validates this framework
+empirically on the NGX; (3) investigates the incremental value of sentiment analysis
+from Nigerian financial news and social media; (4) characterises the microstructural
+features of Nigerian equity markets; and (5) incorporates explainable AI (XAI)
+techniques to ensure that model outputs are interpretable and actionable for
+practitioners and regulators alike.
+
+\section{Research Questions}
+
+The central question animating this study is: \textit{How can hybrid deep learning
+	frameworks enhance portfolio optimisation in emerging markets through a two-stage
+	process of stock pre-selection and dynamic asset allocation?}
+
+This primary question is operationalised through four sub-questions, each corresponding
+to a distinct strand of the empirical investigation:
+
+\begin{enumerate}
+	\item[\textbf{RQ1:}] How do Graph Neural Networks combined with attention mechanisms
+	improve stock pre-selection accuracy relative to traditional technical analysis
+	methods within the Nigerian Stock Exchange?
+	
+	\item[\textbf{RQ2:}] What is the comparative performance of Reinforcement Learning-based
+	portfolio optimisation against traditional Mean-Variance Optimisation in volatile
+	emerging market conditions?
+	
+	\item[\textbf{RQ3:}] To what extent does the incorporation of sentiment analysis
+	derived from financial news and social media improve portfolio performance beyond
+	what is achievable through price-based features alone?
+	
+	\item[\textbf{RQ4:}] What are the distinctive structural and behavioural characteristics
+	of the Nigerian Stock Exchange, particularly with respect to volatility patterns,
+	liquidity constraints, and data infrastructure, that necessitate specialised
+	portfolio optimisation approaches?
+\end{enumerate}
+
+\section{Objectives of the Study}
+
+The overarching aim of this study is to develop an accurate, efficient, and
+context-sensitive ML-enhanced portfolio optimisation framework for emerging markets,
+with particular empirical grounding in the Nigerian Stock Exchange. In pursuit of
+this aim, the following specific objectives are established:
+
+\begin{enumerate}
+	\item To conduct systematic market characterisation and exploratory data analysis of
+	the Nigerian Stock Exchange, with the purpose of identifying its distinctive
+	volatility patterns, liquidity dynamics, and inter-stock correlation structures.
+	
+	\item To develop and evaluate GNN architectures combined with attention mechanisms
+	for stock pre-selection, benchmarking their performance against traditional
+	technical analysis indicators and standard machine learning baselines.
+	
+	\item To implement and compare RL algorithms, specifically Deep Q-Networks (DQN)
+	and Proximal Policy Optimisation (PPO), for dynamic portfolio allocation, assessing
+	their risk-adjusted performance relative to traditional MVO strategies.
+	
+	\item To investigate the integration of sentiment signals extracted from Nigerian
+	financial news and social media, quantifying the incremental contribution of such
+	alternative data to overall portfolio performance.
+	
+	\item To design, implement, and validate a comprehensive two-stage framework that
+	unifies GNN-based stock pre-selection with RL-based portfolio optimisation, subjected
+	to rigorous backtesting on historical NGX data.
+\end{enumerate}
+
+\section{Statement of the Hypothesis}
+
+This study employs research questions rather than formal null hypotheses. This
+methodological choice reflects the epistemological conventions of computational machine
+learning research, in which model performance is assessed through systematic empirical
+comparisons across out-of-sample periods rather than through classical statistical
+hypothesis testing \citep{gunjan2023}. The evaluative framework accordingly centres on
+the comparative risk-adjusted performance of the proposed GNN-RL framework relative to
+established benchmarks, including MVO and equal-weight portfolio strategies.
+Performance is assessed using a suite of metrics encompassing the Sharpe ratio, Sortino
+ratio, maximum drawdown, and cumulative return. This approach is consistent with
+methodological practice in recent machine learning-based financial research
+\citep{huang2024, lu2025}.
+
+\section{Significance of the Study}
+
+The significance of this study spans theoretical, methodological, practical, policy,
+and regional dimensions, each of which is elaborated below.
+
+\subsection{Theoretical Significance}
+
+This research makes a substantive contribution to the theoretical literature on
+portfolio optimisation in emerging markets. By extending the mean-variance paradigm
+to accommodate machine learning approaches designed for high-volatility, low-liquidity
+environments, it challenges the implicit assumption that classical portfolio theory
+applies uniformly across market contexts. The empirical evaluation of a two-stage
+optimisation framework that integrates stock pre-selection with dynamic allocation also
+advances theoretical understanding of sequential decision-making under financial
+uncertainty. Furthermore, the study contributes to the emerging body of scholarship on
+explainable AI in finance by demonstrating interpretability methods for deep learning
+models in portfolio management, an area where theoretical development has lagged
+significantly behind technical implementation.
+
+\subsection{Methodological Significance}
+
+From a methodological standpoint, this study introduces a hybrid framework that
+combines GNNs and RL within a single, coherent architecture tailored to the constraints
+of African equity markets. It demonstrates systematic protocols for integrating
+alternative data sources, specifically financial sentiment, with traditional OHLCV
+price data within resource-constrained deployment environments. By establishing
+validated benchmarks and evaluation procedures for ML-based portfolio optimisation on
+the NGX, the study also provides a methodological template that future researchers in
+African and frontier market finance can adopt, adapt, and extend.
+
+\subsection{Practical Significance}
+
+For investment practitioners, the framework developed in this study offers a
+data-driven decision-support tool suited to the realities of Nigerian capital markets.
+Fund managers and institutional investors gain access to a portfolio construction
+approach that explicitly accounts for local liquidity constraints, volatility clustering,
+and macroeconomic sensitivities that generic models would otherwise ignore. Retail
+investors similarly stand to benefit from the democratisation of quantitative investment
+strategies that were previously available only to well-resourced institutions operating
+in more developed markets. Fintech companies developing robo-advisory products for
+Nigerian consumers can additionally leverage the validated framework as a technical
+foundation. The incorporation of explainability mechanisms is particularly valuable in
+this respect, since transparency in model outputs strengthens investor confidence and
+facilitates the kind of practitioner adoption that translates research into measurable
+market impact. The framework's design for computationally modest environments
+\citep{ozili2022} further ensures that practical deployability is not contingent on
+infrastructure that is currently unavailable to most Nigerian market participants.
+
+\subsection{Policy and Regulatory Significance}
+
+This research yields insights of direct relevance to financial market regulators and
+policymakers. It provides empirical evidence on the behaviour of algorithmic trading
+systems operating under Nigerian market conditions, thereby contributing to an
+evidence base on which informed regulatory frameworks can be constructed. The
+identification of specific infrastructure and data availability gaps serves as an
+actionable agenda for policymakers seeking to deepen market efficiency and broaden
+investor participation. The study also demonstrates how technology-enabled investment
+tools can contribute to financial inclusion objectives by reducing barriers between
+institutional and retail investors, a policy priority for the Securities and Exchange
+Commission and the Central Bank of Nigeria. Findings related to market microstructure
+anomalies may additionally inform surveillance and governance priorities within the
+NGX itself.
+
+\subsection{Regional and Continental Significance}
+
+Beyond Nigeria, this study has meaningful implications for African financial markets
+more broadly. The validated framework is designed with portability in mind and can
+be adapted for application to other continental exchanges, including the Johannesburg
+Stock Exchange, the Nairobi Securities Exchange, and the Egyptian Exchange, all of
+which share structural characteristics with the NGX. By establishing Nigeria as a
+documented case study in ML-driven emerging market finance, the research may attract
+technical expertise and technology investment to the African fintech and quantitative
+finance ecosystem. More broadly, it contributes to an agenda of developing African
+financial market capacity through technology-enabled innovation, positioning Nigerian
+academic and industry actors as active contributors to a global research conversation
+rather than passive consumers of externally developed knowledge.
+
+\subsection{Academic Significance}
+
+For the broader academic community, this study fills a well-defined gap in the existing
+literature by providing the first comprehensive empirical investigation of ML-based
+portfolio optimisation grounded specifically in NGX data \citep{okonkwo2022}. The
+resulting datasets, codebases, and evaluation protocols will be made available to
+support replication and extension by subsequent researchers. The study also models
+successful interdisciplinary synthesis, drawing on financial economics, machine
+learning, and data science to produce outputs that are relevant to multiple scholarly
+communities. By demonstrating that context-specific ML applications yield materially
+different and more reliable results than generic deployments, the research advances
+a growing methodological awareness in the computational finance literature that local
+institutional and structural conditions are not merely background noise but
+theoretically significant variables in their own right.
+
+\section{Scope of the Study}
+
+This study is delimited along several dimensions to ensure that its research objectives
+are achievable within the resource constraints and time horizon of a doctoral
+investigation.
+
+\subsection{Geographical Scope}
+
+The primary empirical focus is the Nigerian Stock Exchange, which serves as the core
+case study throughout the investigation. A comparative element is incorporated through
+reference to the Johannesburg Stock Exchange (JSE) in South Africa, which provides a
+regional benchmark for evaluating the generalisability of findings. The study does not
+undertake a systematic analysis of all African stock exchanges, as such breadth would
+compromise the depth of engagement required for rigorous market characterisation.
+
+\subsection{Temporal Scope}
+
+The empirical analysis covers the ten-year period from January 2015 to December 2025.
+This window is sufficiently long to permit robust model training, validation, and
+out-of-sample testing, and encompasses multiple market regimes, including prolonged
+bull conditions, the severe drawdown associated with the COVID-19 pandemic (2020), and
+the volatile recovery and macroeconomic adjustment period that followed.
+
+\subsection{Asset Class Scope}
+
+The study is restricted to equity securities listed on the NGX, specifically the top
+30 to 50 stocks by market capitalisation and average daily trading volume. This
+concentration on the most liquid segment of the market reflects both practical data
+availability and the need to ensure that portfolio performance metrics are not distorted
+by artificial pricing in thinly traded instruments. Fixed income, derivatives, foreign
+exchange, and commodity assets are excluded from direct analysis, though selected
+macroeconomic variables derived from these markets are incorporated as explanatory
+inputs where relevant.
+
+\subsection{Methodological Scope}
+
+The ML architecture implemented in this study encompasses GNNs, specifically either
+the Graph Attention Network (GAT) or the Attention-based Graph Convolutional Network
+(AGC-CNN) architecture, evaluated separately rather than jointly due to timeline
+constraints. For portfolio allocation, the study implements DQN and PPO as the primary
+RL agents, with the Twin Delayed Deep Deterministic Policy Gradient (TD3) algorithm
+excluded from the core analysis for similar reasons. All ML-based results are
+benchmarked against three conventional baselines: Markowitz MVO, an equal-weight
+portfolio, and a passive buy-and-hold strategy.
+
+The primary data source is historical OHLCV (Open, High, Low, Close, Volume) price
+data for the selected NGX equities. Subject to computational availability and project
+progress, a secondary data source comprising sentiment scores derived from Nigerian
+financial news and social media will be integrated. External macroeconomic covariates,
+including the official inflation rate, naira exchange rates, and international crude
+oil prices, are incorporated as auxiliary model inputs.
+
+\subsection{Explicit Exclusions}
+
+The following elements are explicitly outside the scope of this study: high-frequency
+and intraday trading strategies; exchange-traded options, futures, and structured
+derivative instruments; short-selling strategies, which are currently restricted on
+the NGX; cross-border and multi-currency portfolio construction; the design and
+deployment of live, production-ready trading systems; cryptocurrency and digital
+asset optimisation; Environmental, Social, and Governance (ESG) factor integration;
+tax-efficient portfolio structuring; and investor psychology or behavioural dimensions
+beyond sentiment analysis.
+
+\subsection{Acknowledged Practical Limitations}
+
+Certain constraints affect the conduct of this research but are not the direct object
+of investigation. These include power supply unreliability and limited internet
+bandwidth in Nigerian institutions, which affect data access and computational
+workflows; restricted availability of clean, complete price histories for smaller-cap
+and recently listed equities; the absence of a comprehensive, standardised dataset
+of Nigerian financial news and social media content; regulatory ambiguity surrounding
+quantitative and algorithmic trading activity on the NGX; and the cost and computational
+intensity of training large-scale deep learning models in a resource-limited environment.
+These limitations are acknowledged as contextual factors that bound the generalisability
+and scalability of the findings, and they are addressed within the design of the
+research methodology accordingly.
