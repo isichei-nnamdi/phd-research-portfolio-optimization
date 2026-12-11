@@ -1,0 +1,8 @@
+building graphs ...
+training 250 GAT models on 8 cores ...
+  25/250 done
+  50/250 done
+  75/250 done
+  100/250 done
+  125/250 done
+  150/250 done

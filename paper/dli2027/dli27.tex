@@ -1,0 +1,255 @@
+%%%% dli27.tex -- Deep Learning Indaba 2027 research track (IJCAI--27 format)
+\typeout{DLI27 Paper (IJCAI--27 format)}
+
+\documentclass{article}
+\pdfpagewidth=8.5in
+\pdfpageheight=11in
+
+\usepackage{ijcai27}
+\usepackage{times}
+\usepackage{soul}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[utf8]{inputenc}
+\usepackage[small]{caption}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage[switch]{lineno}
+\usepackage{amssymb}
+\usepackage{multirow}
+
+\urlstyle{same}
+
+\newif\ifcameraready
+\camerareadyfalse
+% \camerareadytrue
+
+\ifcameraready\else
+  \linenumbers
+\fi
+
+\newtheorem{example}{Example}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{definition}{Definition}
+
+\newcommand{\ngx}{NGX}
+
+% PDF Info Is REQUIRED. Do not include Title and Author information.
+\pdfinfo{
+/TemplateVersion (IJCAI.2027.0)
+}
+
+\title{Does Graph Structure Help on a Thin Market? Graph Attention and Reinforcement Learning for Portfolio Construction on the Nigerian Exchange}
+
+\ifcameraready
+\author{
+Nnamdi Augustus Isichei$^1$\and
+Kehinde Henry Oduwole$^2$\and
+Shammah Emmanuel Chaku$^3$\And
+Steven I. Bassey$^4$\\
+\affiliations
+$^1$Department of Data Science, Miva Open University, Abuja, Nigeria\\
+$^2$Department of Mathematics, Nasarawa State University, Keffi, Nigeria\\
+$^3$Department of Statistics and Data Analytics, Nasarawa State University, Keffi, Nigeria\\
+$^4$Centre for Cyberspace Studies, Nasarawa State University, Keffi, Nigeria\\
+\emails
+augustus@miva.university,
+\{oduwolehk, chakushammah\}@nsuk.edu.ng,
+dr.stevenba@gmail.com
+}
+\else
+\author{
+Anonymous Submission
+}
+\fi
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+[[R: abstract, at most 200 words, written once results are final]]
+\end{abstract}
+
+\section{Introduction}
+\label{sec:introduction}
+
+Graph neural networks and deep reinforcement learning (RL) have become standard tools for learning
+portfolios. Graph models pass information between related stocks to rank them
+\cite{feng2022relation,song2023stock,lei2024drgat}, and RL agents learn allocation policies from market
+data \cite{jiang2024portfolio,hambly2023recent}. Two-stage designs combine a learned stock-selection stage with an
+allocation stage \cite{huang2024}. Almost all of this evidence, however, comes from deep, liquid markets such as
+the United States and China, where prices update continuously and the relations between stocks can be measured
+precisely.
+
+African equity markets are different. On the Nigerian Exchange (\ngx), the largest market in West Africa, the
+closing price of the median large stock is unchanged on 44\% of trading days, daily price moves are capped at
+$\pm$10\%, and trading has become concentrated in banks \cite{isichei2026characterising}. Stale prices bias
+measured correlations towards zero \cite{epps1979comovements,chang2021epps}, which matters directly for graph
+models whose edges are built from correlations, and high trading costs penalise allocation policies that trade
+often. Whether graph-based selection and RL allocation help on such a market is an open question, and answering it
+requires an evaluation that is robust to the short samples and data problems typical of frontier markets
+\cite{olorunnimbe2023deep,giantsidi2025deep}.
+
+This paper evaluates a two-stage framework, graph-attention pre-selection followed by proximal policy optimisation
+(PPO) allocation, on a point-in-time panel of \ngx{}-30 constituents from 2012 to 2025. Our contributions are:
+\begin{itemize}
+    \item A survivorship-aware, point-in-time benchmark for portfolio learning on an African market, with ten
+    annual walk-forward folds (120 test months) and transaction costs.
+    \item A test of whether graph structure helps, comparing graphs built from daily, weekly and monthly
+    correlations and sector links against an otherwise identical graph-free network, a Random Forest and momentum.
+    \item An evaluation of PPO allocation, alone and restricted to the stocks selected by the graph model, against
+    minimum-variance and equally weighted portfolios, with formal tests of Sharpe-ratio differences and their
+    statistical power.
+    \item A protocol in which every modelling choice was fixed in a dated document before any final result was
+    computed, with all variants reported.
+\end{itemize}
+[[R: one-sentence summary of the main findings]]
+
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Graph models for stock selection.} Graph neural networks treat stocks as nodes so that a stock's
+representation can draw on related stocks. Relation-aware graph attention \cite{feng2022relation}, graph
+aggregation over price and relation information \cite{song2023stock}, attribute-driven attention that models
+momentum spillovers \cite{cheng2021modeling}, hypergraph attention \cite{sawhney2021stock} and dynamic routing
+attention \cite{lei2024drgat} all report gains over models that treat stocks independently. These studies use
+large, liquid markets, often build graphs from supply-chain or industry data that frontier markets lack, and
+usually evaluate on a single test period \cite{patel2024}. Tree ensembles remain strong baselines for the
+cross-section of returns, including in emerging markets \cite{hanauer2023machine,leippold2022machine}.
+
+\textbf{RL for portfolio allocation.} Deep RL learns allocation policies directly from market data
+\cite{jiang2024portfolio,choudhary2025risk}, including policies that use graph representations of asset relations
+\cite{soleymani2021deep,wang2021deeptrader,sun2024graphsage}. Comparative studies find that results depend
+strongly on reward design, training budget and rebalancing frequency \cite{espiga2024,rezaei2025taxonomy}, and
+surveys stress the difficulty of non-stationary financial environments \cite{hambly2023recent}. Few studies cover
+frontier markets \cite{ngo2023reinforcement}, and most report point estimates without testing whether Sharpe-ratio
+differences are significant, although such differences are imprecise over a few years of monthly data
+\cite{ledoit2008robust}. Equally weighted portfolios remain difficult to beat once estimation error and costs are
+considered \cite{gelmini2024equally}.
+
+\textbf{African markets.} Frontier and African equity markets show fat tails, long memory, persistent volatility
+and regime-dependent currency risk \cite{aslam2023investigating,aawaar2023equity,korley2021regime}, and
+illiquidity on the \ngx{} raises trading costs \cite{yahaya2023stock}. A characterisation of 22 liquid \ngx{}
+stocks documents non-normal returns, volatility clustering and sector blocks in the correlation structure
+\cite{isichei2026characterising}. To our knowledge, no study has evaluated graph-based selection or RL
+allocation on an African equity market.
+
+\section{Data and Setting}
+\label{sec:data}
+
+\textbf{Universe.} The universe is every stock that was a member of the \ngx{}-30 index (the 30 most capitalised
+and liquid stocks) at any time between January 2012 and December 2025: 42 stocks, of which 30 were members at the
+end of 2025. Price histories are unavailable for three former members that left through merger or delisting, and
+one former member's only price series belongs to a different instrument, leaving 38 stocks. Index membership is
+imposed point in time: a stock can be selected or held only while it was a member. Daily closing prices and
+volumes cover 3,467 trading days; non-trading dates are removed and the 8 daily returns beyond $\pm$20\%, which
+are impossible under the price limit, are treated as data errors.
+
+\textbf{Thin trading.} [[R: two or three facts from the panel: zero-return share; daily vs monthly correlation]]
+
+\textbf{Features and target.} At the last trading day of each month, eight features are computed for each eligible
+stock from data available strictly before that day: the previous-day return; 20- and 60-session momentum; 20- and
+60-session volatility; standardised log volume; and two liquidity measures, the share of zero-return days
+\cite{lesmond1999new} and the log Amihud ratio \cite{amihud2002illiquidity} over 60 sessions. The supervised
+target is the stock's percentile rank of next-month return among eligible stocks.
+
+\section{Method}
+\label{sec:method}
+
+\subsection{Stage 1: Graph-Attention Pre-Selection}
+
+Each month, stocks form a graph whose nodes carry the standardised features. Because stale prices understate
+daily co-movement, we compare three graph constructions: correlations of weekly returns over 52 weeks,
+correlations of monthly returns over 36 months, and daily correlations over 60 sessions augmented with edges
+between stocks in the same sector. Correlation edges link a stock to at most five neighbours with
+$|\rho|\geq 0.30$; every node has a self-loop. A two-layer graph attention network \cite{velickovic2018}
+(16 hidden units, two heads then one, ELU, dropout 0.15) maps node features to a score $\hat{y}_i$, trained to
+minimise the mean squared error against the return-rank target with Adam and early stopping on a validation year.
+
+In each fold, the graph with the highest mean validation-year information coefficient is selected. The
+information coefficient (IC) of month $t$ is the Spearman correlation between scores and next-month returns. Each
+configuration is trained with five seeds and the scores are averaged. The baselines receive the same features:
+an identical network with all edges removed except self-loops (graph-free), a Random Forest
+\cite{breiman2001random} and 60-session momentum.
+
+\subsection{Stage 2: PPO Allocation}
+
+Allocation is a Markov decision process with one step per month. The state contains every stock's features,
+membership flag and current weight, plus a market summary; the action is a score vector $u\in[-1,1]^N$ mapped to
+long-only weights by a softmax over eligible stocks with a 20\% cap. The reward is the variance-penalised net
+return
+\begin{equation}
+    R_{t+1} = r^{\mathrm{net}}_{t+1} - \tfrac{\lambda}{2}\big(r^{\mathrm{net}}_{t+1}\big)^2,\qquad
+    r^{\mathrm{net}}_{t+1} = \mathbf{w}_t^\top\mathbf{r}_{t+1} - c\,\lVert\mathbf{w}_t-\mathbf{w}_{t-1}\rVert_1,
+    \label{eq:reward}
+\end{equation}
+with $\lambda=4$ and $c=10$ basis points per unit traded. The agent is trained with PPO \cite{schulman2017} for
+100,000 timesteps per fold and seed (policy and value networks with two hidden layers of 32 units), and the five
+seeds' weights are averaged.
+
+\textbf{Integration.} The two-stage portfolio restricts the PPO weights to the $K$ stocks ranked highest by the
+graph model and renormalises them under the cap. $K\in\{8,10,15\}$ is chosen in each fold by the validation-year
+Sharpe ratio of the equally weighted top-$K$ portfolio. The policy is not retrained on the restricted universe, so
+no in-sample stage-one scores enter PPO training.
+
+\subsection{Evaluation Protocol}
+
+Models are evaluated in ten annual walk-forward folds with test years 2016--2025. In fold $y$, the graph model and
+Random Forest are trained on labels to year $y-2$ and validated on $y-1$; PPO is trained on all months to the end of
+$y-1$. Every reported result is therefore out of sample, and test-year data never influence training, model
+selection or feature scaling. All modelling choices, including the graph candidates, the selection rules, $\lambda$
+and the $K$ grid, were fixed in a dated protocol before any final run, and all variants are reported.
+
+Pre-selection is compared through monthly IC and top-minus-bottom quintile spread differences, tested with
+Newey--West standard errors \cite{newey1987simple}. Allocation strategies are compared through annualised Sharpe
+ratios net of costs, with the Jobson--Korkie test \cite{jobson1981performance} as corrected by
+Memmel~\shortcite{memmel2003performance}, the heteroskedasticity- and autocorrelation-robust test of
+Ledoit and Wolf~\shortcite{ledoit2008robust} and block-bootstrap intervals. $p$-values are adjusted with Holm's method
+\cite{holm1979simple} within each family of comparisons, and every comparison is reported with its minimum
+detectable effect at 80\% power.
+
+\section{Results}
+\label{sec:results}
+
+[[R: RQ2 results table, graph selection, H02 tests]]
+
+[[R: RQ3 results table, figure, H03 tests, convergence]]
+
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+[[R: discussion after results]]
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+[[R: conclusion after results]]
+
+\section*{Ethical Statement}
+
+The study uses public market data on listed companies and involves no human participants or personal data. Its
+results concern historical, simulated portfolios net of assumed transaction costs and are not investment advice;
+deploying such models with real capital would require further validation, risk controls and regulatory compliance.
+
+\ifcameraready
+\section*{Acknowledgments}
+The authors thank the Centre for Cyberspace Studies, Nasarawa State University, Keffi, for its support of this
+research.
+
+\section*{Contribution Statement}
+N.\,A.~Isichei: conceptualisation, methodology, software, analysis, writing. K.\,H.~Oduwole: supervision,
+methodology, review and editing. S.\,E.~Chaku: supervision, review and editing. S.\,I.~Bassey: review and editing.
+\fi
+
+\bibliographystyle{named}
+\bibliography{dli27}
+
+\end{document}

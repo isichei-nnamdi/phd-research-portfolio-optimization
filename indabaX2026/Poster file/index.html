@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IndabaX Nigeria 2026 | NGX Characterisation Poster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Barlow:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+/* ═══════════════════════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+/* ═══════════════════════════════════════════════════════════
+   DESIGN TOKENS - strict Miva palette
+═══════════════════════════════════════════════════════════ */
+:root{
+  --navy:    #0D2B4E;
+  --navy-l:  #16407A;
+  --navy-xl: #1a5499;
+  --red:     #D93B2B;
+  --gold:    #C4A07D;
+  --gold-d:  #9C7850;
+  --gold-l:  #EDD9C2;
+  --white:   #FFFFFF;
+  --bg:      #EEF2F7;
+  --muted:   #8597AD;
+  --muted-l: #C5CEDA;
+  --success: #27AE60;
+  --warning: #E67E22;
+  --danger:  #C0392B;
+  --info:    #2471A3;
+  --ink:     #0f1d2e;
+
+  /* typography */
+  --f-display: 'Cormorant Garamond', 'Georgia', serif;
+  --f-body:    'Barlow', system-ui, sans-serif;
+  --f-cond:    'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PAGE CHROME
+═══════════════════════════════════════════════════════════ */
+html, body {
+  background: #08111e;
+  font-family: var(--f-body);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 16px 40px;
+  gap: 16px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   DOWNLOAD TOOLBAR
+═══════════════════════════════════════════════════════════ */
+#toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: sticky;
+  top: 16px;
+  z-index: 1000;
+}
+.dl-btn {
+  font-family: var(--f-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 11px 22px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.18s ease;
+}
+.dl-btn-primary {
+  background: var(--navy-l);
+  color: var(--white);
+  box-shadow: 0 4px 16px rgba(13,43,78,0.6);
+}
+.dl-btn-primary:hover {
+  background: var(--navy);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(13,43,78,0.7);
+}
+.dl-btn-secondary {
+  background: rgba(255,255,255,0.07);
+  color: rgba(255,255,255,0.65);
+  border: 1px solid rgba(255,255,255,0.15);
+}
+.dl-btn-secondary:hover { background: rgba(255,255,255,0.12); }
+.dl-tip { font-size: 11.5px; color: #4a6a8a; font-family: var(--f-body); }
+
+/* ═══════════════════════════════════════════════════════════
+   POSTER SHELL - A0 portrait proportions
+═══════════════════════════════════════════════════════════ */
+#poster {
+  width: 1240px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 40px 100px rgba(0,0,0,0.75);
+  font-size: 10px; /* base for the poster */
+}
+
+/* ═══════════════════════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════════════════════ */
+#hdr {
+  background: var(--navy);
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+}
+/* Subtle texture / rings */
+#hdr-rings {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 120% at 85% -10%, rgba(22,64,122,0.55) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 80% at 8% 110%, rgba(8,17,30,0.6) 0%, transparent 60%);
+}
+#hdr-rings::before {
+  content:''; position:absolute;
+  top:-90px; right:-90px;
+  width:380px; height:380px;
+  border:55px solid rgba(196,160,125,0.055);
+  border-radius:50%;
+}
+#hdr-rings::after {
+  content:''; position:absolute;
+  bottom:-80px; left:20%;
+  width:240px; height:240px;
+  border:36px solid rgba(22,64,122,0.35);
+  border-radius:50%;
+}
+
+#hdr-content {
+  position: relative; z-index: 2;
+  display: grid;
+  grid-template-columns: 140px 1fr 140px;
+  gap: 20px;
+  align-items: center;
+  padding: 24px 26px 22px;
+}
+
+/* Logo placeholders */
+.lph {
+  border: 1.5px dashed rgba(196,160,125,0.3);
+  border-radius: 10px;
+  background: rgba(255,255,255,0.04);
+  padding: 14px 10px 12px;
+  text-align: center;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 7px;
+}
+.lph-icon {
+  width: 50px; height: 50px; border-radius: 9px;
+  background: rgba(196,160,125,0.1);
+  display: flex; align-items: center; justify-content: center;
+}
+.lph-icon svg { width: 26px; height: 26px; opacity: 0.5; }
+.lph-name {
+  font-family: var(--f-body);
+  font-size: 11px; font-weight: 600;
+  color: rgba(255,255,255,0.6);
+  line-height: 1.3;
+}
+.lph-note {
+  font-family: var(--f-body);
+  font-size: 9px; font-style: italic;
+  color: rgba(196,160,125,0.45);
+}
+
+.lph-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+/* Title center block */
+#hdr-mid { text-align: center; }
+.conf-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(196,160,125,0.14);
+  border: 1px solid rgba(196,160,125,0.3);
+  border-radius: 20px;
+  padding: 4px 14px;
+  font-family: var(--f-cond);
+  font-size: 9.5px; font-weight: 600;
+  color: var(--gold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.conf-badge-dot {
+  width: 5px; height: 5px;
+  background: var(--gold); border-radius: 50%;
+}
+h1.poster-title {
+  font-family: var(--f-display);
+  font-size: 30px; font-weight: 700;
+  color: var(--white);
+  line-height: 1.17;
+  letter-spacing: -0.025em;
+  margin-bottom: 6px;
+}
+h1.poster-title em {
+  font-weight: 400; font-style: italic;
+  color: var(--gold);
+}
+.poster-subtitle {
+  font-family: var(--f-body);
+  font-size: 10.5px; font-weight: 300;
+  color: rgba(255,255,255,0.48);
+  letter-spacing: 0.02em;
+  margin-bottom: 14px;
+}
+.hdr-rule {
+  height: 1px;
+  background: rgba(255,255,255,0.1);
+  margin: 0 6% 12px;
+}
+.hdr-authors {
+  font-family: var(--f-body);
+  font-size: 13px; font-weight: 600;
+  color: var(--white);
+  letter-spacing: 0.01em;
+  margin-bottom: 4px;
+}
+.hdr-affils {
+  font-family: var(--f-body);
+  font-size: 9.5px; font-weight: 300;
+  color: rgba(255,255,255,0.45);
+  line-height: 1.6;
+}
+.hdr-meta {
+  margin-top: 11px;
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px; flex-wrap: wrap;
+}
+.meta-pill {
+  background: var(--red);
+  color: var(--white);
+  font-family: var(--f-cond);
+  font-size: 9px; font-weight: 700;
+  padding: 3px 11px;
+  border-radius: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.meta-sep { color: rgba(255,255,255,0.18); }
+.meta-txt {
+  font-family: var(--f-body);
+  font-size: 9.5px;
+  color: rgba(255,255,255,0.38);
+  letter-spacing: 0.04em;
+}
+
+/* Gold accent line beneath header */
+.gold-rule {
+  height: 3px;
+  background: linear-gradient(90deg, var(--gold-d) 0%, var(--gold) 40%, #E8CBA8 60%, var(--gold-d) 100%);
+  flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   POSTER BODY
+═══════════════════════════════════════════════════════════ */
+#poster-body {
+  flex: 1;
+  padding: 14px 14px 12px;
+  display: flex; flex-direction: column;
+  gap: 11px;
+}
+
+/* ─── Section label ──────────────────────────────────────── */
+.sec-lbl {
+  font-family: var(--f-cond);
+  font-size: 8.5px; font-weight: 700;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--navy-l);
+  display: flex; align-items: center; gap: 9px;
+  margin-bottom: 7px;
+}
+.sec-lbl::before {
+  content: '';
+  width: 18px; height: 3px;
+  background: var(--gold);
+  border-radius: 2px; flex-shrink: 0;
+}
+.sec-lbl::after {
+  content: '';
+  flex: 1; height: 1px;
+  background: linear-gradient(90deg, rgba(13,43,78,0.12), transparent);
+}
+
+/* ─── White card ──────────────────────────────────────────── */
+.card {
+  background: var(--white);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow:
+    0 1px 3px rgba(13,43,78,0.06),
+    0 4px 12px rgba(13,43,78,0.05);
+}
+.card-hd {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 13px 8px;
+  border-bottom: 1px solid var(--bg);
+}
+.card-icon {
+  width: 28px; height: 28px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.card-icon svg { width: 15px; height: 15px; }
+.card-title {
+  font-family: var(--f-body);
+  font-size: 11px; font-weight: 700;
+  line-height: 1.2; letter-spacing: 0.01em;
+}
+.card-sub {
+  font-family: var(--f-body);
+  font-size: 9px; color: var(--muted);
+  margin-top: 1px;
+}
+.card-body { padding: 9px 13px 11px; }
+
+/* Bullet list */
+ul.bls { list-style: none; display: flex; flex-direction: column; gap: 4.5px; }
+ul.bls li {
+  display: flex; align-items: flex-start; gap: 7px;
+  font-family: var(--f-body);
+  font-size: 10px; color: #253345; line-height: 1.48;
+}
+ul.bls li strong { color: var(--navy); font-weight: 600; }
+.bd { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+.bd-n { background: var(--navy); }
+.bd-r { background: var(--red); }
+.bd-g { background: var(--gold-d); }
+.bd-i { background: var(--info); }
+
+/* Research question inset */
+.rq-inset {
+  background: linear-gradient(135deg, var(--bg), #E4EAF2);
+  border-left: 3px solid var(--navy);
+  border-radius: 0 8px 8px 0;
+  padding: 10px 12px;
+  font-family: var(--f-display);
+  font-size: 11px; font-style: italic;
+  color: var(--navy); line-height: 1.6;
+  margin-bottom: 8px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   ROW 1 - Context
+═══════════════════════════════════════════════════════════ */
+#row1 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 11px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   FINDINGS BANNER
+═══════════════════════════════════════════════════════════ */
+#findings-banner {
+  background: var(--navy-l);
+  border-radius: 10px;
+  padding: 14px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fb-headline {
+  font-family: var(--f-display);
+  font-size: 20px; font-weight: 700;
+  color: var(--white);
+  letter-spacing: -0.015em;
+}
+.fb-headline em { font-style: italic; font-weight: 400; color: var(--gold); }
+.fb-sub {
+  font-family: var(--f-body);
+  font-size: 10px; font-weight: 300;
+  color: rgba(255,255,255,0.48);
+  margin-top: 3px;
+}
+.fb-counters { display: flex; gap: 0; }
+.fb-count {
+  padding: 0 18px;
+  border-left: 1px solid rgba(255,255,255,0.1);
+  text-align: center;
+}
+.fb-count:first-child { border: none; padding-left: 0; }
+.fbc-val {
+  display: block;
+  font-family: var(--f-display);
+  font-size: 22px; font-weight: 700;
+  color: var(--gold); line-height: 1;
+}
+.fbc-lbl {
+  display: block;
+  font-family: var(--f-cond);
+  font-size: 8px; font-weight: 600;
+  color: rgba(255,255,255,0.38);
+  text-transform: uppercase; letter-spacing: 0.08em;
+  margin-top: 2px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   ROW 2 - Five Finding Cards
+═══════════════════════════════════════════════════════════ */
+#row2 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 9px;
+}
+
+.fc {
+  background: var(--white);
+  border-radius: 10px;
+  box-shadow:
+    0 1px 3px rgba(13,43,78,0.06),
+    0 4px 12px rgba(13,43,78,0.05);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.fc-accent-bar { height: 4px; flex-shrink: 0; }
+.fc-kicker {
+  font-family: var(--f-cond);
+  font-size: 8px; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  margin-bottom: 4px; margin-top: 10px;
+  text-align: center;
+}
+.fc-hero {
+  font-family: var(--f-display);
+  font-size: 36px; font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1; display: block;
+  text-align: center;
+}
+.fc-hero-label {
+  font-family: var(--f-body);
+  font-size: 9.5px; font-weight: 600;
+  text-align: center; line-height: 1.3;
+  display: block; margin-top: 3px;
+}
+.fc-hero-sub {
+  font-family: var(--f-body);
+  font-size: 8.5px; color: var(--muted);
+  text-align: center; font-style: italic;
+  display: block; margin-top: 1px;
+}
+.fc-top {
+  padding: 0 10px 9px;
+  border-bottom: 1px solid var(--bg);
+  flex-shrink: 0;
+}
+.fc-chart-area {
+  padding: 6px 7px 4px; flex-shrink: 0;
+  border-bottom: 1px solid var(--bg);
+}
+.fc-chart-area svg { width: 100%; height: auto; display: block; }
+.fc-bullets {
+  padding: 6px 9px 9px; flex: 1;
+}
+.fc-bullets li {
+  font-family: var(--f-body);
+  font-size: 9px; color: #253345;
+  line-height: 1.42; padding-left: 11px;
+  position: relative; margin-bottom: 3px;
+}
+.fc-bullets li::before {
+  content: '';
+  position: absolute; left: 0; top: 5px;
+  width: 4px; height: 4px; border-radius: 50%;
+}
+
+/* Color themes per card */
+.fc-1 .fc-accent-bar { background: var(--danger); }
+.fc-1 .fc-kicker, .fc-1 .fc-hero, .fc-1 .fc-hero-label { color: var(--danger); }
+.fc-1 .fc-bullets li::before { background: var(--danger); }
+
+.fc-2 .fc-accent-bar { background: var(--warning); }
+.fc-2 .fc-kicker, .fc-2 .fc-hero, .fc-2 .fc-hero-label { color: var(--warning); }
+.fc-2 .fc-bullets li::before { background: var(--warning); }
+
+.fc-3 .fc-accent-bar { background: var(--success); }
+.fc-3 .fc-kicker, .fc-3 .fc-hero, .fc-3 .fc-hero-label { color: var(--success); }
+.fc-3 .fc-bullets li::before { background: var(--success); }
+
+.fc-4 .fc-accent-bar { background: var(--info); }
+.fc-4 .fc-kicker, .fc-4 .fc-hero, .fc-4 .fc-hero-label { color: var(--info); }
+.fc-4 .fc-bullets li::before { background: var(--info); }
+
+.fc-5 .fc-accent-bar { background: var(--gold-d); }
+.fc-5 .fc-kicker, .fc-5 .fc-hero, .fc-5 .fc-hero-label { color: var(--gold-d); }
+.fc-5 .fc-bullets li::before { background: var(--gold-d); }
+
+/* ═══════════════════════════════════════════════════════════
+   ROW 3 - Implications + Conclusion
+═══════════════════════════════════════════════════════════ */
+#row3 {
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  gap: 11px;
+}
+
+/* ML Implications panel */
+.impl-panel {
+  background: var(--white);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(13,43,78,0.06), 0 4px 12px rgba(13,43,78,0.05);
+  overflow: hidden;
+}
+.impl-hdr {
+  background: var(--navy);
+  padding: 10px 16px;
+}
+.impl-hdr-t {
+  font-family: var(--f-body);
+  font-size: 11.5px; font-weight: 700;
+  color: var(--white);
+}
+.impl-hdr-s {
+  font-family: var(--f-body);
+  font-size: 9px; font-weight: 300;
+  color: rgba(255,255,255,0.42);
+  margin-top: 2px;
+}
+.impl-body { padding: 11px 16px 13px; display: flex; flex-direction: column; gap: 8.5px; }
+.impl-item { display: flex; align-items: flex-start; gap: 10px; }
+.impl-badge {
+  width: 23px; height: 23px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--f-body);
+  font-size: 10.5px; font-weight: 800;
+  color: var(--white);
+  flex-shrink: 0; margin-top: 1px;
+}
+.impl-t {
+  font-family: var(--f-body);
+  font-size: 10.5px; font-weight: 700;
+  color: var(--navy); margin-bottom: 2px;
+}
+.impl-d {
+  font-family: var(--f-body);
+  font-size: 9px; color: var(--muted);
+  line-height: 1.48;
+}
+
+/* Conclusion + extras panel */
+.conc-panel {
+  background: var(--white);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(13,43,78,0.06), 0 4px 12px rgba(13,43,78,0.05);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.conc-hdr {
+  background: linear-gradient(135deg, #145a32, var(--success));
+  padding: 10px 15px;
+}
+.conc-hdr-t {
+  font-family: var(--f-body);
+  font-size: 11.5px; font-weight: 700;
+  color: var(--white);
+}
+.conc-body {
+  flex: 1; display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.conc-left {
+  padding: 10px 12px 11px 15px;
+  border-right: 1px solid var(--bg);
+}
+.conc-right {
+  padding: 10px 15px 11px 12px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.conc-st {
+  font-family: var(--f-cond);
+  font-size: 8px; font-weight: 700;
+  letter-spacing: 0.13em; text-transform: uppercase;
+  color: var(--navy-l);
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--bg);
+  margin-bottom: 5px;
+}
+.conc-p {
+  font-family: var(--f-body);
+  font-size: 10px; color: #253345;
+  line-height: 1.55; margin-bottom: 6px;
+}
+ul.fw-list { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+ul.fw-list li {
+  display: flex; align-items: flex-start; gap: 6px;
+  font-family: var(--f-body);
+  font-size: 9.5px; color: #253345; line-height: 1.42;
+}
+.fw-arr { color: var(--success); font-weight: 700; flex-shrink: 0; }
+
+/* QR box */
+.qr-box {
+  border: 1.5px dashed #B8C4D0;
+  border-radius: 8px; padding: 9px;
+  text-align: center; background: var(--bg);
+}
+.qr-box svg { width: 62px; height: 62px; margin: 0 auto 5px; display: block; }
+.qr-lbl {
+  font-family: var(--f-body);
+  font-size: 8.5px; color: var(--muted); line-height: 1.45;
+}
+.qr-lbl strong { color: var(--navy); font-weight: 600; }
+
+/* Keywords */
+.kw-box { background: var(--bg); border-radius: 7px; padding: 8px 10px; }
+.kw-title {
+  font-family: var(--f-cond);
+  font-size: 8px; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--navy); margin-bottom: 5px;
+}
+.kw-wrap { display: flex; flex-wrap: wrap; gap: 3px; }
+.kw-tag {
+  background: var(--white);
+  border: 1px solid #C0CBDA;
+  border-radius: 10px;
+  padding: 2px 8px;
+  font-family: var(--f-body);
+  font-size: 8px; font-weight: 500; color: var(--navy);
+}
+
+/* FAIR */
+.fair-box {
+  background: #F0FDF4;
+  border: 1px solid #86EFAC;
+  border-radius: 7px; padding: 8px 10px;
+}
+.fair-t {
+  font-family: var(--f-cond);
+  font-size: 8px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: #14532D; margin-bottom: 3px;
+}
+.fair-p { font-family: var(--f-body); font-size: 9px; color: #166534; line-height: 1.5; }
+
+/* ═══════════════════════════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════════════════════════ */
+#poster-footer {
+  background: var(--navy);
+  padding: 10px 22px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center; gap: 16px;
+}
+.ft-l { display: flex; flex-direction: column; gap: 2px; }
+.ft-pmlr {
+  font-family: var(--f-cond);
+  font-size: 10px; font-weight: 700;
+  color: var(--gold); letter-spacing: 0.06em;
+}
+.ft-email { font-family: var(--f-body); font-size: 8.5px; color: rgba(255,255,255,0.38); }
+.ft-c { font-family: var(--f-body); font-size: 8px; color: rgba(255,255,255,0.3); line-height: 1.5; text-align: center; max-width: 420px; }
+.ft-r { text-align: right; }
+.ft-vol { font-family: var(--f-display); font-size: 16px; font-weight: 700; color: var(--white); }
+.ft-vsub { font-family: var(--f-body); font-size: 8.5px; color: rgba(255,255,255,0.32); }
+
+/* ─── Print ──────────────────────────────────────────────── */
+@media print {
+  html, body { background: white; padding: 0; margin: 0; }
+  #toolbar { display: none !important; }
+  #poster { width: 841mm; box-shadow: none; border-radius: 0; }
+  @page { size: A0 portrait; margin: 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- ════ TOOLBAR ═════════════════════════════════════════════════ -->
+<div id="toolbar">
+  <button class="dl-btn dl-btn-primary" onclick="generatePDF()">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+      <polyline points="7 10 12 15 17 10"/>
+      <line x1="12" y1="15" x2="12" y2="3"/>
+    </svg>
+    Download A0 PDF
+  </button>
+  <button class="dl-btn dl-btn-secondary" onclick="window.print()">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="6 9 6 2 18 2 18 9"/>
+      <path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/>
+      <rect x="6" y="14" width="12" height="8"/>
+    </svg>
+    Print
+  </button>
+  <span class="dl-tip">Best results: File → Print → A0 portrait → Background graphics ON → Save as PDF</span>
+</div>
+
+<!-- ════ POSTER ══════════════════════════════════════════════════ -->
+<div id="poster">
+
+  <!-- ── HEADER ──────────────────────────────────────────── -->
+  <div id="hdr">
+    <div id="hdr-rings"></div>
+    <div id="hdr-content">
+
+      <!-- IndabaX Nigeria logo placeholder -->
+      <!-- <div class="lph">
+        <div class="lph-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="rgba(196,160,125,0.6)" stroke-width="1.4">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M2 12h20M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/>
+          </svg>
+        </div>
+        <div class="lph-name">IndabaX<br>Nigeria 2026</div>
+        <div class="lph-note">[ Insert Logo ]</div>
+      </div> -->
+      <!-- IndabaX Nigeria logo -->
+      <div class="lph">
+        <div class="lph-icon">
+          <img src="indabax-logo.png" alt="IndabaX Nigeria" class="lph-logo">
+        </div>
+        <div class="lph-name">IndabaX<br>Nigeria 2026</div>
+      </div>
+
+      <!-- Title block -->
+      <div id="hdr-mid">
+        <div class="conf-badge">
+          <span class="conf-badge-dot"></span>
+          PMLR Vol. 319&nbsp;&nbsp;·&nbsp;&nbsp;IndabaX Nigeria 2026&nbsp;&nbsp;·&nbsp;&nbsp;Ibadan
+        </div>
+        <h1 class="poster-title">
+          Characterising the <em>Nigerian Stock Exchange</em><br>
+          for Machine Learning-Based Portfolio Research
+        </h1>
+        <p class="poster-subtitle">
+          An Empirical Analysis of Return Distributions, Volatility Dynamics, Liquidity &amp; Correlation Structure
+        </p>
+        <div class="hdr-rule"></div>
+        <div class="hdr-authors">
+          Nnamdi A. Isichei<sup style="font-size:8px">¹</sup>
+          &nbsp;·&nbsp;
+          Prof. H. K. Oduwole<sup style="font-size:8px">²</sup>
+        </div>
+        <div class="hdr-affils">
+          <sup>¹</sup> Dept. of Data Science, School of Computing, Miva Open University, Abuja, Nigeria
+          &nbsp;|&nbsp;
+          <sup>²</sup> Dept. of Mathematics, Nasarawa State University, Keffi, Nigeria
+        </div>
+        <div class="hdr-meta">
+          <span class="meta-pill">PMLR 319</span>
+          <span class="meta-sep">·</span>
+          <span class="meta-txt">Proceedings of IndabaX Nigeria 2026</span>
+          <span class="meta-sep">·</span>
+          <span class="meta-txt">August 2026, Ibadan</span>
+        </div>
+      </div>
+
+      <!-- Miva Open University logo placeholder -->
+      <!-- <div class="lph">
+        <div class="lph-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="rgba(196,160,125,0.6)" stroke-width="1.4">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+          </svg>
+        </div>
+        <div class="lph-name">Miva Open<br>University</div>
+        <div class="lph-note">[ Insert Logo ]</div>
+      </div> -->
+      <!-- Miva Open University logo -->
+      <div class="lph">
+        <div class="lph-icon">
+          <img src="miva_logo.png" alt="Miva Open University" class="lph-logo">
+        </div>
+        <div class="lph-name">Miva Open<br>University</div>
+      </div>
+    </div>
+  </div>
+  <div class="gold-rule"></div>
+
+  <!-- ── POSTER BODY ─────────────────────────────────────── -->
+  <div id="poster-body">
+
+    <!-- ROW 1: Context ──────────────────────────────────── -->
+    <div>
+      <div class="sec-lbl">Context &amp; Motivation</div>
+      <div id="row1">
+
+        <!-- The Gap -->
+        <div class="card">
+          <div class="card-hd" style="background:#FDF2F1">
+            <div class="card-icon" style="background:var(--danger)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </div>
+            <div>
+              <div class="card-title" style="color:var(--danger)">The Research Gap</div>
+              <div class="card-sub">Why this paper is necessary</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <ul class="bls">
+              <li><span class="bd bd-r"></span><span>The NGX is <strong>Africa's 2nd-largest equity market</strong> by capitalisation, yet almost entirely absent from the ML-finance literature</span></li>
+              <li><span class="bd bd-r"></span><span>Published ML work on African markets concentrates overwhelmingly on South African data, or treats the continent as a homogeneous frontier</span></li>
+              <li><span class="bd bd-r"></span><span>Standard portfolio models encode <strong>developed-market assumptions</strong> - Gaussian returns, stable covariance - that routinely fail in the NGX context</span></li>
+              <li><span class="bd bd-r"></span><span>No comprehensive five-dimensional empirical characterisation of the NGX exists anywhere in the published literature</span></li>
+              <li><span class="bd bd-r"></span><span>Deploying a GNN–RL system without first characterising the target market is <strong>methodologically indefensible</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Dataset -->
+        <div class="card">
+          <div class="card-hd" style="background:#EFF6FF">
+            <div class="card-icon" style="background:var(--info)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round">
+                <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+              </svg>
+            </div>
+            <div>
+              <div class="card-title" style="color:var(--info)">Dataset &amp; Analytical Framework</div>
+              <div class="card-sub">22 NGX stocks · 2015–2025 · Five analytical layers</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <ul class="bls">
+              <li><span class="bd bd-i"></span><span><strong>22 NGX equities</strong>, daily OHLCV, 2 Jan 2015 – 31 Dec 2025, yielding ~2,520 trading days per stock</span></li>
+              <li><span class="bd bd-i"></span><span><strong>Six market sectors:</strong> Financial Services, Consumer Goods, Oil &amp; Gas, Agriculture, Industrials, Conglomerates</span></li>
+              <li><span class="bd bd-i"></span><span>Data: NGX Official Portal + Investing.com (cross-validated) · All corporate actions adjusted · 95% completeness threshold</span></li>
+              <li><span class="bd bd-i"></span><span><strong>Five layers:</strong> JB normality + VaR/CVaR · GARCH(1,1) persistence · Volume CV + episodicity · 22×22 Pearson correlation matrix · ADF efficiency tests</span></li>
+              <li><span class="bd bd-i"></span><span>Universe = investable tier - characterises the market available to a Nigerian institutional investor, by design</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Research Question -->
+        <div class="card">
+          <div class="card-hd" style="background:var(--bg)">
+            <div class="card-icon" style="background:var(--navy)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </div>
+            <div>
+              <div class="card-title">Research Question 4 - PhD Programme</div>
+              <div class="card-sub">ML-enhanced portfolio optimisation for the NGX</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="rq-inset">
+              "What are the unique characteristics of the Nigerian stock market - in terms of volatility patterns, liquidity constraints, correlation structure, and distributional properties - that require specialised portfolio optimisation approaches?"
+            </div>
+            <ul class="bls">
+              <li><span class="bd bd-n"></span><span>Empirical foundation for a <strong>two-stage GNN + RL</strong> portfolio framework specifically designed for the NGX</span></li>
+              <li><span class="bd bd-n"></span><span>Each of the five findings translates directly into a <strong>concrete ML design requirement</strong></span></li>
+              <li><span class="bd bd-n"></span><span>First study to characterise the NGX across all five dimensions simultaneously using a full decade of daily data</span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- FINDINGS BANNER ─────────────────────────────────── -->
+    <div id="findings-banner">
+      <div>
+        <div class="fb-headline">Five <em>Structural Properties</em> of the Nigerian Stock Exchange</div>
+        <div class="fb-sub">Each property diverges materially from developed-market norms and disqualifies generic ML portfolio models trained elsewhere</div>
+      </div>
+      <div class="fb-counters">
+        <div class="fb-count"><span class="fbc-val">22</span><span class="fbc-lbl">Stocks</span></div>
+        <div class="fb-count"><span class="fbc-val">10</span><span class="fbc-lbl">Years</span></div>
+        <div class="fb-count"><span class="fbc-val">231</span><span class="fbc-lbl">Corr. Pairs</span></div>
+        <div class="fb-count"><span class="fbc-val">2,520</span><span class="fbc-lbl">Trading Days</span></div>
+        <div class="fb-count"><span class="fbc-val">5</span><span class="fbc-lbl">Dimensions</span></div>
+      </div>
+    </div>
+
+    <!-- ROW 2: Finding Cards ─────────────────────────────── -->
+    <div id="row2">
+
+      <!-- Card 1: Return Distributions -->
+      <div class="fc fc-1">
+        <div class="fc-accent-bar"></div>
+        <div class="fc-top">
+          <div class="fc-kicker">Finding 01 · Distributions</div>
+          <span class="fc-hero">100%</span>
+          <span class="fc-hero-label">Non-Normal Returns</span>
+          <span class="fc-hero-sub">22/22 stocks, Jarque–Bera test</span>
+        </div>
+        <div class="fc-chart-area"><svg viewBox="0 0 230 222" xmlns="http://www.w3.org/2000/svg"><line x1="93.5" y1="6" x2="93.5" y2="204" stroke="#D5DDE8" stroke-width="0.6"/><text x="93.5" y="214" text-anchor="middle" font-size="6" fill="#8597AD">3</text><line x1="135.0" y1="6" x2="135.0" y2="204" stroke="#D5DDE8" stroke-width="0.6"/><text x="135.0" y="214" text-anchor="middle" font-size="6" fill="#8597AD">6</text><line x1="176.5" y1="6" x2="176.5" y2="204" stroke="#D5DDE8" stroke-width="0.6"/><text x="176.5" y="214" text-anchor="middle" font-size="6" fill="#8597AD">9</text><line x1="218.0" y1="6" x2="218.0" y2="204" stroke="#D5DDE8" stroke-width="0.6"/><text x="218.0" y="214" text-anchor="middle" font-size="6" fill="#8597AD">12</text><text x="121.2" y="13" font-size="5.5" fill="#8597AD" text-anchor="middle">k=5</text><rect x="52.0" y="7.8" width="22.4" height="6.3" fill="#16407A" rx="1.5" opacity="0.85"/><text x="49" y="13.1" text-anchor="end" font-size="6" fill="#0D2B4E">FCMB</text><rect x="52.0" y="17.7" width="26.4" height="6.3" fill="#16407A" rx="1.5" opacity="0.85"/><text x="49" y="23.1" text-anchor="end" font-size="6" fill="#0D2B4E">STERLINGNG</text><rect x="52.0" y="27.6" width="31.0" height="6.3" fill="#16407A" rx="1.5" opacity="0.85"/><text x="49" y="33.0" text-anchor="end" font-size="6" fill="#0D2B4E">INTBREW</text><rect x="52.0" y="37.5" width="35.3" height="6.3" fill="#16407A" rx="1.5" opacity="0.85"/><text x="49" y="42.9" text-anchor="end" font-size="6" fill="#0D2B4E">FIRSTHOLD</text><rect x="52.0" y="47.4" width="39.6" height="6.3" fill="#16407A" rx="1.5" opacity="0.85"/><text x="49" y="52.8" text-anchor="end" font-size="6" fill="#0D2B4E">FIDELIT</text><rect x="52.0" y="57.3" width="42.9" height="6.3" fill="#16407A" rx="1.5" opacity="0.85"/><text x="49" y="62.7" text-anchor="end" font-size="6" fill="#0D2B4E">WAPCO</text><rect x="52.0" y="67.2" width="46.3" height="6.3" fill="#16407A" rx="1.5" opacity="0.85"/><text x="49" y="72.6" text-anchor="end" font-size="6" fill="#0D2B4E">ETI</text><rect x="52.0" y="77.1" width="47.7" height="6.3" fill="#16407A" rx="1.5" opacity="0.85"/><text x="49" y="82.5" text-anchor="end" font-size="6" fill="#0D2B4E">DANGSUG</text><rect x="52.0" y="87.0" width="62.7" height="6.3" fill="#16407A" rx="1.5" opacity="0.85"/><text x="49" y="92.4" text-anchor="end" font-size="6" fill="#0D2B4E">UBA</text><rect x="52.0" y="96.9" width="63.9" height="6.3" fill="#16407A" rx="1.5" opacity="0.85"/><text x="49" y="102.2" text-anchor="end" font-size="6" fill="#0D2B4E">NB</text><rect x="52.0" y="106.8" width="66.3" height="6.3" fill="#16407A" rx="1.5" opacity="0.85"/><text x="49" y="112.2" text-anchor="end" font-size="6" fill="#0D2B4E">GTCO</text><rect x="52.0" y="116.7" width="72.6" height="6.3" fill="#E67E22" rx="1.5" opacity="0.85"/><text x="49" y="122.1" text-anchor="end" font-size="6" fill="#0D2B4E">GUINNES</text><rect x="52.0" y="126.6" width="80.4" height="6.3" fill="#E67E22" rx="1.5" opacity="0.85"/><text x="49" y="131.9" text-anchor="end" font-size="6" fill="#0D2B4E">IBTC</text><rect x="52.0" y="136.5" width="82.7" height="6.3" fill="#E67E22" rx="1.5" opacity="0.85"/><text x="49" y="141.8" text-anchor="end" font-size="6" fill="#0D2B4E">PRESCO</text><rect x="52.0" y="146.4" width="95.5" height="6.3" fill="#E67E22" rx="1.5" opacity="0.85"/><text x="49" y="151.8" text-anchor="end" font-size="6" fill="#0D2B4E">OKOMUOI</text><rect x="52.0" y="156.3" width="101.0" height="6.3" fill="#E67E22" rx="1.5" opacity="0.85"/><text x="49" y="161.7" text-anchor="end" font-size="6" fill="#0D2B4E">ZENITHB</text><rect x="52.0" y="166.2" width="116.8" height="6.3" fill="#C0392B" rx="1.5" opacity="0.85"/><text x="49" y="171.5" text-anchor="end" font-size="6" fill="#0D2B4E">TOTAL</text><rect x="52.0" y="176.1" width="135.3" height="6.3" fill="#C0392B" rx="1.5" opacity="0.85"/><text x="49" y="181.4" text-anchor="end" font-size="6" fill="#0D2B4E">DANGCEM</text><rect x="52.0" y="186.0" width="141.9" height="6.3" fill="#C0392B" rx="1.5" opacity="0.85"/><text x="49" y="191.3" text-anchor="end" font-size="6" fill="#0D2B4E">SEPLAT</text><rect x="52.0" y="195.9" width="157.8" height="6.3" fill="#C0392B" rx="1.5" opacity="0.85"/><text x="49" y="201.2" text-anchor="end" font-size="6" fill="#0D2B4E">NESTLE</text><line x1="121.2" y1="6" x2="121.2" y2="204" stroke="#0D2B4E" stroke-width="0.9" stroke-dasharray="3,2" opacity="0.5"/><text x="228" y="13" text-anchor="end" font-size="5.5" fill="#C0392B" font-weight="bold">Excess kurtosis</text></svg></div>
+        <ul class="fc-bullets">
+          <li>Median excess kurtosis: <strong>4.79</strong></li>
+          <li>19/22 stocks positively skewed</li>
+          <li>CVaR–VaR spread &gt;200 bps all stocks</li>
+          <li>TRANSCO: kurtosis 968.4 (unit-root)</li>
+          <li>UCAP: kurtosis 64.4, skew −3.27</li>
+        </ul>
+      </div>
+
+      <!-- Card 2: Volatility -->
+      <div class="fc fc-2">
+        <div class="fc-accent-bar"></div>
+        <div class="fc-top">
+          <div class="fc-kicker">Finding 02 · Volatility</div>
+          <span class="fc-hero">43.3%</span>
+          <span class="fc-hero-label">Mean Ann. Volatility</span>
+          <span class="fc-hero-sub">vs 19.0% at NGX composite level</span>
+        </div>
+        <div class="fc-chart-area"><svg viewBox="0 0 230 226" xmlns="http://www.w3.org/2000/svg"><line x1="83.8" y1="8" x2="83.8" y2="206" stroke="#D5DDE8" stroke-width="0.6"/><text x="83.8" y="216" text-anchor="middle" font-size="6" fill="#8597AD" font-family="serif">0.70</text><line x1="126.5" y1="8" x2="126.5" y2="206" stroke="#D5DDE8" stroke-width="0.6"/><text x="126.5" y="216" text-anchor="middle" font-size="6" fill="#8597AD" font-family="serif">0.80</text><line x1="169.1" y1="8" x2="169.1" y2="206" stroke="#D5DDE8" stroke-width="0.6"/><text x="169.1" y="216" text-anchor="middle" font-size="6" fill="#8597AD" font-family="serif">0.90</text><line x1="211.7" y1="8" x2="211.7" y2="206" stroke="#D5DDE8" stroke-width="0.6"/><text x="211.7" y="216" text-anchor="middle" font-size="6" fill="#8597AD" font-family="serif">1.00</text><line x1="169.1" y1="8" x2="169.1" y2="206" stroke="#D93B2B" stroke-width="1.1" stroke-dasharray="3,2"/><text x="167.10526315789474" y="15" text-anchor="end" font-size="5.5" fill="#D93B2B" font-weight="bold">0.90</text><line x1="54" y1="12.9" x2="201.1" y2="12.9" stroke="#0D2B4E" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="201.1" cy="12.9" r="3" fill="#0D2B4E"/><text x="51" y="15.1" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">WAPCO</text><line x1="54" y1="22.9" x2="189.1" y2="22.9" stroke="#0D2B4E" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="189.1" cy="22.9" r="3" fill="#0D2B4E"/><text x="51" y="25.1" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">FIRSTHOLD</text><line x1="54" y1="32.8" x2="184.5" y2="32.8" stroke="#0D2B4E" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="184.5" cy="32.8" r="3" fill="#0D2B4E"/><text x="51" y="35.0" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">GTCO</text><line x1="54" y1="42.6" x2="184.0" y2="42.6" stroke="#0D2B4E" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="184.0" cy="42.6" r="3" fill="#0D2B4E"/><text x="51" y="44.9" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">FIDELIT</text><line x1="54" y1="52.6" x2="182.7" y2="52.6" stroke="#0D2B4E" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="182.7" cy="52.6" r="3" fill="#0D2B4E"/><text x="51" y="54.8" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">DANGSUG</text><line x1="54" y1="62.5" x2="181.0" y2="62.5" stroke="#0D2B4E" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="181.0" cy="62.5" r="3" fill="#0D2B4E"/><text x="51" y="64.7" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">UBA</text><line x1="54" y1="72.4" x2="176.8" y2="72.4" stroke="#0D2B4E" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="176.8" cy="72.4" r="3" fill="#0D2B4E"/><text x="51" y="74.6" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">STERLINGNG</text><line x1="54" y1="82.2" x2="176.4" y2="82.2" stroke="#0D2B4E" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="176.4" cy="82.2" r="3" fill="#0D2B4E"/><text x="51" y="84.5" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">ETI</text><line x1="54" y1="92.2" x2="176.4" y2="92.2" stroke="#0D2B4E" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="176.4" cy="92.2" r="3" fill="#0D2B4E"/><text x="51" y="94.4" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">NB</text><line x1="54" y1="102.0" x2="175.5" y2="102.0" stroke="#0D2B4E" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="175.5" cy="102.0" r="3" fill="#0D2B4E"/><text x="51" y="104.2" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">TOTAL</text><line x1="54" y1="112.0" x2="172.9" y2="112.0" stroke="#0D2B4E" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="172.9" cy="112.0" r="3" fill="#0D2B4E"/><text x="51" y="114.2" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">ZENITHB</text><line x1="54" y1="121.9" x2="160.2" y2="121.9" stroke="#9C7850" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="160.2" cy="121.9" r="3" fill="#9C7850"/><text x="51" y="124.1" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">FCMB</text><line x1="54" y1="131.8" x2="149.5" y2="131.8" stroke="#9C7850" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="149.5" cy="131.8" r="3" fill="#9C7850"/><text x="51" y="133.9" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">GUINNES</text><line x1="54" y1="141.7" x2="133.7" y2="141.7" stroke="#9C7850" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="133.7" cy="141.7" r="3" fill="#9C7850"/><text x="51" y="143.8" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">IBTC</text><line x1="54" y1="151.6" x2="107.3" y2="151.6" stroke="#9C7850" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="107.3" cy="151.6" r="3" fill="#9C7850"/><text x="51" y="153.8" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">INTBREW</text><line x1="54" y1="161.5" x2="124.8" y2="161.5" stroke="#9C7850" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="124.8" cy="161.5" r="3" fill="#9C7850"/><text x="51" y="163.7" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">OKOMUOI</text><line x1="54" y1="171.3" x2="110.7" y2="171.3" stroke="#9C7850" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="110.7" cy="171.3" r="3" fill="#9C7850"/><text x="51" y="173.5" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">PRESCO</text><line x1="54" y1="181.2" x2="90.2" y2="181.2" stroke="#9C7850" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="90.2" cy="181.2" r="3" fill="#9C7850"/><text x="51" y="183.4" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">SEPLAT</text><line x1="54" y1="191.2" x2="81.3" y2="191.2" stroke="#9C7850" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="81.3" cy="191.2" r="3" fill="#9C7850"/><text x="51" y="193.3" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">NESTLE</text><line x1="54" y1="201.1" x2="70.2" y2="201.1" stroke="#9C7850" stroke-width="1.2" stroke-opacity="0.4"/><circle cx="70.2" cy="201.1" r="3" fill="#9C7850"/><text x="51" y="203.2" text-anchor="end" font-size="6" fill="#0D2B4E" font-family="sans-serif">DANGCEM</text><circle cx="170" cy="6" r="3" fill="#0D2B4E"/><text x="175" y="9" font-size="6" fill="#8597AD">≥0.90  </text><circle cx="200" cy="6" r="3" fill="#9C7850"/><text x="205" y="9" font-size="6" fill="#8597AD">&lt;0.90</text></svg></div>
+        <ul class="fc-bullets">
+          <li>GARCH persistence median: <strong>0.912</strong></li>
+          <li>12/22 stocks: α+β &gt; 0.90</li>
+          <li>FIRSTHOLD half-life &gt;12 trading days</li>
+          <li>Range: 31.1% (NESTLE) – 54.5% (WAPCO)</li>
+          <li>Higher level AND slower to mean-revert</li>
+        </ul>
+      </div>
+
+      <!-- Card 3: Liquidity -->
+      <div class="fc fc-3">
+        <div class="fc-accent-bar"></div>
+        <div class="fc-top">
+          <div class="fc-kicker">Finding 03 · Liquidity</div>
+          <span class="fc-hero">1.85</span>
+          <span class="fc-hero-label">Mean Volume CV</span>
+          <span class="fc-hero-sub">Only 7 zero-vol days in 10 years</span>
+        </div>
+        <div class="fc-chart-area"><svg viewBox="0 0 230 185" xmlns="http://www.w3.org/2000/svg"><line x1="26.0" y1="10" x2="26.0" y2="159" stroke="#D5DDE8" stroke-width="0.6"/><text x="26.0" y="170" text-anchor="middle" font-size="6" fill="#8597AD">0.0</text><line x1="79.3" y1="10" x2="79.3" y2="159" stroke="#D5DDE8" stroke-width="0.6"/><text x="79.3" y="170" text-anchor="middle" font-size="6" fill="#8597AD">0.2</text><line x1="132.7" y1="10" x2="132.7" y2="159" stroke="#D5DDE8" stroke-width="0.6"/><text x="132.7" y="170" text-anchor="middle" font-size="6" fill="#8597AD">0.4</text><line x1="186.0" y1="10" x2="186.0" y2="159" stroke="#D5DDE8" stroke-width="0.6"/><text x="186.0" y="170" text-anchor="middle" font-size="6" fill="#8597AD">0.6</text><line x1="26" y1="132.4" x2="218" y2="132.4" stroke="#D5DDE8" stroke-width="0.6"/><text x="24" y="134.4" text-anchor="end" font-size="6" fill="#8597AD">1.5</text><line x1="26" y1="105.8" x2="218" y2="105.8" stroke="#D5DDE8" stroke-width="0.6"/><text x="24" y="107.8" text-anchor="end" font-size="6" fill="#8597AD">2.0</text><line x1="26" y1="79.2" x2="218" y2="79.2" stroke="#D5DDE8" stroke-width="0.6"/><text x="24" y="81.2" text-anchor="end" font-size="6" fill="#8597AD">2.5</text><line x1="26" y1="52.6" x2="218" y2="52.6" stroke="#D5DDE8" stroke-width="0.6"/><text x="24" y="54.6" text-anchor="end" font-size="6" fill="#8597AD">3.0</text><line x1="26" y1="26.0" x2="218" y2="26.0" stroke="#D5DDE8" stroke-width="0.6"/><text x="24" y="28.0" text-anchor="end" font-size="6" fill="#8597AD">3.5</text><line x1="106.0" y1="10" x2="106.0" y2="159" stroke="#8597AD" stroke-width="0.8" stroke-dasharray="3,2" opacity="0.5"/><line x1="26" y1="105.8" x2="218" y2="105.8" stroke="#8597AD" stroke-width="0.8" stroke-dasharray="3,2" opacity="0.5"/><text x="29" y="18" font-size="5.5" fill="#C0392B" font-weight="bold" opacity="0.75">HIGH RISK</text><text x="109.0" y="155" font-size="5.5" fill="#27AE60" font-weight="bold" opacity="0.75">LOW RISK</text><circle cx="41.5" cy="140.3" r="8.5" fill="#E67E22" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><text x="51.5" y="142.8" font-size="5.3" fill="#0D2B4E">NB</text><circle cx="37.2" cy="139.7" r="8.5" fill="#E67E22" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><text x="47.2" y="142.2" font-size="5.3" fill="#0D2B4E">DANGSUG</text><circle cx="112.7" cy="143.4" r="8.4" fill="#2471A3" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="182.0" cy="153.1" r="8.2" fill="#2471A3" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="143.6" cy="145.7" r="8.2" fill="#2471A3" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="148.7" cy="145.0" r="8.1" fill="#2471A3" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="36.9" cy="134.2" r="8.1" fill="#E67E22" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="79.9" cy="135.9" r="7.7" fill="#2471A3" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="143.3" cy="139.4" r="6.8" fill="#2471A3" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="162.3" cy="142.8" r="6.6" fill="#2471A3" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="137.2" cy="136.4" r="6.3" fill="#2471A3" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="45.5" cy="86.8" r="5.5" fill="#C0392B" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><text x="52.5" y="89.3" font-size="5.3" fill="#0D2B4E">STERLINGNG</text><circle cx="83.3" cy="111.3" r="5.4" fill="#E67E22" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="130.3" cy="123.8" r="5.2" fill="#2471A3" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="59.9" cy="73.5" r="5.1" fill="#C0392B" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><text x="66.4" y="76.0" font-size="5.3" fill="#0D2B4E">FCMB</text><circle cx="54.5" cy="23.1" r="4.6" fill="#C0392B" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><text x="60.6" y="25.6" font-size="5.3" fill="#0D2B4E">UCAP</text><circle cx="90.3" cy="28.7" r="4.3" fill="#C0392B" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><text x="96.1" y="31.2" font-size="5.3" fill="#0D2B4E">TRANSCO</text><circle cx="106.3" cy="29.9" r="4.3" fill="#E67E22" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><text x="112.0" y="32.4" font-size="5.3" fill="#0D2B4E">FIDELIT</text><circle cx="143.3" cy="84.4" r="4.2" fill="#E67E22" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="201.5" cy="136.2" r="4.1" fill="#2471A3" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><text x="207.1" y="138.7" font-size="5.3" fill="#0D2B4E">ZENITHB</text><circle cx="182.3" cy="111.6" r="4.1" fill="#E67E22" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="202.5" cy="144.0" r="4.0" fill="#2471A3" opacity="0.72" stroke="#FFFFFF" stroke-width="0.7"/><text x="208.0" y="146.5" font-size="5.3" fill="#0D2B4E">GTCO</text><text x="115" y="183" text-anchor="middle" font-size="6.5" fill="#8597AD">Median/Mean Volume Ratio</text><text x="8" y="92" text-anchor="middle" font-size="6.5" fill="#8597AD" transform="rotate(-90,8,92)">Volume CV</text></svg></div>
+        <ul class="fc-bullets">
+          <li>Risk = <strong>episodicity</strong>, not zero-volume</li>
+          <li>9/22 stocks: median/mean &lt; 0.30</li>
+          <li>NB typical day = 4.2% of mean volume</li>
+          <li>UCAP CV = 3.55 - mean uninformative</li>
+          <li>Daily rebalancing infeasible at scale</li>
+        </ul>
+      </div>
+
+      <!-- Card 4: Correlation -->
+      <div class="fc fc-4">
+        <div class="fc-accent-bar"></div>
+        <div class="fc-top">
+          <div class="fc-kicker">Finding 04 · Correlation</div>
+          <span class="fc-hero">0.109</span>
+          <span class="fc-hero-label">Avg Pairwise ρ</span>
+          <span class="fc-hero-sub">vs 0.25–0.35 for S&amp;P 500 constituents</span>
+        </div>
+        <div class="fc-chart-area"><svg viewBox="0 0 230 175" xmlns="http://www.w3.org/2000/svg"><line x1="24" y1="104.4" x2="218" y2="104.4" stroke="#D5DDE8" stroke-width="0.6"/><text x="22" y="106.4" text-anchor="end" font-size="6" fill="#8597AD">20</text><line x1="24" y1="55.8" x2="218" y2="55.8" stroke="#D5DDE8" stroke-width="0.6"/><text x="22" y="57.8" text-anchor="end" font-size="6" fill="#8597AD">40</text><line x1="24" y1="7.1" x2="218" y2="7.1" stroke="#D5DDE8" stroke-width="0.6"/><text x="22" y="9.1" text-anchor="end" font-size="6" fill="#8597AD">60</text><rect x="27.7" y="128.7" width="12.7" height="24.3" fill="#8597AD" rx="1.5" opacity="0.82"/><rect x="41.9" y="26.6" width="12.7" height="126.4" fill="#8597AD" rx="1.5" opacity="0.82"/><rect x="56.2" y="55.8" width="12.7" height="97.2" fill="#2471A3" rx="1.5" opacity="0.82"/><rect x="70.4" y="60.6" width="12.7" height="92.4" fill="#2471A3" rx="1.5" opacity="0.82"/><rect x="84.7" y="75.2" width="12.7" height="77.8" fill="#2471A3" rx="1.5" opacity="0.82"/><rect x="99.0" y="99.5" width="12.7" height="53.5" fill="#2471A3" rx="1.5" opacity="0.82"/><rect x="113.2" y="92.2" width="12.7" height="60.8" fill="#2471A3" rx="1.5" opacity="0.82"/><rect x="127.5" y="133.6" width="12.7" height="19.4" fill="#0D2B4E" rx="1.5" opacity="0.82"/><rect x="141.8" y="148.1" width="12.7" height="4.9" fill="#0D2B4E" rx="1.5" opacity="0.82"/><rect x="156.0" y="148.1" width="55.5" height="4.9" fill="#0D2B4E" rx="1.5" opacity="0.82"/><text x="41.1" y="164" text-anchor="middle" font-size="6" fill="#8597AD">0.00</text><text x="98.2" y="164" text-anchor="middle" font-size="6" fill="#8597AD">0.20</text><text x="155.2" y="164" text-anchor="middle" font-size="6" fill="#8597AD">0.40</text><text x="212.3" y="164" text-anchor="middle" font-size="6" fill="#8597AD">0.60</text><line x1="72.2" y1="12" x2="72.2" y2="153" stroke="#D93B2B" stroke-width="1.3" stroke-dasharray="4,2"/><text x="74.2" y="20" font-size="5.8" fill="#D93B2B" font-weight="bold">Mean ρ=0.109</text><text x="216" y="20" text-anchor="end" font-size="5.8" fill="#0D2B4E" font-weight="bold">Banking▶</text><text x="115" y="174" text-anchor="middle" font-size="6.5" fill="#8597AD">Pairwise Pearson ρ</text></svg></div>
+        <ul class="fc-bullets">
+          <li>Only <strong>5.2%</strong> of pairs exceed ρ = 0.30</li>
+          <li>Max ρ = 0.581 (GTCO–ZENITHB)</li>
+          <li>62/231 pairs below ρ = 0.05</li>
+          <li>Banking cluster = sole dense region</li>
+          <li>Idiosyncratic risk dominates market risk</li>
+        </ul>
+      </div>
+
+      <!-- Card 5: Benchmark -->
+      <div class="fc fc-5">
+        <div class="fc-accent-bar"></div>
+        <div class="fc-top">
+          <div class="fc-kicker">Finding 05 · Benchmark</div>
+          <span class="fc-hero">1.40</span>
+          <span class="fc-hero-label">NGX Sharpe Ratio</span>
+          <span class="fc-hero-sub">vs S&amp;P 500: 0.71 · MSCI EM: 0.37</span>
+        </div>
+        <div class="fc-chart-area"><svg viewBox="0 0 230 175" xmlns="http://www.w3.org/2000/svg"><line x1="108.7" y1="18" x2="108.7" y2="153" stroke="#D5DDE8" stroke-width="0.6"/><text x="108.7" y="164" text-anchor="middle" font-size="6" fill="#8597AD">10</text><line x1="161.3" y1="18" x2="161.3" y2="153" stroke="#D5DDE8" stroke-width="0.6"/><text x="161.3" y="164" text-anchor="middle" font-size="6" fill="#8597AD">20</text><line x1="214.0" y1="18" x2="214.0" y2="153" stroke="#D5DDE8" stroke-width="0.6"/><text x="214.0" y="164" text-anchor="middle" font-size="6" fill="#8597AD">30</text><text x="52" y="42.5" text-anchor="end" font-size="6.5" fill="#0D2B4E" font-weight="600">Return %</text><rect x="56" y="20.2" width="139.6" height="9.9" fill="#0D2B4E" rx="2" opacity="0.9"/><text x="197.6" y="27.4" font-size="6" fill="#0D2B4E" font-weight="600">26.5</text><rect x="56" y="32.4" width="66.4" height="9.9" fill="#2471A3" rx="2" opacity="0.7"/><text x="124.4" y="39.5" font-size="6" fill="#2471A3" font-weight="600">12.6</text><rect x="56" y="44.5" width="39.5" height="9.9" fill="#8597AD" rx="2" opacity="0.7"/><text x="97.5" y="51.7" font-size="6" fill="#8597AD" font-weight="600">7.5</text><text x="52" y="87.5" text-anchor="end" font-size="6.5" fill="#0D2B4E" font-weight="600">Vol %</text><rect x="56" y="65.2" width="100.1" height="9.9" fill="#0D2B4E" rx="2" opacity="0.9"/><text x="158.1" y="72.4" font-size="6" fill="#0D2B4E" font-weight="600">19.0</text><rect x="56" y="77.4" width="94.3" height="9.9" fill="#2471A3" rx="2" opacity="0.7"/><text x="152.3" y="84.5" font-size="6" fill="#2471A3" font-weight="600">17.9</text><rect x="56" y="89.5" width="107.4" height="9.9" fill="#8597AD" rx="2" opacity="0.7"/><text x="165.4" y="96.7" font-size="6" fill="#8597AD" font-weight="600">20.4</text><text x="52" y="132.5" text-anchor="end" font-size="6.5" fill="#0D2B4E" font-weight="600">Sharpe×10</text><rect x="56" y="110.2" width="73.7" height="9.9" fill="#0D2B4E" rx="2" opacity="0.9"/><text x="131.7" y="117.4" font-size="6" fill="#0D2B4E" font-weight="600">14.0</text><rect x="56" y="122.4" width="37.4" height="9.9" fill="#2471A3" rx="2" opacity="0.7"/><text x="95.4" y="129.5" font-size="6" fill="#2471A3" font-weight="600">7.1</text><rect x="56" y="134.6" width="19.5" height="9.9" fill="#8597AD" rx="2" opacity="0.7"/><text x="77.5" y="141.7" font-size="6" fill="#8597AD" font-weight="600">3.7</text><rect x="56" y="5" width="9" height="9" fill="#0D2B4E" rx="2"/><text x="68" y="13" font-size="6.5" fill="#8597AD">NGX</text><rect x="114" y="5" width="9" height="9" fill="#2471A3" rx="2"/><text x="126" y="13" font-size="6.5" fill="#8597AD">S&P 500</text><rect x="172" y="5" width="9" height="9" fill="#8597AD" rx="2"/><text x="184" y="13" font-size="6.5" fill="#8597AD">MSCI EM</text></svg></div>
+        <ul class="fc-bullets">
+          <li>NGX return: <strong>26.5% p.a.</strong> (nominal ₦)</li>
+          <li>NGX skewness: +1.62 (S&amp;P: −0.36)</li>
+          <li>Composite kurtosis: 18.65 (fat-tailed)</li>
+          <li>Naira devaluation 2023–24 inflates returns</li>
+          <li>Rolling Sharpe reserved for full paper</li>
+        </ul>
+      </div>
+
+    </div><!-- end row2 -->
+
+    <!-- ROW 3: Implications + Conclusion ────────────────── -->
+    <div>
+      <div class="sec-lbl">ML Design Requirements &amp; Conclusion</div>
+      <div id="row3">
+
+        <!-- Implications -->
+        <div class="impl-panel">
+          <div class="impl-hdr">
+            <div class="impl-hdr-t">ML Portfolio Design Requirements - Two-Stage GNN + Reinforcement Learning Framework</div>
+            <div class="impl-hdr-s">Each empirical finding translates into a concrete architectural constraint for the system under development</div>
+          </div>
+          <div class="impl-body">
+
+            <div class="impl-item">
+              <div class="impl-badge" style="background:var(--danger)">1</div>
+              <div>
+                <div class="impl-t">Downside-Sensitive Reward Functions</div>
+                <div class="impl-d">Median kurtosis 4.79 + CVaR–VaR spreads &gt;200 bps universally → RL agent must penalise CVaR and maximum drawdown, not symmetric variance. Gaussian-based objectives are structurally mis-specified for this market and will understate tail risk.</div>
+              </div>
+            </div>
+
+            <div class="impl-item">
+              <div class="impl-badge" style="background:var(--warning)">2</div>
+              <div>
+                <div class="impl-t">Adaptive Volatility Features in the RL State Space</div>
+                <div class="impl-d">Median GARCH persistence 0.912 → static covariance matrices are biased during regime transitions. The RL state vector must include rolling realised variance and GARCH-implied conditional variance to enable dynamic, regime-aware position-sizing.</div>
+              </div>
+            </div>
+
+            <div class="impl-item">
+              <div class="impl-badge" style="background:var(--success)">3</div>
+              <div>
+                <div class="impl-t">Weekly-to-Monthly Rebalancing Constraint</div>
+                <div class="impl-d">Nine stocks with median/mean volume &lt;0.30 cannot absorb daily institutional block trades. RL action space must target weekly or monthly intervals; transaction cost penalties calibrated to NGX market impact, not near-zero S&amp;P-level friction.</div>
+              </div>
+            </div>
+
+            <div class="impl-item">
+              <div class="impl-badge" style="background:var(--info)">4</div>
+              <div>
+                <div class="impl-t">GNN Attention at ρ ≈ 0.30 Adjacency Threshold</div>
+                <div class="impl-d">Only 5.2% of pairs exceed ρ = 0.30 → correlation-only models find no exploitable structure. GNN attention learns inter-stock relevance from data. The banking cluster (GTCO, ZENITHB, UBA, FCMB, FIDELIT, FIRSTHOLD) provides a ground-truth validation target for learned attention weights.</div>
+              </div>
+            </div>
+
+            <div class="impl-item">
+              <div class="impl-badge" style="background:var(--gold-d)">5</div>
+              <div>
+                <div class="impl-t">Hard Statistical Exclusion Filters Before Training</div>
+                <div class="impl-d">TRANSCO (α+β = 1.000, kurtosis = 968.4) and UCAP (kurtosis = 64.4) cannot be modelled by any standard distribution and will destabilise training. Volatility persistence thresholds and kurtosis screens must act as hard gates at the data ingestion layer.</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Conclusion -->
+        <div class="conc-panel">
+          <div class="conc-hdr">
+            <div class="conc-hdr-t">Conclusion &amp; Future Work</div>
+          </div>
+          <div class="conc-body">
+
+            <div class="conc-left">
+              <div class="conc-st">Key Contribution</div>
+              <p class="conc-p">This paper presents the first comprehensive, five-dimensional empirical characterisation of the Nigerian Stock Exchange using a full decade of daily data. Across return distributions, volatility, liquidity, correlation structure, and market efficiency, the NGX exhibits properties that diverge materially from developed markets and from the generic emerging-market templates used in most ML-finance work.</p>
+              <p class="conc-p">Each finding maps to a concrete requirement for the GNN–RL framework under development. This characterisation is the empirical contract the model must honour before a single weight is trained.</p>
+              <div class="conc-st" style="margin-top:6px">Future Work</div>
+              <ul class="fw-list">
+                <li><span class="fw-arr">→</span><span>Asymmetric GARCH (EGARCH, GJR-GARCH) to test for leverage effects given the predominant positive skewness - building on Adams et al. (2024) for the NGX</span></li>
+                <li><span class="fw-arr">→</span><span>Dynamic conditional correlation (DCC) for time-varying covariance inputs to the RL agent's state vector</span></li>
+                <li><span class="fw-arr">→</span><span>Cross-market validation on the Johannesburg Stock Exchange to assess continental generalisability</span></li>
+              </ul>
+            </div>
+
+            <div class="conc-right">
+
+              <!-- <div class="conc-st">Scan for Dataset &amp; Code</div>
+              <div class="qr-box">
+                <svg viewBox="0 0 62 62" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="2" y="2" width="18" height="18" rx="2.5" fill="none" stroke="#0D2B4E" stroke-width="2.5"/>
+                  <rect x="7" y="7" width="8" height="8" rx="1" fill="#0D2B4E"/>
+                  <rect x="42" y="2" width="18" height="18" rx="2.5" fill="none" stroke="#0D2B4E" stroke-width="2.5"/>
+                  <rect x="47" y="7" width="8" height="8" rx="1" fill="#0D2B4E"/>
+                  <rect x="2" y="42" width="18" height="18" rx="2.5" fill="none" stroke="#0D2B4E" stroke-width="2.5"/>
+                  <rect x="7" y="47" width="8" height="8" rx="1" fill="#0D2B4E"/>
+                  <rect x="24" y="3" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="30" y="3" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="36" y="3" width="4" height="4" rx=".8" fill="#0D2B4E"/>
+                  <rect x="24" y="9" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="36" y="9" width="4" height="4" rx=".8" fill="#0D2B4E"/>
+                  <rect x="24" y="15" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="30" y="15" width="4" height="4" rx=".8" fill="#0D2B4E"/>
+                  <rect x="3" y="24" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="9" y="24" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="15" y="24" width="4" height="4" rx=".8" fill="#0D2B4E"/>
+                  <rect x="25" y="24" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="31" y="24" width="4" height="4" rx=".8" fill="#0D2B4E"/>
+                  <rect x="43" y="24" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="55" y="24" width="4" height="4" rx=".8" fill="#0D2B4E"/>
+                  <rect x="3" y="30" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="15" y="30" width="4" height="4" rx=".8" fill="#0D2B4E"/>
+                  <rect x="25" y="30" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="37" y="30" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="49" y="30" width="4" height="4" rx=".8" fill="#0D2B4E"/>
+                  <rect x="3" y="36" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="9" y="36" width="4" height="4" rx=".8" fill="#0D2B4E"/>
+                  <rect x="31" y="36" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="43" y="36" width="4" height="4" rx=".8" fill="#0D2B4E"/>
+                  <rect x="25" y="43" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="37" y="43" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="43" y="43" width="4" height="4" rx=".8" fill="#0D2B4E"/>
+                  <rect x="25" y="49" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="31" y="49" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="49" y="49" width="4" height="4" rx=".8" fill="#0D2B4E"/>
+                  <rect x="25" y="55" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="37" y="55" width="4" height="4" rx=".8" fill="#0D2B4E"/><rect x="55" y="55" width="4" height="4" rx=".8" fill="#0D2B4E"/>
+                </svg>
+                <div class="qr-lbl"><strong>Dataset &amp; Analysis Code</strong><br>
+                NGX OHLCV · Python (pandas, arch, scipy)<br>
+                <em>Permanent link on paper acceptance</em></div>
+              </div> -->
+              <div class="conc-st">Scan for Dataset &amp; Code</div>
+              <div class="qr-box">
+                <img
+                  src="dataset_qrcode.png"
+                  alt="QR code — Dataset & Analysis Code"
+                  style="width:62px;height:62px;display:block;margin:0 auto 5px;object-fit:contain;"
+                >
+                <div class="qr-lbl"><strong>Dataset &amp; Analysis Code</strong><br>
+                NGX OHLCV · Python (pandas, arch, scipy)<br>
+                <em>Permanent link on paper acceptance</em></div>
+              </div>
+
+              <div class="kw-box">
+                <div class="kw-title">Keywords</div>
+                <div class="kw-wrap">
+                  <span class="kw-tag">Nigerian Stock Exchange</span>
+                  <span class="kw-tag">GARCH Volatility</span>
+                  <span class="kw-tag">Emerging Markets</span>
+                  <span class="kw-tag">Graph Neural Networks</span>
+                  <span class="kw-tag">Reinforcement Learning</span>
+                  <span class="kw-tag">Volume Episodicity</span>
+                  <span class="kw-tag">Portfolio Optimisation</span>
+                  <span class="kw-tag">Correlation Structure</span>
+                  <span class="kw-tag">African Finance</span>
+                </div>
+              </div>
+
+              <div class="fair-box">
+                <div class="fair-t">FAIR Data Compliance</div>
+                <div class="fair-p">
+                  NGX Official Portal (ngxgroup.com) · Investing.com<br>
+                  CBN (cbn.gov.ng) · Nigerian Bureau of Statistics · EIA<br>
+                  All data sources publicly accessible under terms of use
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- end poster-body -->
+
+  <!-- ── FOOTER ──────────────────────────────────────────── -->
+  <div id="poster-footer">
+    <div class="ft-l">
+      <div class="ft-pmlr">PMLR Vol. 319 · IndabaX Nigeria 2026</div>
+      <div class="ft-email">augustus@miva.university &nbsp;·&nbsp; oduwolekh@nsuk.edu.ng</div>
+    </div>
+    <div class="ft-c">
+      No external funding received · No competing financial interests in any NGX-listed security<br>
+      All data sourced from publicly accessible portals under their respective terms of use
+    </div>
+    <div class="ft-r">
+      <div class="ft-vol">PMLR 319</div>
+      <div class="ft-vsub">Proceedings of Machine Learning Research</div>
+    </div>
+  </div>
+
+</div><!-- end poster -->
+
+<!-- <script>
+async function generatePDF() {
+  const btn = document.querySelector('.dl-btn-primary');
+  const orig = btn.innerHTML;
+  btn.textContent = 'Rendering… please wait (20–30s)';
+  btn.disabled = true;
+  try {
+    const { jsPDF } = window.jspdf;
+    const poster = document.getElementById('poster');
+    const canvas = await html2canvas(poster, {
+      scale: 3,
+      useCORS: true,
+      allowTaint: true,
+      logging: false,
+      backgroundColor: '#EEF2F7'
+    });
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a0' });
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, 841, 1189);
+    pdf.save('IndabaX2026_Isichei_NGX_Poster.pdf');
+  } catch(err) {
+    console.error(err);
+    alert('PDF generation failed. Use File → Print → Save as PDF at A0 size instead.');
+  }
+  btn.innerHTML = orig;
+  btn.disabled = false;
+}
+</script> -->
+<script>
+async function generatePDF() {
+  const btn = document.querySelector('.dl-btn-primary');
+  const orig = btn.innerHTML;
+  btn.textContent = 'Rendering… please wait';
+  btn.disabled = true;
+
+  // Convert all local images to base64 data URLs so html2canvas
+  // can read them without triggering a canvas security error
+  const images = [...document.querySelectorAll('#poster img')];
+  const origSrcs = images.map(img => img.src);
+
+  try {
+    await Promise.all(images.map(img => new Promise(resolve => {
+      fetch(img.src)
+        .then(r => r.blob())
+        .then(blob => {
+          const reader = new FileReader();
+          reader.onloadend = () => { img.src = reader.result; resolve(); };
+          reader.readAsDataURL(blob);
+        })
+        .catch(() => resolve()); // skip silently if fetch fails
+    })));
+
+    const { jsPDF } = window.jspdf;
+    const canvas = await html2canvas(document.getElementById('poster'), {
+      scale: 2,            // scale 3 often exceeds browser canvas memory limits
+      useCORS: true,
+      allowTaint: true,
+      logging: false,
+      backgroundColor: '#EEF2F7',
+      imageTimeout: 20000,
+    });
+
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a0' });
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, 841, 1189);
+    pdf.save('IndabaX2026_Isichei_NGX_Poster.pdf');
+
+  } catch (err) {
+    console.error('PDF error:', err);
+    alert(
+      'Download failed — this usually means the browser blocked access to the\n' +
+      'local image files when generating the PDF canvas.\n\n' +
+      'Use the Print button instead:\n' +
+      'File → Print → Paper: A0 → Margins: None → ✓ Background graphics → Save as PDF'
+    );
+  } finally {
+    // Always restore original image sources
+    images.forEach((img, i) => { img.src = origSrcs[i]; });
+    btn.innerHTML = orig;
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>
