@@ -163,30 +163,30 @@ export default function ResearchPage() {
         </h1>
         <p className="text-ink-2 max-w-2xl mx-auto">
           {m.panel.stocks} NGX equities · {m.panel.years} years ({m.panel.startYear} to {m.panel.endYear}) ·{' '}
-          {m.panel.tradingDays.toLocaleString()} trading days · Seven-fold walk-forward validation
+          68 out-of-sample test months · Seven-fold walk-forward validation
         </p>
         <div className="mt-5 inline-flex items-start gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-left text-sm text-ink-2">
           <AlertTriangle className="w-4 h-4 text-ink-3 mt-0.5 shrink-0" />
-          RQ1 and RQ2 are prototype results (single seed per fold). Final multi-seed evaluation pending.
+          RQ2 and RQ3 are prototype results (single seed per fold), as reported in Progress Report 2. Final multi-seed evaluation pending.
         </div>
       </div>
 
       {/* In-page navigation */}
       <nav className="sticky top-16 z-30 -mx-4 mb-8 flex gap-2 overflow-x-auto border-b border-line bg-canvas/90 px-4 py-3 backdrop-blur-md sm:mx-0 sm:justify-center sm:rounded-xl sm:border">
-        {[['rq4', 'RQ4 · Market'], ['rq1', 'RQ1 · GAT'], ['rq2', 'RQ2 · PPO'], ['rq3', 'RQ3 · Sentiment']].map(([id, label]) => (
+        {[['rq4', 'RQ1 · Market'], ['rq1', 'RQ2 · GAT'], ['rq2', 'RQ3 · PPO'], ['rq3', 'RQ4 · Sentiment']].map(([id, label]) => (
           <a key={id} href={`#${id}`} className="whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-subtle hover:text-ink">{label}</a>
         ))}
       </nav>
 
       {/* ── RQ4 ──────────────────────────────────────────────────────────── */}
-      <SectionHeader id="rq4" rq="RQ4" status="Complete · Published" title="NGX Market Characterisation">
+      <SectionHeader id="rq4" rq="RQ1" status="Complete · Published" title="NGX Market Characterisation">
         Five structural properties of the Nigerian market motivate every design decision in the two-stage framework.
       </SectionHeader>
 
       <StatGrid items={[
-        { label: 'Equities rejecting normality', value: '39 / 39', sub: 'Jarque-Bera p < 0.001 for all' },
+        { label: 'Equities rejecting normality', value: '37 / 37', sub: 'Jarque-Bera, Holm-adjusted (stocks with ≥500 returns)' },
         { label: 'ARCH volatility clustering',   value: 'Confirmed', sub: 'All stocks, all lags' },
-        { label: 'Illiquid stocks',              value: `${liq.illiquidPct.toFixed(0)}%`, sub: `${liq.illiquidCount} of 39 above 75th percentile volume CoV` },
+        { label: 'Illiquid stocks',              value: `${liq.illiquidPct.toFixed(0)}%`, sub: `${liq.illiquidCount} of 38 above 75th percentile volume CoV` },
         { label: 'Banking-cluster correlation',  value: bankCorr.toFixed(2), sub: `vs ${overallCorr.toFixed(2)} across all stock pairs` },
       ]} />
 
@@ -231,7 +231,7 @@ export default function ResearchPage() {
       </div>
       <ChartCard className="mt-4" eyebrow="Figure 4.1b"
         title="Jarque-Bera normality test by stock"
-        subtitle={`JB statistic in thousands. All 39 equities reject normality at the 1% level. As in the thesis figure, the two extreme outliers ${jbOutliers.map(d => `${d.symbol} (JB ≈ ${fmt.compact(d.jb * 1000)})`).join(' and ')} are left out of the plot; the table view lists all 39.`}
+        subtitle={`JB statistic in thousands. All 37 stocks with at least 500 daily returns reject normality. As in the thesis figure, the two extreme outliers ${jbOutliers.map(d => `${d.symbol} (JB ≈ ${fmt.compact(d.jb * 1000)})`).join(' and ')} are left out of the plot; the table view lists all 39.`}
         table={{ columns: ['Stock', 'JB (×1000)', 'Skewness', 'Excess kurtosis'], rows: R.returns.jarqueBera.map(d => [d.symbol, d.jb, d.skew, d.kurt]) }}
         caption="Among the plotted stocks, ETI and AIRTELAFRI show the most extreme departures from normality, driven by large single-day price moves.">
         <BarList rowHeight={15} xLabel="Jarque-Bera statistic (×1000)" xFormat={v => `${v}`} valueFormat={fmt.n(2)}
@@ -244,27 +244,27 @@ export default function ResearchPage() {
               { label: 'Excess kurtosis', value: d.kurt.toFixed(2) },
             ];
           }}
-          ariaLabel="Horizontal bar chart of Jarque-Bera statistics for 39 NGX equities" />
+          ariaLabel="Horizontal bar chart of Jarque-Bera statistics for 37 NGX equities" />
       </ChartCard>
 
       <FigureHeader num="4.2" title="Return correlation matrix with sector blocks">
         Most NGX stock pairs barely move together; the banks are the one dense cluster. Attention lets the GAT focus on the few links that matter.
       </FigureHeader>
       <ChartCard eyebrow="Figure 4.2"
-        title="Pearson correlation of daily returns, 39 NGX equities, 2012 to 2025"
+        title="Pearson correlation of daily returns, 38 NGX equities, 2012 to 2025"
         subtitle="Outlined squares mark sector blocks. Hover a cell to read the pair and its correlation."
         legend={<DivergingLegend />}
         table={{ columns: ['Stock', ...R.correlation.symbols], rows: R.correlation.matrix.map((row, i) => [R.correlation.symbols[i], ...row.map(v => (v == null ? '' : v.toFixed(2)))]) }}
-        caption={`Mean ρ within the Financial (banking) block = ${bankCorr.toFixed(2)}; mean across all ${(39 * 38) / 2} stock pairs = ${overallCorr.toFixed(2)}. Banks are the only dense cluster in an otherwise sparse matrix.`}>
+        caption={`Mean ρ within the Financial (banking) block = ${bankCorr.toFixed(2)}; mean across all ${(38 * 37) / 2} stock pairs = ${overallCorr.toFixed(2)}. Banks are the only dense cluster in an otherwise sparse matrix.`}>
         <Heatmap symbols={R.correlation.symbols} matrix={R.correlation.matrix} sectors={R.correlation.sectors}
-          ariaLabel="Correlation heatmap of 39 NGX equities grouped by sector" />
+          ariaLabel="Correlation heatmap of 38 NGX equities grouped by sector" />
       </ChartCard>
 
       <FigureHeader num="4.3" title="Macroeconomic regimes and volatility clustering" />
       <MacroPanels />
 
       <FigureHeader num="4.4" title="Liquidity profile: volume and illiquidity indicators">
-        {liq.illiquidCount} of 39 equities sit above the 75th-percentile volume variability threshold, and several stocks record long runs of zero-volume days.
+        {liq.illiquidCount} of 38 equities sit above the 75th-percentile volume variability threshold, and several stocks record long runs of zero-volume days.
       </FigureHeader>
       <div className="grid gap-4 lg:grid-cols-2">
         <ChartCard eyebrow="Figure 4.4a"
@@ -283,7 +283,7 @@ export default function ResearchPage() {
                 { label: 'Zero-volume days', value: String(d.zeroDays) },
               ];
             }}
-            ariaLabel="Volume coefficient of variation for 39 NGX equities with 75th percentile threshold" />
+            ariaLabel="Volume coefficient of variation for 38 NGX equities with 75th percentile threshold" />
         </ChartCard>
         <ChartCard eyebrow="Figure 4.4b"
           title="Zero-volume trading days per stock"
@@ -299,7 +299,7 @@ export default function ResearchPage() {
       <div className="divider" />
 
       {/* ── RQ1 ──────────────────────────────────────────────────────────── */}
-      <SectionHeader id="rq1" rq="RQ1" status="Prototype · 7 folds" title="GAT Pre-Selection Performance">
+      <SectionHeader id="rq1" rq="RQ2" status="Prototype · 7 folds" title="GAT Pre-Selection Performance">
         Does a Graph Attention Network rank NGX stocks better than momentum and Random Forest baselines?
       </SectionHeader>
 
@@ -324,7 +324,7 @@ export default function ResearchPage() {
       </div>
 
       <FigureHeader num="4.5" title="GAT pre-selection vs baselines, seven walk-forward folds (2019 to 2025)">
-        Random Forest edges GAT on rank correlation, but GAT's top-quintile picks deliver more than twice the return spread.
+        Random Forest leads on rank correlation (IC 0.066 vs 0.042), while GAT's top-minus-bottom quintile spread is slightly wider (1.87% vs 1.75% a month).
       </FigureHeader>
       <div className="grid gap-4 md:grid-cols-2">
         <ChartCard eyebrow="Figure 4.5a" title="Mean monthly information coefficient"
@@ -337,7 +337,7 @@ export default function ResearchPage() {
             capLabel={i => fmt.signed(3)(models[i].ic)}
             refLines={[{ y: 0.05, label: 'IC 0.05 practical threshold' }]}
             yDomain={[-0.04, 0.08]} yFormat={fmt.n(3)} valueFormat={fmt.signed(3)}
-            ariaLabel="Mean information coefficient: GAT 0.054, Random Forest 0.061, Momentum -0.023" />
+            ariaLabel="Mean information coefficient: GAT 0.042, Random Forest 0.066, Momentum -0.030" />
         </ChartCard>
         <ChartCard eyebrow="Figure 4.5b" title="Mean top-minus-bottom quintile return spread"
           subtitle="Next-month return of top-quintile picks minus bottom quintile, % per month"
@@ -348,14 +348,14 @@ export default function ResearchPage() {
             value={i => models[i].spread} colorFor={i => models[i].color}
             capLabel={i => fmt.pct(2)(models[i].spread)}
             yFormat={fmt.pct(1)} valueFormat={fmt.pct(2)}
-            ariaLabel="Quintile return spread: GAT 2.22%, Random Forest 0.82%, Momentum 0.93%" />
+            ariaLabel="Quintile return spread: GAT 1.87%, Random Forest 1.75%, Momentum 0.61%" />
         </ChartCard>
       </div>
       <ChartCard className="mt-4" eyebrow="Figure 4.5c" title="Information coefficient by walk-forward fold"
         subtitle="Mean monthly Spearman IC in each held-out test year"
         legend={legendOf(MODEL_SERIES, 'rect')}
         table={{ columns: ['Test year', 'Months', 'GAT IC', 'RF IC', 'Momentum IC'], rows: R.gat.annual.map(a => [a.year, a.months, a.gatIC.toFixed(3), a.rfIC.toFixed(3), a.momIC.toFixed(3)]) }}
-        caption="GAT mean IC = 0.054 across seven folds. Positive average IC with substantial cross-fold variance confirms the need for multi-seed averaging in the final evaluation.">
+        caption="GAT mean IC = 0.042 over 68 test months (seven folds); Random Forest 0.066. H02 not rejected. Positive average IC with substantial cross-fold variance confirms the need for multi-seed averaging in the final evaluation.">
         <ColumnChart height={280}
           categories={R.gat.annual.map(a => ({ key: String(a.year), label: String(a.year), sub: `${a.months} mo` }))}
           series={MODEL_SERIES}
@@ -368,8 +368,8 @@ export default function ResearchPage() {
       <div className="divider" />
 
       {/* ── RQ2 ──────────────────────────────────────────────────────────── */}
-      <SectionHeader id="rq2" rq="RQ2" status="Prototype · 68 months" title="PPO Portfolio Allocation">
-        Can a reinforcement-learning agent allocate across GAT-selected stocks with less trading than mean-variance optimisation?
+      <SectionHeader id="rq2" rq="RQ3" status="Prototype · 68 months" title="PPO Portfolio Allocation">
+        Can a reinforcement-learning agent allocate across NGX-30 stocks with less trading than mean-variance optimisation?
       </SectionHeader>
 
       <StatGrid items={[
@@ -424,7 +424,7 @@ export default function ResearchPage() {
       <div className="divider" />
 
       {/* ── RQ3 ──────────────────────────────────────────────────────────── */}
-      <SectionHeader id="rq3" rq="RQ3" status="Complete · Final finding" title="Sentiment Analysis">
+      <SectionHeader id="rq3" rq="RQ4" status="Complete · Final finding" title="Sentiment Analysis">
         Does VADER-scored Nigerian financial news add predictive value to a price-only momentum strategy?
       </SectionHeader>
 

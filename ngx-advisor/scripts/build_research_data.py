@@ -15,11 +15,13 @@ OUT = APP / 'lib' / 'researchData.ts'
 
 SECTORS = [
     ('Financial',  ['ZENITHBANK', 'GTCO', 'ACCESSCORP', 'FBNH', 'UBA', 'STANBIC', 'FIDELITYBK', 'FCMB', 'ETI', 'WEMABANK', 'STERLINGNG']),
-    ('Consumer',   ['NESTLE', 'DANGSUGAR', 'NB', 'INTBREW', 'BUAFOODS', 'FLOURMILLS', 'CADBURY', 'UNILEVE', 'PZ', 'HONYFLOUR', 'GSK']),
+    ('Consumer',   ['NESTLE', 'DANGSUGAR', 'NB', 'INTBREW', 'BUAFOODS', 'FLOURMILLS', 'CADBURY', 'UNILEVE', 'PZ', 'HONYFLOUR']),
     ('Oil & Gas',  ['SEPLAT', 'OANDO', 'TOTAL', 'CONOIL', 'ARADEL']),
     ('Industrial', ['DANGCEM', 'BUACEMENT', 'WAPCO', 'GEREGU', 'PRESCO', 'JBERGER']),
     ('ICT & Other', ['MTNN', 'AIRTELAFRI', 'TRANSCORP', 'NASCON', 'OKOMUOIL', 'LIVESTOCK']),
 ]
+# GSK is excluded from the study (its price series is a depositary-receipt series), as in Progress Report 2.
+EXCLUDE = {'GSK'}
 STRATEGY = {'PPO': 'ppo', 'MVO': 'mvo', 'EqualWeight': 'ew'}
 
 
@@ -29,6 +31,7 @@ def r(x, n=4):
 
 def returns_section():
     rets = pd.read_csv(ROOT / 'data/processed/ngx_returns_wide.csv', index_col=0, parse_dates=True)
+    rets = rets.drop(columns=[c for c in rets.columns if c in EXCLUDE])
     pooled = rets.stack().dropna().values * 100
     lo, hi, width = -15.0, 15.0, 0.25
     edges = np.arange(lo, hi + width / 2, width)
@@ -42,6 +45,8 @@ def returns_section():
         for i in range(len(counts))
     ]
     dist = pd.read_csv(RES / 'return_distributions.csv')
+    enough = rets.count() >= 500   # tests use stocks with at least 500 daily returns, as in the report
+    dist = dist[~dist.Symbol.isin(EXCLUDE) & dist.Symbol.isin(enough[enough].index)]
     jb = [{'symbol': s, 'jb': r(j / 1000, 2), 'skew': r(sk, 3), 'kurt': r(k, 2)}
           for s, j, sk, k in zip(dist.Symbol, dist.JB_Stat, dist.Skewness, dist.Kurtosis)]
     jb.sort(key=lambda d: d['jb'], reverse=True)
@@ -74,7 +79,8 @@ def macro_section():
     macro = pd.read_csv(ROOT / 'scripts/ngx_research_data/raw/macro/macro_daily_master.csv',
                         index_col=0, parse_dates=True)
     rets = pd.read_csv(ROOT / 'data/processed/ngx_returns_wide.csv', index_col=0, parse_dates=True)
-    liq = pd.read_csv(RES / 'liquidity_analysis.csv').sort_values('Avg_Volume', ascending=False)
+    liq = pd.read_csv(RES / 'liquidity_analysis.csv')
+    liq = liq[~liq.Symbol.isin(EXCLUDE)].sort_values('Avg_Volume', ascending=False)
     top5 = list(liq.Symbol.head(5))
     vol = rets[top5].rolling(60, min_periods=40).std() * np.sqrt(252) * 100
     avg_vol = vol.mean(axis=1)
@@ -98,6 +104,7 @@ def macro_section():
 
 def liquidity_section():
     liq = pd.read_csv(RES / 'liquidity_analysis.csv')
+    liq = liq[~liq.Symbol.isin(EXCLUDE)]
     threshold = float(liq.Coefficient_of_Variation.quantile(0.75))
     cov = [{'symbol': s, 'cov': r(c, 2), 'avgVolume': int(a), 'zeroDays': int(z)}
            for s, c, a, z in zip(liq.Symbol, liq.Coefficient_of_Variation, liq.Avg_Volume, liq.Zero_Vol_Days)]
@@ -111,7 +118,9 @@ def liquidity_section():
 def gat_section():
     g = pd.read_csv(RES / 'tables/gat_walkforward_metrics.csv')
     names = {'GAT': 'gat', 'RandomForest': 'rf', 'Momentum': 'mom'}
-    summary = {names[m]: {'ic': r(d.mean_spearman_ic.mean(), 3), 'spread': r(d.mean_top_bottom_spread.mean() * 100, 2)}
+    # Pooled over all test months (each year weighted by its number of months), as in the report
+    summary = {names[m]: {'ic': r((d.mean_spearman_ic * d.months).sum() / d.months.sum(), 3),
+                          'spread': r((d.mean_top_bottom_spread * d.months).sum() / d.months.sum() * 100, 2)}
                for m, d in g.groupby('model')}
     annual = []
     for y, d in g.groupby('test_year'):

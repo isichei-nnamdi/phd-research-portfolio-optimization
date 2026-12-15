@@ -4,28 +4,28 @@ import { ArrowRight, TrendingUp, Brain, BarChart2, BookOpen, Award, CheckCircle2
 import { RESEARCH_METRICS } from '@/lib/data';
 
 const METRICS = [
-  { label: 'Pooled Sharpe Ratio',    value: '1.077',   sub: 'PPO agent, 68 months'     },
-  { label: 'GAT Quintile Spread',    value: '2.22%',   sub: 'Mean monthly, 7 folds'    },
-  { label: 'PPO Monthly Turnover',   value: '15.2%',   sub: 'vs MVO at 39.8%'          },
+  { label: 'Pooled Sharpe Ratio',    value: '1.071',   sub: 'PPO agent, 68 months'     },
+  { label: 'GAT Quintile Spread',    value: '1.87%',   sub: 'Mean monthly, 7 folds'    },
+  { label: 'PPO Monthly Turnover',   value: '15.1%',   sub: 'vs MVO at 39.8%'          },
   { label: 'Annual CAGR',            value: '25.6%',   sub: 'Net of 10 bps cost'       },
-  { label: 'NGX Equities Studied',   value: '39',      sub: '2012 to 2025, 14 years'   },
+  { label: 'NGX Equities Studied',   value: '38',      sub: '2012 to 2025, 14 years'   },
   { label: 'Walk-Forward Folds',     value: '7',       sub: '68 usable test months'    },
 ];
 
 const RQS = [
-  { id: 'RQ1', label: 'GAT Pre-Selection', status: 'Prototype', icon: Brain,
-    desc: 'GAT delivers the widest top-minus-bottom quintile spread (2.22% a month vs 0.93% momentum, 0.82% Random Forest); Random Forest has the higher mean IC (0.061 vs 0.054).' },
-  { id: 'RQ2', label: 'PPO Allocation',    status: 'Prototype', icon: TrendingUp,
-    desc: 'PPO reaches a Sharpe of 1.077 (MVO 1.024, equal weight 1.072) at 15.2% monthly turnover vs 39.8% for MVO, and loses less Sharpe as trading costs rise.' },
-  { id: 'RQ3', label: 'Sentiment Signal',  status: 'Complete',  icon: BarChart2,
-    desc: 'VADER-scored news sentiment adds no significant incremental value (HAC t = −0.820, p ≈ 0.41). First test for an African exchange.' },
-  { id: 'RQ4', label: 'NGX Microstructure',status: 'Published', icon: BookOpen,
-    desc: 'All 39 equities reject normality; volatility clustering (GARCH) in every stock; trading concentrated in Financial stocks (53% of value traded). Published PMLR 2026.' },
+  { id: 'RQ1', label: 'NGX Characterisation', status: 'Published', icon: BookOpen,
+    desc: 'All 37 stocks with enough data reject normality and show conditional heteroskedasticity (H01 rejected). A two-tier market: banks trade daily, most other large stocks do not. Published PMLR Vol. 319.' },
+  { id: 'RQ2', label: 'GAT Pre-Selection', status: 'Prototype', icon: Brain,
+    desc: 'GAT has the widest top-minus-bottom quintile spread (1.87% a month vs 1.75% Random Forest, 0.61% momentum); Random Forest has the higher mean IC (0.066 vs 0.042). H02 not rejected.' },
+  { id: 'RQ3', label: 'PPO Allocation',    status: 'Prototype', icon: TrendingUp,
+    desc: 'PPO reaches a Sharpe of 1.071 (MVO 1.024, equal weight 1.072) at 15.1% monthly turnover vs 39.8% for MVO. Differences are not significant (H03 not rejected).' },
+  { id: 'RQ4', label: 'Sentiment Signal',  status: 'Complete',  icon: BarChart2,
+    desc: 'VADER-scored news sentiment adds no significant incremental value (HAC t = −0.28, p ≈ 0.78; H04 not rejected).' },
 ];
 
 const STAGES = [
   { step: '01', title: 'Data Pipeline',
-    items: ['39-stock point-in-time panel (2012 to 2025)', 'Former NGX-30 members included', '6 lagged price and volume features', 'VADER-scored news sentiment (RQ3)'] },
+    items: ['38-stock point-in-time panel (2012 to 2025)', 'Former NGX-30 members included', '6 price and volume features', 'VADER-scored news sentiment (RQ4)'] },
   { step: '02', title: 'GAT Pre-Selection',
     items: ['60-day rolling correlation graph', '2-layer graph attention network', 'Next-month return-rank target', 'Scored by IC and quintile spread'] },
   { step: '03', title: 'PPO Allocation',
