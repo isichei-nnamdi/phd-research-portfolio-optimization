@@ -8,7 +8,7 @@
 \usepackage{tabularx}
 \usepackage{graphicx}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta, positioning, calc}
+\usetikzlibrary{arrows.meta, positioning, calc, decorations.pathreplacing}
 \graphicspath{{figures/}{logos/}}
 
 % ---------------------------------------------------------------- colours (from the NSUK and CCS logos)
@@ -27,7 +27,7 @@
 \setbeamercolor{footline}{fg=softgrey}
 \setbeamerfont{frametitle}{size=\large, series=\bfseries}
 \setbeamertemplate{footline}{%
-	\hspace*{1.2em}\raisebox{0.9em}{\scriptsize\color{softgrey}Isichei \textbar\ Second Progress Report \textbar\ November 2026}%
+	\hspace*{1.2em}\raisebox{0.9em}{\scriptsize\color{softgrey}Isichei \textbar\ Second Progress Report \textbar\ December 2026}%
 	\hfill\raisebox{0.9em}{\scriptsize\color{softgrey}\insertframenumber/\inserttotalframenumber}\hspace*{1.2em}}
 % earlier and later points stay visible but faded; the current point is highlighted
 \setbeamercovered{transparent=18}
@@ -47,7 +47,7 @@
 \title{Machine Learning-Enhanced Portfolio Optimisation for Emerging Markets}
 \subtitle{A Two-Stage Approach for the Nigerian Stock Exchange}
 \author{Isichei, Nnamdi Augustus \quad (PHD24DST0004)}
-\date{Second Progress Report \textbullet\ November 2026}
+\date{Second Progress Report \textbullet\ December 2026}
 
 \begin{document}
 
@@ -72,7 +72,7 @@
 		\vspace{14pt}
 		{\normalsize\bfseries Isichei, Nnamdi Augustus\quad\textcolor{softgrey}{\textbar}\quad PHD24DST0004\par}
 		\vspace{3pt}
-		{\small Ph.D.\ Data Science and Technology \textbullet\ Second Progress Report \textbullet\ November 2026\par}
+		{\small Ph.D.\ Data Science and Technology \textbullet\ Second Progress Report \textbullet\ December 2026\par}
 		\vspace{10pt}
 		{\footnotesize\color{ink!70} Supervisors: Prof.\ H.\ K.\ Oduwole \quad\textbullet\quad Dr.\ S.\ E.\ Chaku\par}
 	\end{center}
@@ -313,10 +313,14 @@
 	\vspace{6pt}
 	\uncover<3->{%
 	\begin{tikzpicture}[x=1.65cm, y=1cm, font=\scriptsize]
-		\draw[navy, line width=1.2pt] (0,0) -- (7.6,0);
-		\foreach \x/\lab/\c in {0/{Q1 2027\\data fixes}/teal, 1.5/{Q2 2027\\final\\experiments}/teal,
-			3/{Q3 2027\\integration,\\2026 test}/teal, 4.5/{Q4 2027\\robo-advisor,\\writing}/teal,
-			6/{Q1 2028\\pre-defence}/gold, 7.6/{Q2 2028\\submission}/gold}{
+		\draw[navy, line width=1.2pt] (0,0) -- (7.5,0);
+		\draw[teal, decorate, decoration={brace, amplitude=4pt}, thick] (-0.15,0.18) -- (3.15,0.18)
+			node[midway, above=4pt, font=\scriptsize\bfseries, text=teal] {Q1 2027: final experimentation};
+		\draw[gold, decorate, decoration={brace, amplitude=4pt}, thick] (4.35,0.18) -- (7.65,0.18)
+			node[midway, above=4pt, font=\scriptsize\bfseries, text=gold] {Q2 2027: thesis completion and submission};
+		\foreach \x/\lab/\c in {0/{Jan\\data fixes,\\final runs}/teal, 1.5/{Feb\\integrated\\system}/teal,
+			3/{Mar\\2026\\confirmation test}/teal, 4.5/{Apr\\robo-advisor,\\writing}/gold,
+			6/{May\\pre-defence}/gold, 7.5/{Jun\\submission}/gold}{
 			\fill[\c] (\x,0) circle (3pt);
 			\node[align=center, below=3pt] at (\x,0) {\lab};}
 	\end{tikzpicture}}
