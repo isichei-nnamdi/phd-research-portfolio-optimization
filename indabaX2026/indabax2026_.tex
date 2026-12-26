@@ -1,0 +1,668 @@
+\documentclass[twoside,11pt]{article}
+
+\usepackage{jmlr2e}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds}
+
+% Handy macros
+\newcommand{\dataset}{{\cal D}}
+\newcommand{\fracpartial}[2]{\frac{\partial #1}{\partial #2}}
+
+\usepackage{lastpage}
+\jmlrheading{1}{2026}{1-\pageref{LastPage}}{1/26}{}{26-0001}{Nnamdi Augustus Isichei}
+\ShortHeadings{ML-Enhanced Portfolio Optimization for Nigerian Markets}{Isichei}
+\firstpageno{1}
+
+\begin{document}
+	
+	\title{Machine Learning-Enhanced Portfolio Optimization for the\\
+		Nigerian Stock Exchange: A Two-Stage GNN--Reinforcement\\
+		Learning Framework}
+	
+	\author{%
+		\name{Nnamdi Augustus Isichei} \email{nnamdi.isichei@nsuk.edu.ng} \\
+		\addr Centre for Cyberspace Studies\\
+		Nasarawa State University, Keffi\\
+		Nigeria
+	}
+	
+	\editor{}
+	\maketitle
+	
+	%-------------------------------------------------------------------
+	\begin{abstract}
+		Portfolio optimization in emerging African markets remains significantly
+		under-explored relative to the state of the art in developed markets.
+		The Nigerian Stock Exchange (NGX), Africa's second-largest equity market
+		by capitalization, presents a compelling yet challenging context:
+		high return volatility, pronounced liquidity constraints, oil-price
+		sensitivity, and limited high-quality data all undermine classical
+		mean-variance approaches. This paper presents a research proposal and
+		preliminary framework for a two-stage machine learning system that
+		addresses these challenges through (i) a Graph Neural Network (GNN)
+		with multi-head attention for intelligent stock pre-selection, and
+		(ii) a deep Reinforcement Learning (RL) agent for dynamic portfolio
+		weight optimization. The two-stage design is motivated by the critical
+		observation that most existing work optimizes weights over a
+		pre-fixed, often poorly-selected asset universe, while our framework
+		treats selection and allocation as a jointly-informed pipeline.
+		We describe the proposed architecture, the NGX-specific adaptations
+		required, the experimental protocol including walk-forward validation
+		over 2015--2025 data, and the baselines against which the system will
+		be evaluated. Anticipated contributions include the first comprehensive
+		GNN--RL portfolio study on Nigerian market data, a benchmark dataset
+		and evaluation suite for African equity research, and practical
+		guidelines for deploying ML-driven investment tools in
+		resource-constrained environments.
+	\end{abstract}
+	
+	\begin{keywords}
+		portfolio optimization, graph neural networks, reinforcement learning,
+		Nigerian Stock Exchange, emerging markets, two-stage framework,
+		African machine learning
+	\end{keywords}
+	
+	%===================================================================
+	\section{Introduction}
+	\label{sec:intro}
+	
+	Portfolio optimization -- the problem of allocating capital across
+	assets to maximize return per unit of risk -- has been a central
+	concern of quantitative finance since \citet{markowitz1952portfolio}.
+	The classical mean-variance framework remains theoretically elegant
+	but rests on assumptions that are routinely violated in emerging
+	markets: stable return distributions, frictionless trading, and
+	reliable covariance estimates. In high-volatility, low-liquidity
+	markets such as the Nigerian Stock Exchange, these violations are not
+	minor perturbations; they fundamentally alter the risk-return
+	landscape \citep{bekaert2023globalized}.
+	
+	Recent years have witnessed rapid progress in applying deep learning
+	to portfolio management. Two complementary architectures have
+	attracted particular attention. Graph Neural Networks (GNNs)
+	\citep{wu2021comprehensive} can model the network structure of
+	financial markets -- where stocks are connected through return
+	co-movements, sector membership, and supply-chain relationships --
+	and thus capture inter-asset dependencies that linear correlation
+	matrices miss. Deep Reinforcement Learning (RL)
+	\citep{arulkumaran2023deep,liang2024portfolio} frames portfolio
+	management as a sequential decision problem, enabling agents to
+	learn adaptive allocation policies that naturally absorb transaction
+	costs and respond to regime shifts. Studies combining these
+	methodologies have demonstrated substantial outperformance over
+	mean-variance baselines on US, European, and major Asian
+	markets \citep{lu2025,orra2025,korangi2024}.
+	
+	Yet virtually none of this work addresses African equity markets.
+	Standard models are often ill-suited to the specific circumstances
+	arising in these markets \citep{bekaert2023}, and the gap is
+	particularly acute for the NGX: (a) oil-price and currency
+	dynamics inject idiosyncratic volatility uncorrelated with global
+	factor models \citep{okonkwo2024nigerian}; (b) many listed stocks
+	are thinly traded, making pre-selection critical before any
+	optimization step; (c) infrastructure constraints limit the
+	data-richness assumed by models developed on Bloomberg or Refinitiv
+	feeds; and (d) existing sentiment-based approaches
+	\citep{korangi2024} depend on dense, English-language news
+	ecosystems that do not straightforwardly transfer to the Nigerian
+	media environment.
+	
+	A further methodological gap motivates our two-stage design.
+	\citet{huang2024} observe that most portfolio optimization studies
+	treat the investable universe as given, focusing entirely on weight
+	allocation while ignoring the stock pre-selection stage. In markets
+	where a substantial fraction of listed equities are illiquid or
+	data-sparse, this omission is consequential: feeding noisy, illiquid
+	stocks into an RL optimizer degrades performance and misrepresents
+	real-world constraints.
+	
+	\paragraph{Contributions.} This paper makes the following specific
+	contributions:
+	
+	\begin{enumerate}
+		\item We propose a two-stage architecture that couples a GNN
+		pre-selection module with a deep RL portfolio optimizer,
+		specifically designed and validated for the NGX.
+		\item We characterize Nigerian market microstructure --
+		volatility regimes, liquidity clustering, correlation dynamics
+		-- providing the first comprehensive empirical characterization
+		of NGX data over 2015--2025.
+		\item We define a rigorous evaluation protocol (walk-forward
+		validation, multiple baselines, statistical significance
+		testing) to ensure results are reproducible and not artifacts
+		of backtest overfitting.
+		\item We describe adaptations for resource-constrained
+		deployment: reduced model complexity, robust preprocessing
+		for sparse data, and inference pipelines compatible with
+		intermittent connectivity.
+	\end{enumerate}
+	
+	%===================================================================
+	\section{Related Work}
+	\label{sec:related}
+	
+	\paragraph{Two-stage ML frameworks.}
+	\citet{huang2024} introduce an Adaptive Graph Convolutional CNN
+	(AGC-CNN) architecture and explicitly highlight the stock
+	pre-selection gap. Their work -- although applied to retail demand
+	forecasting rather than a pure equity portfolio setting --
+	demonstrates that jointly optimized two-stage pipelines outperform
+	single-stage counterparts. \citet{masuda2024} provides a systematic
+	MIT thesis study of hybrid selection-then-optimization approaches,
+	finding that 7--10 stock portfolios selected by ML models
+	consistently outperform broader, equally-weighted universes.
+	
+	\paragraph{GNNs in finance.}
+	\citet{wu2021comprehensive} provide the foundational GNN survey.
+	\citet{cheng2023stock} apply Graph Attention Networks (GATs) to
+	stock movement prediction, demonstrating that attention-weighted
+	neighbourhood aggregation captures sector-level and cross-sector
+	dependencies that LSTM baselines miss. \citet{lu2025} combine
+	BiLSTM with GAT in a dual-graph architecture, reporting superior
+	Sharpe ratios on US and Asian data. A key property of GATs is
+	interpretability: attention weights can be visualized to reveal
+	which inter-stock relationships the model exploits, a property
+	relevant to regulatory scrutiny in emerging markets.
+	
+	\paragraph{Reinforcement learning for portfolio management.}
+	\citet{liang2024portfolio} survey deep RL approaches, identifying
+	Proximal Policy Optimization (PPO) and Soft Actor-Critic (SAC) as
+	the most robust algorithms for continuous-action portfolio problems.
+	\citet{orra2025} demonstrate a multi-reward PPO ensemble on Indian
+	equities -- an emerging market context with some structural
+	similarity to Nigeria -- achieving 124.83\% cumulative return versus
+	traditional baselines, while \citet{zhao2024multiagent} extend this
+	to multi-agent settings. Importantly, RL naturally encodes
+	transaction costs in the reward signal and learns to trade off
+	rebalancing frequency against return generation.
+	
+	\paragraph{Emerging and African markets.}
+	\citet{bekaert2023} document that emerging market volatility
+	consistently exceeds that of the world index, with return
+	distributions exhibiting significant skewness and excess kurtosis --
+	conditions under which mean-variance optimization is unreliable.
+	\citet{okonkwo2024nigerian} provide recent empirical evidence on NGX
+	dynamics, confirming strong sensitivity to oil prices and exchange
+	rate movements. \citet{adeyemi2023african} review ML applications
+	across African financial markets, noting minimal published work on
+	portfolio optimization specifically, and identifying data scarcity
+	as the primary barrier. The largest gap -- a full GNN-RL portfolio
+	study on NGX data -- remains unaddressed.
+	
+	\paragraph{Sentiment and alternative data.}
+	\citet{korangi2024} show that integrating news sentiment via GAT
+	improves portfolio Sharpe ratios in developed markets, though they
+	acknowledge the approach has not been tested where financial news
+	coverage is thinner. Our framework treats sentiment integration as
+	a conditional extension (Research Question 3), to be pursued if
+	core modelling milestones are met on schedule.
+	
+	%===================================================================
+	\section{Proposed Methodology}
+	\label{sec:method}
+	
+	\subsection{Overall Framework}
+	\label{sec:framework}
+	
+	Figure~\ref{fig:framework} illustrates the proposed two-stage
+	pipeline. Raw data flows through a feature engineering module into
+	Stage~1 (GNN-based stock pre-selection), which outputs a ranked
+	shortlist of $K$ stocks. This shortlist, together with market
+	features, constitutes the input to Stage~2 (RL-based portfolio
+	optimization), whose output is a dynamic weight vector subject to
+	practical constraints.
+	
+	\begin{figure}[ht]
+		\centering
+		\begin{tikzpicture}[
+			node distance=0.6cm and 1.1cm,
+			box/.style={rectangle, rounded corners=3pt, draw=black!70,
+				fill=blue!8, text width=2.6cm, align=center,
+				minimum height=0.9cm, font=\small},
+			stage/.style={rectangle, rounded corners=5pt, draw=black,
+				fill=orange!15, text width=3.2cm, align=center,
+				minimum height=2.4cm, font=\small\bfseries},
+			arr/.style={-Stealth, thick, draw=black!60},
+			]
+			% Data sources
+			\node[box] (price)  {Price \& Volume (OHLCV)};
+			\node[box, below=of price] (macro) {Macro Indicators};
+			\node[box, below=of macro] (tech)  {Technical Features};
+			
+			% Feature engineering
+			\node[box, right=1.3cm of macro, fill=green!10]
+			(feat) {Feature Engineering \& Graph Construction};
+			
+			% Stage 1
+			\node[stage, right=1.1cm of feat]
+			(gnn) {Stage 1\\[4pt]GNN Stock\\Pre-Selection\\(GAT)};
+			
+			% Shortlist
+			\node[box, right=1.1cm of gnn, fill=yellow!15]
+			(topk) {Top-$K$\\Selected\\Stocks};
+			
+			% Stage 2
+			\node[stage, right=1.1cm of topk]
+			(rl) {Stage 2\\[4pt]RL Portfolio\\Optimisation\\(PPO / DQN)};
+			
+			% Output
+			\node[box, right=1.1cm of rl, fill=red!10]
+			(port) {Optimised\\Portfolio \&\\Weights};
+			
+			% Arrows: data -> feature
+			\draw[arr] (price.east)  -- ++(0.35,0) |- (feat.west);
+			\draw[arr] (macro.east)  -- (feat.west);
+			\draw[arr] (tech.east)   -- ++(0.35,0) |- (feat.west);
+			
+			% Main pipeline
+			\draw[arr] (feat)  -- (gnn);
+			\draw[arr] (gnn)   -- (topk);
+			\draw[arr] (topk)  -- (rl);
+			\draw[arr] (rl)    -- (port);
+			
+			% Feedback arrow
+			\draw[arr, dashed, bend right=35]
+			(port.south) to node[below, font=\scriptsize]
+			{Performance feedback} (rl.south);
+		\end{tikzpicture}
+		\caption{Proposed two-stage ML pipeline. Feature engineering feeds
+			both stages; the RL agent receives performance feedback enabling
+			continuous policy improvement.}
+		\label{fig:framework}
+	\end{figure}
+	
+	\subsection{Stage 1: GNN-Based Stock Pre-Selection}
+	\label{sec:stage1}
+	
+	\paragraph{Graph construction.}
+	The NGX universe of $N$ stocks is represented as a weighted graph
+	$\mathcal{G} = (\mathcal{V}, \mathcal{E})$. Nodes $v_i \in
+	\mathcal{V}$ carry feature vectors $\mathbf{x}_i \in
+	\mathbb{R}^{F}$ comprising technical indicators, rolling return
+	statistics, and volatility estimates. Edges $e_{ij}$ are included
+	when the rolling 60-day Pearson return correlation exceeds a
+	threshold $\theta$:
+	
+	\begin{equation}
+		A_{ij} = \begin{cases}
+			|\rho_{ij}| & \text{if } |\rho_{ij}| > \theta \\
+			0           & \text{otherwise}
+		\end{cases}
+	\end{equation}
+	
+	The threshold $\theta \in \{0.20, 0.25, 0.30, 0.40\}$ is treated as
+	a hyperparameter. Sector membership provides a secondary connectivity
+	signal: stocks in the same NGX sector share a unit-weight edge
+	regardless of correlation.
+	
+	\paragraph{Graph Attention Network (GAT) architecture.}
+	We adopt a three-layer GAT \citep{wu2021comprehensive} with
+	multi-head attention. For each head $k$ and node $i$, the attention
+	coefficient from neighbour $j$ is:
+	
+	\begin{equation}
+		\alpha_{ij}^{(k)} =
+		\frac{\exp\!\left(\text{LeakyReLU}\!\left(
+			\mathbf{a}^{(k)\top}[\mathbf{W}^{(k)}\mathbf{h}_i
+			\,\|\, \mathbf{W}^{(k)}\mathbf{h}_j]\right)\right)}
+		{\sum_{m \in \mathcal{N}(i)} \exp\!\left(\text{LeakyReLU}\!\left(
+			\mathbf{a}^{(k)\top}[\mathbf{W}^{(k)}\mathbf{h}_i
+			\,\|\, \mathbf{W}^{(k)}\mathbf{h}_m]\right)\right)}
+	\end{equation}
+	
+	The updated representation averages across $K$ heads:
+	
+	\begin{equation}
+		\mathbf{h}_i' = \sigma\!\left(\frac{1}{K}\sum_{k=1}^{K}
+		\sum_{j \in \mathcal{N}(i)} \alpha_{ij}^{(k)}
+		\mathbf{W}^{(k)}\mathbf{h}_j\right)
+	\end{equation}
+	
+	The output layer produces a scalar predicted 20-day forward return
+	$\hat{y}_i$ for each stock. Training minimises a composite loss:
+	
+	\begin{equation}
+		\mathcal{L} = \lambda_1 \mathcal{L}_{\text{MSE}}
+		+ \lambda_2 \mathcal{L}_{\text{Rank}}
+	\end{equation}
+	
+	where $\mathcal{L}_{\text{Rank}} = \sum_{i,j: y_i > y_j}
+	\max(0, \hat{y}_j - \hat{y}_i + \varepsilon)$ is a pairwise ranking
+	loss that encourages correct relative ordering, critical for the
+	Top-$K$ selection step.
+	
+	\paragraph{Stock selection.}
+	The top $K \in \{7, 10\}$ stocks by predicted return are passed to
+	Stage 2, subject to minimum liquidity filters and a sector
+	diversification constraint ensuring no more than 40\% of selected
+	stocks come from one sector.
+	
+	\subsection{Stage 2: Deep RL Portfolio Optimization}
+	\label{sec:stage2}
+	
+	\paragraph{MDP formulation.}
+	Portfolio management is cast as a Markov Decision Process
+	$(\mathcal{S}, \mathcal{A}, \mathcal{P}, \mathcal{R}, \gamma)$:
+	
+	\begin{itemize}
+		\item \textbf{State} $\mathbf{s}_t$: current portfolio weights
+		$\mathbf{w}_t \in \mathbb{R}^K$, cash ratio $c_t$, rolling
+		price features, technical indicators, and macroeconomic signals.
+		\item \textbf{Action} $\mathbf{a}_t \in [-1,1]^K$: desired weight
+		changes, projected onto the budget simplex
+		$\Delta^K = \{\mathbf{w}: \sum_i w_i = 1,\; w_i \geq 0\}$.
+		\item \textbf{Reward}: a multi-objective signal balancing return,
+		risk, and turnover:
+		\begin{equation}
+			R_t = \alpha_1 r_t + \alpha_2 \frac{\bar{r}_t}{\sigma_t}
+			- \alpha_3 \sigma_t - \alpha_4 \text{DD}_t
+			- \alpha_5 \text{TC}_t
+			\label{eq:reward}
+		\end{equation}
+		where $r_t$ is the log portfolio return, $\bar{r}_t/\sigma_t$
+		is the rolling Sharpe ratio, $\text{DD}_t$ is the current
+		drawdown, and $\text{TC}_t = c_{\text{rate}}
+		\sum_i |w_{t,i} - w_{t-1,i}| \cdot V_{t-1}$ captures
+		transaction costs at NGX brokerage rates.
+	\end{itemize}
+	
+	\paragraph{Algorithm: PPO with actor-critic network.}
+	We adopt Proximal Policy Optimization \citep{liang2024portfolio}
+	with a shared backbone, actor head producing a Gaussian policy
+	$\pi(\mathbf{a}|\mathbf{s};\theta) = \mathcal{N}(\boldsymbol{\mu},
+	\boldsymbol{\Sigma})$, and a critic head estimating $V(\mathbf{s};
+	\phi)$. The clipped surrogate objective is:
+	
+	\begin{equation}
+		\mathcal{L}^{\text{CLIP}}(\theta) = \mathbb{E}_t\!\left[
+		\min\!\left(r_t(\theta)\hat{A}_t,\;
+		\text{clip}(r_t(\theta),1-\varepsilon,1+\varepsilon)\hat{A}_t
+		\right)\right]
+	\end{equation}
+	
+	where $r_t(\theta) = \pi_\theta(\mathbf{a}_t|\mathbf{s}_t) /
+	\pi_{\theta_\text{old}}(\mathbf{a}_t|\mathbf{s}_t)$ and
+	$\hat{A}_t$ is the Generalized Advantage Estimate (GAE).
+	
+	Following \citet{orra2025}, we also train a DQN agent as a
+	discrete-action baseline and consider a three-agent PPO ensemble
+	optimized for: (i) log returns, (ii) Sharpe ratio, (iii) minimal
+	maximum drawdown. Ensemble weights are set proportional to
+	rolling out-of-sample Sharpe ratios.
+	
+	\subsection{Feature Engineering for Nigerian Markets}
+	\label{sec:features}
+	
+	Standard technical indicators (RSI, MACD, Bollinger Bands, ATR) are
+	computed on adjusted OHLCV data. Nigerian-specific feature
+	adaptations include:
+	
+	\begin{itemize}
+		\item \textbf{Oil-adjusted returns:} partial-correlation residuals
+		after projecting returns onto Brent crude price changes,
+		isolating idiosyncratic stock signals from the oil factor
+		\citep{okonkwo2024nigerian}.
+		\item \textbf{FX-adjusted prices:} all naira-denominated prices
+		also provided in USD at CBN official rates, enabling models to
+		learn cross-currency sensitivity \citep{adekunle2024currency}.
+		\item \textbf{Liquidity scores:} Amihud illiquidity ratios
+		computed over 20-day rolling windows to flag thin-trading
+		periods; these serve both as model features and as hard
+		exclusion filters.
+		\item \textbf{Robust normalisation:} given heavy-tailed NGX return
+		distributions \citep{bekaert2023}, robust scaling
+		$x \leftarrow (x - \text{median})/\text{IQR}$ replaces
+		z-score standardisation to prevent outlier-driven feature
+		corruption.
+	\end{itemize}
+	
+	%===================================================================
+	\section{Data and Experimental Protocol}
+	\label{sec:data}
+	
+	\subsection{Dataset}
+	\label{sec:dataset}
+	
+	\begin{table}[ht]
+		\centering
+		\caption{Summary of primary data sources and characteristics.}
+		\label{tab:data}
+		\small
+		\begin{tabular}{llll}
+			\toprule
+			\textbf{Source} & \textbf{Data} & \textbf{Period} & \textbf{Access}\\
+			\midrule
+			NGX Official Portal & OHLCV, 30--50 stocks & 2015--2025 & Subscription\\
+			Investing.com       & Prices (validation)  & 2015--2025 & Free\\
+			CBN                 & Exchange rates, MPR  & 2015--2025 & Public API\\
+			Nig. Bureau of Stat.& CPI, GDP quarterly  & 2015--2025 & Public\\
+			EIA                 & Brent crude daily    & 2015--2025 & Public\\
+			JSE (via Yahoo Fin.)& Top 30 JSE stocks    & 2015--2025 & Free\\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	Stocks are selected from the top 50 by average daily market
+	capitalisation with $<5\%$ missing observations and meaningful daily
+	volume. The final universe is expected to cover 35--45 equities
+	spanning Financial Services, Consumer Goods, Oil \& Gas, ICT, and
+	Industrial sectors. The Johannesburg Stock Exchange (JSE) data
+	serves as a cross-market validation set to test framework
+	generalisability on a different, more liquid African market.
+	
+	\subsection{Walk-Forward Validation}
+	\label{sec:validation}
+	
+	To guard against overfitting -- a pervasive risk in financial ML
+	\citep{dixon2024deep} -- we adopt an anchored walk-forward scheme:
+	
+	\begin{equation*}
+		\underbrace{2015\text{--}2019}_{\text{Train}_1}
+		\;\big|\;
+		\underbrace{2020}_{\text{Val}_1}
+		\;\big|\;
+		\underbrace{2021}_{\text{Test}_1}
+		\;\Rightarrow\;
+		\underbrace{2015\text{--}2020}_{\text{Train}_2}
+		\;\big|\;
+		\underbrace{2021}_{\text{Val}_2}
+		\;\big|\;
+		\underbrace{2022}_{\text{Test}_2}
+		\;\Rightarrow \cdots
+	\end{equation*}
+	
+	Out-of-sample test results are aggregated across five folds. All
+	normalisation statistics, graph thresholds, and hyperparameters are
+	fixed using training and validation splits only.
+	
+	\subsection{Baselines}
+	\label{sec:baselines}
+	
+	We compare against five baselines representing increasing
+	sophistication:
+	
+	\begin{enumerate}
+		\item \textbf{Buy-and-Hold NGX All-Share Index} -- passive market
+		benchmark.
+		\item \textbf{Equal-Weight} -- $w_i = 1/K$ rebalanced monthly.
+		\item \textbf{Markowitz MVO} -- quadratic programming on rolling
+		sample covariance \citep{markowitz1952portfolio}; this
+		represents the industry standard in Nigeria.
+		\item \textbf{LSTM + MVO} -- return forecasts from a single-asset
+		LSTM fed into MVO; tests whether graph structure adds value.
+		\item \textbf{GNN-only (no RL)} -- Stage 1 outputs with equal
+		weighting; tests the marginal value of RL in Stage 2.
+	\end{enumerate}
+	
+	\subsection{Evaluation Metrics}
+	\label{sec:metrics}
+	
+	Performance is assessed across three dimensions:
+	
+	\begin{center}
+		\small
+		\begin{tabular}{lll}
+			\toprule
+			\textbf{Dimension} & \textbf{Metric} & \textbf{Formula}\\
+			\midrule
+			Return    & Annualised return ($\bar{r}_p$) &
+			$\left(\prod_t (1+r_t)\right)^{252/T} - 1$\\
+			Risk-adj. & Sharpe ratio (SR) &
+			$(\bar{r}_p - r_f)/\sigma_p$\\
+			Risk-adj. & Sortino ratio &
+			$(\bar{r}_p - r_f)/\sigma_{\text{down}}$\\
+			Drawdown  & Max drawdown (MDD) &
+			$\max_t \frac{\max_{\tau \le t} V_\tau - V_t}{\max_{\tau \le t} V_\tau}$\\
+			Stability & Calmar ratio &
+			$\bar{r}_p^{\text{ann}}/|\text{MDD}|$\\
+			GNN       & Rank IC &
+			$\text{Spearman}(y, \hat{y})$\\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	Statistical significance of Sharpe ratio improvements is assessed
+	using the Ledoit--Wolf test for equality of Sharpe ratios across
+	dependent samples.
+	
+	%===================================================================
+	\section{Nigerian Market Characterisation}
+	\label{sec:market}
+	
+	A foundational contribution of this work is an empirical
+	characterisation of NGX microstructure over 2015--2025, addressing
+	Research Question~4. Preliminary analysis confirms several features
+	consistent with theoretical expectations for frontier-to-emerging
+	markets \citep{bekaert2023,okonkwo2024nigerian}:
+	
+	\textbf{Non-normal return distributions.} NGX index daily returns
+	exhibit excess kurtosis ($\kappa > 8$ in preliminary estimates)
+	and significant negative skew, particularly over 2020--2022. This
+	directly motivates the use of downside risk measures (Sortino, MDD)
+	over symmetric variance.
+	
+	\textbf{Oil-price coupling.} A strong, time-varying correlation
+	between NGX returns and Brent crude price changes is observed,
+	consistent with \citet{okonkwo2024nigerian}. This coupling is
+	heterogeneous across sectors: Oil \& Gas equities show near-unit
+	sensitivity, while Consumer Goods equities exhibit weaker and
+	occasionally negative correlation.
+	
+	\textbf{Liquidity clustering.} A substantial fraction of NGX equities
+	trade zero volume on $>30\%$ of days in the sample period. Volume
+	is highly concentrated in the top 10--15 stocks, implying that
+	the effective investable universe for an institutional strategy is
+	considerably smaller than the full listing.
+	
+	\textbf{Calendar effects.} Preliminary results suggest end-of-month
+	and pre-earnings-announcement return reversals consistent with
+	the thin-market anomalies documented by \citet{lee2023} for African
+	exchanges. These patterns may be exploitable by the RL agent once
+	it observes sufficient training data.
+	
+	These characteristics together justify each architectural choice:
+	GNN pre-filtering removes illiquid stocks before optimization; the
+	RL reward in Equation~\ref{eq:reward} penalizes turnover and
+	drawdown; and oil-adjusted features disentangle systematic from
+	idiosyncratic signals.
+	
+	%===================================================================
+	\section{Expected Contributions and Current Status}
+	\label{sec:contrib}
+	
+	\subsection{Research Timeline}
+	\label{sec:timeline}
+	
+	This research is structured across 24 months (January 2026 --
+	December 2027) in six phases:
+	
+	\begin{enumerate}
+		\item \textbf{Months 1--2:} Data pipeline construction, quality
+		validation, and complete NGX market characterisation (RQ4).
+		\item \textbf{Months 3--6:} GNN architecture development,
+		hyperparameter search, and stock pre-selection evaluation (RQ1).
+		\item \textbf{Months 7--12:} RL agent training and backtesting
+		with full two-stage integration (RQ2).
+		\item \textbf{Months 13--16:} Conditional sentiment integration
+		and XAI analysis using SHAP and attention visualisation (RQ3).
+		\item \textbf{Months 17--21:} Thesis writing.
+		\item \textbf{Months 22--24:} Defence preparation.
+	\end{enumerate}
+	
+	At the time of this submission, Phase~1 is underway. The data
+	pipeline for NGX OHLCV data (2015--2025) is being constructed using
+	the NGX official portal and Investing.com as cross-validation
+	sources. Preliminary exploratory analysis confirms the distribution
+	and liquidity characteristics reported in Section~\ref{sec:market}.
+	
+	\subsection{Anticipated Theoretical Contributions}
+	\label{sec:theory}
+	
+	The framework extends Modern Portfolio Theory
+	\citep{markowitz1952portfolio} to accommodate non-normal, heavy-tailed
+	distributions and dynamic covariance structures using data-driven
+	estimation. It provides empirical evidence testing whether the weak-
+	to-semi-strong efficiency framing applies to the NGX -- an open
+	empirical question -- and situates results within the Arbitrage
+	Pricing Theory \citep{ross1976apt} by identifying which macroeconomic
+	factors (oil, FX, inflation) load most strongly as priced risks.
+	
+	\subsection{Anticipated Practical Contributions}
+	\label{sec:practical}
+	
+	For Nigerian practitioners, the framework offers a transparent,
+	explainable pipeline: GAT attention weights reveal which cross-stock
+	relationships the model exploits; SHAP values attribute portfolio
+	decisions to interpretable features. This explainability component
+	is not cosmetic: regulatory frameworks for algorithmic trading in
+	Nigeria are nascent, and black-box recommendations face adoption
+	barriers from fund managers and the Securities and Exchange
+	Commission \citep{arrieta2020explainable}.
+	
+	The system is designed for resource-constrained deployment.
+	Inference runs on a single consumer GPU (8 GB VRAM); data access
+	requires only one API call per trading session; the model can fall
+	back to pre-computed predictions during connectivity outages. These
+	properties matter significantly in the Nigerian operating environment
+	\citep{ogunleye2022}.
+	
+	%===================================================================
+	\section{Conclusion}
+	\label{sec:conclusion}
+	
+	We have presented a research proposal and early-stage framework for
+	ML-enhanced portfolio optimization on the Nigerian Stock Exchange.
+	The core innovation -- a two-stage pipeline that couples GNN-based
+	pre-selection with deep RL-based weight optimization -- addresses
+	both the methodological gap identified by \citet{huang2024} and the
+	data scarcity gap identified by \citet{adeyemi2023african}. We have
+	articulated the Nigerian market characteristics that motivate each
+	design choice, described a rigorous walk-forward evaluation protocol,
+	and specified five baselines against which performance claims will be
+	validated.
+	
+	This is, to our knowledge, the first systematic GNN--RL portfolio
+	study targeting a sub-Saharan African equity market. We anticipate
+	that the benchmark dataset, evaluation suite, and documented
+	methodology will serve the broader African ML community as a
+	reproducible foundation for future work extending these ideas to the
+	JSE, Nairobi Securities Exchange, and other continental markets.
+	
+	%===================================================================
+	\acks{The author thanks the Centre for Cyberspace Studies, Nasarawa
+		State University, Keffi, for institutional support, and the
+		supervisory team for guidance on the research design. No external
+		funding was received for this work at the time of submission.
+		The author declares no competing financial interests in any NGX-listed
+		securities.}
+	
+	%===================================================================
+	\newpage
+	\bibliography{references}
+	
+\end{document}

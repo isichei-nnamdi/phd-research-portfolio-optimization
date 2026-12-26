@@ -1,0 +1,418 @@
+%%%% dli27.tex -- Deep Learning Indaba 2027 research track (IJCAI--27 format)
+\typeout{DLI27 Paper (IJCAI--27 format)}
+
+\documentclass{article}
+\pdfpagewidth=8.5in
+\pdfpageheight=11in
+
+\usepackage{ijcai27}
+\usepackage{times}
+\usepackage{soul}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[utf8]{inputenc}
+\usepackage[small]{caption}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage[switch]{lineno}
+\usepackage{amssymb}
+\usepackage{multirow}
+
+\urlstyle{same}
+
+\newif\ifcameraready
+\camerareadyfalse
+% \camerareadytrue
+
+\ifcameraready\else
+  \linenumbers
+\fi
+
+\newtheorem{example}{Example}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{definition}{Definition}
+
+\newcommand{\ngx}{NGX}
+
+% PDF Info Is REQUIRED. Do not include Title and Author information.
+\pdfinfo{
+/TemplateVersion (IJCAI.2027.0)
+}
+
+\title{Does Graph Structure Help on a Thin Market? Graph Attention and Reinforcement Learning for Portfolio Construction on the Nigerian Exchange}
+
+\ifcameraready
+\author{
+Nnamdi Augustus Isichei$^1$\and
+Kehinde Henry Oduwole$^2$\and
+Shammah Emmanuel Chaku$^3$\And
+Steven I. Bassey$^4$\\
+\affiliations
+$^1$Department of Data Science, Miva Open University, Abuja, Nigeria\\
+$^2$Department of Mathematics, Nasarawa State University, Keffi, Nigeria\\
+$^3$Department of Statistics and Data Analytics, Nasarawa State University, Keffi, Nigeria\\
+$^4$Centre for Cyberspace Studies, Nasarawa State University, Keffi, Nigeria\\
+\emails
+augustus@miva.university,
+\{oduwolehk, chakushammah\}@nsuk.edu.ng,
+dr.stevenba@gmail.com
+}
+\else
+\author{
+Anonymous Submission
+}
+\fi
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Graph neural networks and reinforcement learning are increasingly used to build stock portfolios, but the evidence
+comes almost entirely from deep, liquid markets. We evaluate a two-stage framework, graph-attention pre-selection
+followed by proximal policy optimisation (PPO) allocation, on a point-in-time panel of 38 Nigerian Exchange stocks
+over ten annual walk-forward folds (120 test months, 2016--2025), under a protocol fixed before any final result
+was computed. On this thin market, where the median stock's price is unchanged on 44\% of days, graph structure
+did not help. Selecting the graph on a validation year gave a mean information coefficient of 0.024, against 0.076
+for an identical graph-free network and 0.061 for a Random Forest, because validation-year rankings of the graphs
+did not persist into the test year. PPO learned an almost equally weighted policy, and no allocation strategy's
+Sharpe ratio differed significantly from minimum-variance or equally weighted benchmarks after Holm adjustment.
+Restricting PPO to the graph model's top stocks raised the net Sharpe ratio from 1.06 to 1.12, but its turnover
+made it the weakest strategy at 50 basis points. Power analysis shows that only Sharpe differences above 0.14 to
+0.58 were detectable, so frontier-market studies should report uncertainty alongside point estimates.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:introduction}
+
+Graph neural networks and deep reinforcement learning (RL) have become standard tools for learning
+portfolios. Graph models pass information between related stocks to rank them
+\cite{feng2022relation,song2023stock,lei2024drgat}, and RL agents learn allocation policies from market
+data \cite{jiang2024portfolio,hambly2023recent}. Two-stage designs combine a learned stock-selection stage with an
+allocation stage \cite{huang2024}. Almost all of this evidence, however, comes from deep, liquid markets such as
+the United States and China, where prices update continuously and the relations between stocks can be measured
+precisely.
+
+African equity markets are different. On the Nigerian Exchange (\ngx), the largest market in West Africa, the
+closing price of the median large stock is unchanged on 44\% of trading days, daily price moves are capped at
+$\pm$10\%, and trading has become concentrated in banks \cite{isichei2026characterising}. Stale prices bias
+measured correlations towards zero \cite{epps1979comovements,chang2021epps}, which matters directly for graph
+models whose edges are built from correlations, and high trading costs penalise allocation policies that trade
+often. Whether graph-based selection and RL allocation help on such a market is an open question, and answering it
+requires an evaluation that is robust to the short samples and data problems typical of frontier markets
+\cite{olorunnimbe2023deep,giantsidi2025deep}.
+
+This paper evaluates a two-stage framework, graph-attention pre-selection followed by proximal policy optimisation
+(PPO) allocation, on a point-in-time panel of \ngx{}-30 constituents from 2012 to 2025. Our contributions are:
+\begin{itemize}
+    \item A survivorship-aware, point-in-time benchmark for portfolio learning on an African market, with ten
+    annual walk-forward folds (120 test months) and transaction costs.
+    \item A test of whether graph structure helps, comparing graphs built from daily, weekly and monthly
+    correlations and sector links against an otherwise identical graph-free network, a Random Forest and momentum.
+    \item An evaluation of PPO allocation, alone and restricted to the stocks selected by the graph model, against
+    minimum-variance and equally weighted portfolios, with formal tests of Sharpe-ratio differences and their
+    statistical power.
+    \item A protocol in which every modelling choice was fixed in a dated document before any final result was
+    computed, with all variants reported.
+\end{itemize}
+The answer is largely negative and, we argue, informative: on this market the graph added nothing that a
+graph-free network did not already capture, PPO converged to a near-uniform allocation, and none of the
+allocation differences was large enough to be detected over ten years of monthly data.
+
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Graph models for stock selection.} Graph neural networks treat stocks as nodes so that a stock's
+representation can draw on related stocks. Relation-aware graph attention \cite{feng2022relation}, graph
+aggregation over price and relation information \cite{song2023stock}, attribute-driven attention that models
+momentum spillovers \cite{cheng2021modeling}, hypergraph attention \cite{sawhney2021stock} and dynamic routing
+attention \cite{lei2024drgat} all report gains over models that treat stocks independently. These studies use
+large, liquid markets, often build graphs from supply-chain or industry data that frontier markets lack, and
+usually evaluate on a single test period \cite{patel2024}. Tree ensembles remain strong baselines for the
+cross-section of returns, including in emerging markets \cite{hanauer2023machine,leippold2022machine}.
+
+\textbf{RL for portfolio allocation.} Deep RL learns allocation policies directly from market data
+\cite{jiang2024portfolio,choudhary2025risk}, including policies that use graph representations of asset relations
+\cite{soleymani2021deep,wang2021deeptrader,sun2024graphsage}. Comparative studies find that results depend
+strongly on reward design, training budget and rebalancing frequency \cite{espiga2024,rezaei2025taxonomy}, and
+surveys stress the difficulty of non-stationary financial environments \cite{hambly2023recent}. Few studies cover
+frontier markets \cite{ngo2023reinforcement}, and most report point estimates without testing whether Sharpe-ratio
+differences are significant, although such differences are imprecise over a few years of monthly data
+\cite{ledoit2008robust}. Equally weighted portfolios remain difficult to beat once estimation error and costs are
+considered \cite{gelmini2024equally}.
+
+\textbf{African markets.} Frontier and African equity markets show fat tails, long memory, persistent volatility
+and regime-dependent currency risk \cite{aslam2023investigating,aawaar2023equity,korley2021regime}, and
+illiquidity on the \ngx{} raises trading costs \cite{yahaya2023stock}. A characterisation of 22 liquid \ngx{}
+stocks documents non-normal returns, volatility clustering and sector blocks in the correlation structure
+\cite{isichei2026characterising}. To our knowledge, no study has evaluated graph-based selection or RL
+allocation on an African equity market.
+
+\section{Data and Setting}
+\label{sec:data}
+
+\textbf{Universe.} The universe is every stock that was a member of the \ngx{}-30 index (the 30 most capitalised
+and liquid stocks) at any time between January 2012 and December 2025: 42 stocks, of which 30 were members at the
+end of 2025. Price histories are unavailable for three former members that left through merger or delisting, and
+one former member's only price series belongs to a different instrument, leaving 38 stocks. Index membership is
+imposed point in time: a stock can be selected or held only while it was a member. Daily closing prices and
+volumes from Investing.com cover 3,467 trading days; non-trading dates are removed and the 8 daily returns beyond
+$\pm$20\%, far outside the $\pm$10\% daily limit, are treated as data errors. The prices are not adjusted for
+dividends, so all returns are price returns: an ex-dividend price adjustment, which can exceed the daily limit, is
+recorded as a loss; 83 daily returns lie beyond the limit, between 10.5\% and 20\% in absolute value.
+
+\textbf{Thin trading.} The median stock's closing price is unchanged on 44\% of its trading days (range 10\% to
+92\%), and 24 of the 38 stocks have zero returns on more than 30\% of days. Stale prices depress measured
+co-movement as the Epps effect predicts: the mean pairwise correlation is 0.08 for daily returns, 0.16 for weekly
+returns and 0.23 for monthly returns, and the share of pairs with $|\rho|\geq 0.30$ rises from 3\% to 9\% and 29\%.
+A graph built from daily correlations is therefore close to empty, which motivates the lower-frequency graphs below.
+
+\textbf{Features and target.} At the last trading day of each month, eight features are computed for each eligible
+stock from data available strictly before that day: the previous-day return; 20- and 60-session momentum; 20- and
+60-session volatility; standardised log volume; and two liquidity measures, the share of zero-return days
+\cite{lesmond1999new} and the log Amihud ratio \cite{amihud2002illiquidity} over 60 sessions. The supervised
+target is the stock's percentile rank of next-month return among eligible stocks.
+
+\section{Method}
+\label{sec:method}
+
+\subsection{Stage 1: Graph-Attention Pre-Selection}
+
+Each month, stocks form a graph whose nodes carry the standardised features. Because stale prices understate
+daily co-movement, we compare three graph constructions: correlations of weekly returns over 52 weeks,
+correlations of monthly returns over 36 months, and daily correlations over 60 sessions augmented with edges
+between stocks in the same sector. Correlation edges link a stock to at most five neighbours with
+$|\rho|\geq 0.30$; every node has a self-loop. A two-layer graph attention network \cite{velickovic2018}
+(16 hidden units, two heads then one, ELU, dropout 0.15) maps node features to a score $\hat{y}_i$, trained to
+minimise the mean squared error against the return-rank target with Adam and early stopping on a validation year.
+
+In each fold, the graph with the highest mean validation-year information coefficient is selected. The
+information coefficient (IC) of month $t$ is the Spearman correlation between scores and next-month returns. Each
+configuration is trained with five seeds and the scores are averaged. The baselines receive the same features:
+an identical network with all edges removed except self-loops (graph-free), a Random Forest
+\cite{breiman2001random} and 60-session momentum.
+
+\subsection{Stage 2: PPO Allocation}
+
+Allocation is a Markov decision process with one step per month. The state contains every stock's features,
+membership flag and current weight, plus a market summary; the action is a score vector $u\in[-1,1]^N$ mapped to
+long-only weights by a softmax over eligible stocks with a 20\% cap. The reward is the variance-penalised net
+return
+\begin{equation}
+\begin{aligned}
+    R_{t+1} &= r^{\mathrm{net}}_{t+1} - \tfrac{\lambda}{2}\big(r^{\mathrm{net}}_{t+1}\big)^2,\\
+    r^{\mathrm{net}}_{t+1} &= \mathbf{w}_t^\top\mathbf{r}_{t+1} - c\,\lVert\mathbf{w}_t-\mathbf{w}_{t-1}\rVert_1,
+\end{aligned}
+    \label{eq:reward}
+\end{equation}
+with $\lambda=4$ and $c=10$ basis points per unit traded. The agent is trained with PPO \cite{schulman2017} for
+100,000 timesteps per fold and seed (policy and value networks with two hidden layers of 32 units), and the five
+seeds' weights are averaged.
+
+\textbf{Integration.} The two-stage portfolio restricts the PPO weights to the $K$ stocks ranked highest by the
+graph model and renormalises them under the cap. $K\in\{8,10,15\}$ is chosen in each fold by the validation-year
+Sharpe ratio of the equally weighted top-$K$ portfolio. The policy is not retrained on the restricted universe, so
+no in-sample stage-one scores enter PPO training.
+
+\subsection{Evaluation Protocol}
+
+Models are evaluated in ten annual walk-forward folds with test years 2016--2025. In fold $y$, the graph model and
+Random Forest are trained on labels to year $y-2$ and validated on $y-1$; PPO is trained on all months to the end of
+$y-1$. Every reported result is therefore out of sample, and test-year data never influence training, model
+selection or feature scaling. All modelling choices, including the graph candidates, the selection rules, $\lambda$
+and the $K$ grid, were fixed in a dated protocol before any final run, and all variants are reported.
+
+Pre-selection is compared through monthly IC and top-minus-bottom quintile spread differences, tested with
+Newey--West standard errors \cite{newey1987simple}. Allocation strategies are compared through annualised Sharpe
+ratios net of costs, with the Jobson--Korkie test \cite{jobson1981performance} as corrected by
+Memmel~\shortcite{memmel2003performance}, the heteroskedasticity- and autocorrelation-robust test of
+Ledoit and Wolf~\shortcite{ledoit2008robust} and block-bootstrap intervals. $p$-values are adjusted with Holm's method
+\cite{holm1979simple} within each family of comparisons, and every comparison is reported with its minimum
+detectable effect at 80\% power.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Does Graph Structure Help Pre-Selection?}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Model & Mean IC & HAC $t$ & Spread (\%) \\
+\midrule
+GAT, selected graph & 0.024 & 1.07 & $-0.13$ \\
+\quad weekly graph & 0.034 & 1.53 & 0.34 \\
+\quad monthly graph & 0.045 & 2.26 & 0.38 \\
+\quad sector graph & 0.038 & 2.13 & 1.13 \\
+\quad daily graph (reference) & 0.046 & 2.31 & 0.92 \\
+GAT, graph-free & 0.076 & 3.48 & 0.54 \\
+Random Forest & 0.061 & 3.72 & 1.72 \\
+Momentum & $-0.003$ & $-0.14$ & 1.05 \\
+\bottomrule
+\end{tabular}
+\caption{Out-of-sample pre-selection, 120 test months (2016--2025). IC: mean monthly Spearman information
+coefficient, with its Newey--West $t$-statistic. Spread: mean monthly return of the top minus bottom quintile.}
+\label{tab:rq2}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/cumulative_ic.pdf}
+\caption{Cumulative monthly information coefficient over the 120 test months.}
+\label{fig:ic}
+\end{figure}
+
+Table~\ref{tab:rq2} and Figure~\ref{fig:ic} report the pre-selection results. Every graph network has a positive
+mean IC, but the graph-free network has the highest (0.076), and the Random Forest has the largest quintile spread
+(1.72\% a month). The validation-year rule selected the monthly graph in six folds and the weekly and sector
+graphs in two each, and the selected graph performed worse than any fixed candidate (IC 0.024, not significant).
+The reason is visible fold by fold: across the ten folds, a graph's validation-year IC was negatively correlated
+with its test-year IC ($-0.42$ for weekly, $-0.49$ for monthly, $-0.17$ for sector), so selection tended to pick the
+graph that was about to do worse.
+
+For the pre-registered hypothesis that the graph adds predictive value, the selected graph's IC exceeds momentum's
+by 0.027 (Holm-adjusted $p=0.38$) and falls short of the Random Forest by 0.037 ($p=0.38$) and of the graph-free
+network by 0.051 (unadjusted $p=0.037$, adjusted $p=0.11$). No spread difference is significant (adjusted
+$p\geq 0.26$). The minimum detectable IC difference is 0.07 to 0.09, larger than any difference observed.
+
+\subsection{Does PPO Allocation Help?}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+Strategy & CAGR & Vol. & SR & MDD & TO & SR$_{50}$ \\
+\midrule
+Integrated & 31.5 & 27.9 & 1.12 & $-57.8$ & 1.13 & 0.93 \\
+GAT top-$K$ (EW) & 33.6 & 29.5 & 1.14 & $-58.6$ & 1.04 & 0.97 \\
+PPO & 26.5 & 25.3 & 1.06 & $-58.1$ & 0.31 & 1.00 \\
+Min.\ variance & 31.5 & 28.2 & 1.11 & $-54.4$ & 0.36 & 1.06 \\
+Equal weight & 27.0 & 26.1 & 1.05 & $-58.7$ & 0.11 & 1.03 \\
+\bottomrule
+\end{tabular}
+\caption{Allocation, 120 test months, net of 10 basis points per unit traded. CAGR, annualised volatility and
+maximum drawdown (MDD) in \%, nominal naira; SR: annualised Sharpe ratio; TO: mean monthly turnover
+$\lVert\mathbf{w}_t-\mathbf{w}_{t-1}\rVert_1$; SR$_{50}$: Sharpe ratio at 50 basis points.}
+\label{tab:rq3}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrr}
+\toprule
+Comparison & $\Delta$SR & 95\% CI & $p_{\mathrm{LW}}$ & MDE \\
+\midrule
+PPO -- min.\ variance & $-0.06$ & [$-0.35$, 0.24] & 0.70 & 0.41 \\
+PPO -- equal weight & 0.01 & [$-0.09$, 0.11] & 0.86 & 0.14 \\
+Integrated -- min.\ var. & 0.01 & [$-0.39$, 0.44] & 0.96 & 0.58 \\
+Integrated -- equal wt. & 0.08 & [$-0.21$, 0.38] & 0.63 & 0.44 \\
+Integrated -- GAT top-$K$ & $-0.01$ & [$-0.11$, 0.10] & 0.84 & 0.14 \\
+\bottomrule
+\end{tabular}
+\caption{Sharpe-ratio differences at 10 basis points. CI: block bootstrap (10,000 draws, block length 3);
+$p_{\mathrm{LW}}$: Ledoit--Wolf HAC test (Holm-adjusted $p=1.00$ for all five, as for Jobson--Korkie--Memmel);
+MDE: minimum detectable difference at 80\% power.}
+\label{tab:h03}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/wealth.pdf}
+\caption{Growth of one naira, net of 10 basis points per unit traded.}
+\label{fig:wealth}
+\end{figure}
+
+PPO training converged in the sense that the mean episode reward rose in all 50 fold--seed runs, from $-0.00$ in
+the first 10\% of episodes to 1.48 in the last 10\%. Out of sample, however, the seed-averaged policy was close to
+uniform: the largest weight averaged 7\% and the effective number of holdings
+($1/\sum_i w_i^2$) averaged 24.5 of about 30 eligible stocks. PPO's Sharpe ratio (1.06) is therefore almost
+identical to the equally weighted portfolio's (1.05), while it trades about three times as much
+(Table~\ref{tab:rq3}).
+
+Restricting the PPO weights to the graph model's top $K$ stocks (with $K=10$ in six folds, 8 in three and 15 in
+one) raised the Sharpe ratio to 1.12 and gave the highest terminal wealth (Figure~\ref{fig:wealth}), but almost
+all of that gain came from stage one: the equally weighted top-$K$ portfolio did as well (1.14). The selection
+stage replaces about half of the holdings each month (turnover above 1), so the two-stage portfolios fall below the equally weighted and minimum-variance benchmarks at 50 basis points. No Sharpe-ratio
+difference is significant under any of the three tests (Table~\ref{tab:h03}).
+
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+\textbf{Why the graph did not help.} Graph attention helps when a stock's neighbours carry information that its
+own features do not. On the \ngx{}, the relations that a correlation graph can measure are weak: daily
+correlations are depressed by stale prices, and the lower-frequency graphs rest on 36 to 52 noisy observations
+per pair. The graph then mostly mixes in neighbours' noise, and the graph-free network, which sees the same
+features, ranks stocks better. Choosing among graphs on one validation year made matters worse, because twelve
+monthly ICs cannot separate candidates whose true differences are small; the negative correlation between
+validation and test performance is a selection effect, not a property of any one graph. A practical implication is
+that, in short samples, fixing a single reasonable graph is safer than selecting one on validation data.
+
+\textbf{Why PPO did not help.} The variance penalty and the weight cap reward diversification, and with monthly
+returns that are hard to predict the policy that maximises the penalised reward is close to equal weights. This
+mirrors the difficulty of beating $1/N$ once estimation error is accounted for \cite{gelmini2024equally}. The
+two-stage design improved returns only through stage one, and its turnover made it sensitive to costs, which are
+high on a thin market.
+
+\textbf{Power.} The minimum detectable Sharpe-ratio differences of 0.14 to 0.58 are as large as the differences
+reported in many published comparisons. Ten years of monthly data are what most frontier markets offer, so
+studies of such markets should report the detectable effect alongside each test rather than reading a lack of
+significance as equivalence.
+
+\textbf{Limitations.} The study covers one market. Returns are in nominal naira, so the high growth rates in
+Table~\ref{tab:rq3} reflect inflation and the currency devaluations since 2023; the comparisons between
+strategies are unaffected because all are measured in the same currency. Returns exclude dividends, which
+understates the level of every strategy and adds noise to the next-month labels of high-dividend stocks, such as
+the banks, around their ex-dividend dates; we will recheck the results with total returns built from the
+exchange's dividend and corporate-action records. Price histories are missing for three
+former index members that left through merger or delisting, which probably flatters the levels of all strategies, and for
+one bank before March 2022. A stock is eligible in a month only if its next-month return exists, which excludes
+months in which a stock was delisted, a mild look-ahead shared by all strategies. Costs are a fixed proportional
+charge without price impact. Hyperparameters were carried over from a prototype rather than tuned, which avoids
+tuning on test data but may not suit every component. A further year, 2026, has been held back unused to confirm
+these results.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+On a thin African market, a two-stage framework of graph-attention pre-selection and PPO allocation did not
+outperform simpler alternatives under a pre-registered, out-of-sample evaluation. Correlation graphs added nothing
+that a graph-free network did not capture, selecting a graph on validation data reduced accuracy, and PPO
+converged to a near-uniform policy. These results do not show that graph models and RL cannot work on African
+markets; they show that, with stale prices and ten years of data, their advantages are too small to detect and
+that evaluation choices such as graph selection and turnover matter as much as architecture. Future work should
+test graphs built from information other than return correlations, such as ownership and board links or news co-mentions, and
+pool evidence across African exchanges to gain power.
+
+\section*{Ethical Statement}
+
+The study uses public market data on listed companies and involves no human participants or personal data. Its
+results concern historical, simulated portfolios net of assumed transaction costs and are not investment advice;
+deploying such models with real capital would require further validation, risk controls and regulatory compliance.
+
+\ifcameraready
+\section*{Acknowledgments}
+The authors thank the Centre for Cyberspace Studies, Nasarawa State University, Keffi, for its support of this
+research.
+
+\section*{Contribution Statement}
+N.\,A.~Isichei: conceptualisation, methodology, software, analysis, writing. K.\,H.~Oduwole: supervision,
+methodology, review and editing. S.\,E.~Chaku: supervision, review and editing. S.\,I.~Bassey: review and editing.
+\fi
+
+\bibliographystyle{named}
+\bibliography{dli27}
+
+\end{document}

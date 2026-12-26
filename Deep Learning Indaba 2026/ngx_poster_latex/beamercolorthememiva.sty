@@ -1,0 +1,52 @@
+% Miva / NGX poster colour theme for the gemini beamer poster theme.
+% Palette mirrors the original HTML design tokens.
+\ProvidesPackage{beamercolorthememiva}
+
+% ---- Palette (from the HTML :root design tokens) ----
+\definecolor{mivanavy}{HTML}{0D2B4E}   % --navy
+\definecolor{mivanavyl}{HTML}{16407A}  % --navy-l
+\definecolor{mivared}{HTML}{D93B2B}    % --red
+\definecolor{mivagold}{HTML}{C4A07D}   % --gold
+\definecolor{mivagoldd}{HTML}{9C7850}  % --gold-d
+\definecolor{mivabg}{HTML}{EEF2F7}     % --bg (page)
+\definecolor{mivamuted}{HTML}{8597AD}  % --muted
+\definecolor{mivaink}{HTML}{253345}    % body ink
+\definecolor{mivasuccess}{HTML}{27AE60}
+\definecolor{mivawarning}{HTML}{E67E22}
+\definecolor{mivadanger}{HTML}{C0392B}
+\definecolor{mivainfo}{HTML}{2471A3}
+
+% ---- Structural ----
+\setbeamercolor{palette primary}{fg=mivaink,bg=white}
+\setbeamercolor{palette secondary}{fg=mivaink,bg=white}
+\setbeamercolor{palette tertiary}{bg=mivanavy,fg=white}
+\setbeamercolor{palette quaternary}{fg=mivaink,bg=white}
+\setbeamercolor{structure}{fg=mivanavy}
+
+% ---- Headline ----
+\setbeamercolor{headline}{fg=white,bg=mivanavy}
+\setbeamercolor{headline rule}{bg=mivagold}
+
+% ---- Standard block ----
+\setbeamercolor{block title}{fg=mivanavyl,bg=white}
+\setbeamercolor{block separator}{bg=mivagold}
+\setbeamercolor{block body}{fg=mivaink,bg=white}
+
+% ---- Alert block (used for the findings banner / emphasis) ----
+\setbeamercolor{block title alerted}{fg=white,bg=mivanavyl}
+\setbeamercolor{block separator alerted}{bg=mivagold}
+\setbeamercolor{block body alerted}{fg=white,bg=mivanavyl}
+
+% ---- Example block (used for conclusion) ----
+\setbeamercolor{block title example}{fg=white,bg=mivasuccess}
+\setbeamercolor{block separator example}{bg=mivagold}
+\setbeamercolor{block body example}{fg=mivaink,bg=white}
+
+% ---- Heading / items / bib ----
+\setbeamercolor{heading}{fg=mivanavy}
+\setbeamercolor{item}{fg=mivagoldd}
+\setbeamercolor{bibliography item}{fg=mivaink}
+\setbeamercolor{bibliography entry author}{fg=mivaink}
+\setbeamercolor{bibliography entry title}{fg=mivaink}
+\setbeamercolor{bibliography entry location}{fg=mivaink}
+\setbeamercolor{bibliography entry note}{fg=mivaink}

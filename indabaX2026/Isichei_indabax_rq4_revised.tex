@@ -1,0 +1,1090 @@
+\documentclass[twoside,11pt]{article}
+
+\usepackage{blindtext}
+\usepackage{jmlr2e}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+% NOTE: tikz removed; no figure uses it in this version
+
+% Shorthands
+\newcommand{\ngx}{\textsc{ngx}}
+\newcommand{\spidx}{S\&P~500}
+\newcommand{\msciem}{MSCI~EM}
+\newcommand{\dataset}{{\cal D}}
+\newcommand{\fracpartial}[2]{\frac{\partial #1}{\partial  #2}}
+
+\usepackage{lastpage}
+\jmlrheading{319}{2026}{1-\pageref{LastPage}}{}{}{}{Isichei \& Oduwole}
+\ShortHeadings{Characterising the Nigerian Stock Exchange for ML-Driven Portfolio Optimisation}{Isichei \& Oduwole}
+\firstpageno{1}
+
+\begin{document}
+	
+	\title{Characterising the Nigerian Stock Exchange
+		for Machine Learning-Based Portfolio Research:
+		An Empirical Analysis of Return Distributions,
+		Volatility Dynamics, Liquidity, and Correlation Structure}
+	
+	% -------------------------------------------------------
+	% Authors
+	% -------------------------------------------------------
+	\author{\name Nnamdi A. Isichei \email augustus@miva.university \\
+		\addr Department of Data Science,\\
+		School of Computing\\
+		Miva Open University, \\
+		Abuja, Nigeria
+		\AND
+		\name Prof. H. K. Oduwole \email oduwolekh@nsuk.edu.ng \\
+		\addr Department of Mathematics,\\
+		Faculty of Natural \& Applied Sciences\\
+		Nasarawa State University,\\
+		Keffi, Nigeria}
+		
+	\editor{}
+	\maketitle
+	
+	\begin{abstract}%   <- trailing '%' for backward compatibility of .sty file
+		Applying machine learning to portfolio optimisation requires a
+		precise understanding of the market environment in which any model
+		will be deployed. Yet the Nigerian Stock Exchange (\ngx), Africa's
+		second-largest equity market by capitalisation, remains almost
+		entirely absent from the empirical finance and machine learning
+		literature. This paper presents a comprehensive empirical
+		characterisation of the \ngx\ using daily data on 22 constituent
+		stocks over the decade 2015--2025. We report five principal
+		findings. \textit{First}, return distributions are universally
+		non-normal: all 22 stocks reject normality under the Jarque--Bera
+		test, with a cross-sectional median excess kurtosis of 4.79 and
+		19 of 22 stocks exhibiting positive skewness. \textit{Second},
+		volatility is both high and persistent: mean annualised volatility
+		is 43.3\%, and GARCH(1,1) estimation reveals that 12 of 22 stocks
+		exhibit volatility persistence $(\alpha + \beta) > 0.90$.
+		\textit{Third}, the correlation structure is sparse: the average
+		pairwise return correlation is only 0.109, with a dominant
+		banking-sector cluster but large swathes of the market effectively
+		uncorrelated. \textit{Fourth}, liquidity risk manifests through
+		volume episodicity rather than zero-volume illiquidity: only
+		7 zero-volume days occur across all stocks over the decade, yet
+		the mean volume coefficient of variation is 1.85. \textit{Fifth},
+		the \ngx\ composite delivers a Sharpe ratio of 1.40 over the
+		sample, nearly twice that of the \spidx\ (0.71), at comparable
+		volatility. Together, these findings constitute an original
+		empirical contribution to the literature on African financial
+		markets and establish the statistical foundations necessary for
+		the responsible design of machine learning-based portfolio systems
+		targeted at the \ngx.
+	\end{abstract}
+	
+	\begin{keywords}
+		Nigerian Stock Exchange, emerging market, microstructure, return
+		distributions, GARCH volatility, liquidity, correlation structure,
+		market efficiency, machine learning, portfolio optimisation,
+		African finance
+	\end{keywords}
+	
+	% ============================================================
+	\section{Introduction}
+	\label{sec:intro}
+	
+	Portfolio optimisation rests on assumptions about the statistical
+	properties of asset returns. Classical mean-variance optimisation
+	\citep{markowitz1952portfolio} requires estimates of expected returns
+	and covariances, and implicitly assumes that the return distribution
+	is sufficiently well-behaved for these two moments to adequately
+	characterise investment risk. When applied to developed markets,
+	these assumptions are serviceable approximations. When applied to
+	frontier and emerging markets in sub-Saharan Africa, they frequently
+	fail in ways that are financially consequential rather than merely
+	technical \citep{bekaert2023globalized}.
+	
+	The Nigerian Stock Exchange (\ngx), formally rebranded to NGX Group
+	in 2021, is the largest stock exchange in West Africa and the
+	second-largest in Africa by market capitalisation. Despite its scale
+	and economic significance, the \ngx\ is almost entirely absent from
+	the academic machine learning and quantitative finance literature
+	\citep{adeabah2023african, naeem2024ml}. A systematic review of ML
+	applications to African financial markets found that published work
+	either concentrates on South African data or treats ``Africa'' as
+	synonymous with a handful of frontier markets; Nigeria-specific
+	portfolio research remains sparse \citep{adeabah2023african,
+		naeem2024ml}. This absence creates a concrete problem: a machine
+	learning model trained on assumptions derived from US or European
+	data will encode the statistical properties of those markets.
+	Deploying such a model on \ngx\ data without first validating its
+	assumptions is methodologically unsound.
+	
+	This paper addresses that gap directly. It constitutes the empirical
+	foundation of a broader PhD research programme whose eventual goal
+	is to design, train, and validate a two-stage machine learning
+	system \citep{huang2024}, combining Graph Neural Networks (GNNs)
+	\citep{wu2021comprehensive} for stock pre-selection with deep
+	Reinforcement Learning (RL) \citep{liang2024portfolio,
+		jiang2024drl} for dynamic portfolio weight allocation, specifically
+	designed for the \ngx. The viability of such RL-driven approaches
+	in frontier and emerging market contexts has been explored in recent
+	work \citep{ngo2023frontier}, though the \ngx\ remains unaddressed.
+	Hybrid GNN--RL architectures that jointly model inter-stock graph
+	structure and sequential allocation policy have demonstrated strong
+	results on major exchanges \citep{sun2024graphsage}, but require
+	careful calibration of market assumptions that the present paper
+	provides. Digital infrastructure constraints across Sub-Saharan
+	Africa \citep{kouladoum2022digital} further motivate the need for
+	\ngx-specific empirical grounding before any such system can be
+	responsibly deployed. The present work answers Research Question~4
+	of that programme:
+	
+	\medskip
+	\noindent\textit{What are the unique characteristics of the Nigerian
+		stock market, in terms of volatility patterns, liquidity constraints,
+		correlation structure, and distributional properties, that require
+		specialised portfolio optimisation approaches?}
+	\medskip
+	
+	We analyse daily data for 22 \ngx\ stocks across the decade
+	2015--2025, covering the COVID-19 shock, the 2023--2024 Naira
+	devaluation crisis, and subsequent recovery. The sample spans six
+	economic sectors --- financial services, consumer goods, oil and
+	gas, agriculture, industrials, and conglomerates --- providing
+	cross-sectoral coverage representative of the investable universe
+	available to a Nigerian institutional investor.
+	
+	\noindent\textbf{Contributions:}
+	\begin{enumerate}
+		\item We provide the first comprehensive, five-dimensional
+		empirical characterisation of \ngx\ microstructure using
+		a 2015--2025 dataset covering 22 stocks.
+		\item We document universal non-normality with positive skewness,
+		high-persistence GARCH volatility, sparse correlation
+		architecture, and episodic (rather than absent) liquidity.
+		\item We provide a direct comparison of \ngx\ risk-return
+		characteristics against the \spidx\ and \msciem\ over the
+		same period.
+		\item We translate each empirical finding into a concrete design
+		requirement for the GNN--RL portfolio system, establishing
+		a principled link between market characterisation and model
+		design.
+	\end{enumerate}
+	
+	% ============================================================
+	\section{Related Work}
+	\label{sec:related}
+	
+	\noindent\textbf{Emerging market distributions.}
+	\citet{bekaert2023globalized} document that standard financial models
+	are ill-suited to emerging economies: return distributions exhibit
+	excess kurtosis, time-varying skewness, and departures from
+	normality that invalidate mean-variance optimisation.
+	\citet{adigwe2015stockmarket} show strong sensitivity of \ngx\
+	aggregate returns to oil price movements, while
+	\citet{kumeka2022stockafrica} demonstrate that Naira-USD exchange
+	rate volatility has a material and time-varying impact at the stock
+	level, a relationship with no close counterpart in currency-stable
+	developed markets.
+	
+	\noindent\textbf{Volatility persistence.}
+	GARCH-class models have become standard for conditional
+	heteroscedasticity \citep{bollerslev2023garch}. In emerging and
+	frontier market applications, persistence parameters $(\alpha +
+	\beta)$ are consistently estimated above those of developed markets,
+	often approaching unity, reflecting slow mean-reversion of
+	volatility \citep{aawaar2023african}. This has direct consequences
+	for portfolio construction: volatility estimates computed on recent
+	data may significantly mis-state forward-looking risk during regime
+	transitions.
+	
+	\noindent\textbf{Liquidity in African markets.}
+	The received wisdom positions illiquidity as the binding constraint
+	for institutional investment in sub-Saharan markets
+	\citep{bekaert2007liquidity}. Recent work nuances this:
+	\citet{ngene2022volume} document that the primary risk in
+	low-liquidity frontier markets is not zero-volume days but extreme
+	volume variability --- episodic bursts of institutional activity
+	that make regular rebalancing operationally uncertain.
+	
+	\noindent\textbf{Correlation and integration.}
+	\citet{bekaert2023globalized} show that within-market correlations
+	in emerging economies remain structurally different from developed
+	markets. \citet{emenike2021westafrica} study West African financial
+	integration and find evidence of market segmentation and low
+	cross-stock correlations that may create genuine within-Nigeria
+	diversification opportunities.
+	
+	\noindent\textbf{Market efficiency.}
+	Weak-form efficiency evidence for African markets is mixed:
+	price-level non-stationarity is consistent with the random walk
+	model, but small detectable autocorrelations in daily returns have
+	been reported, suggesting potential for short-horizon pattern-based
+	models \citep{ferrouhi2021calendar}.
+	\newpage
+	
+	% ============================================================
+	\section{Data and Methodology}
+	\label{sec:data}
+	
+	\subsection{Dataset}
+	
+	Our dataset consists of daily OHLCV data for 22 \ngx\ equities
+	from 2 January 2015 to 31 December 2025, yielding approximately
+	2,520 trading days per stock. Stocks were selected to represent the
+	most liquid, data-complete equities across six sectors.
+	Table~\ref{tab:universe} lists the full universe with annualised
+	return, volatility, skewness, and kurtosis for each stock.
+	
+	% -------------------------------------------------------
+	% R2/R3/R4: CHANGE 4 — Added explicit acknowledgement of
+	% survivorship and liquidity bias introduced by the
+	% selection criteria, and clarified the intended scope
+	% of the characterisation as the investable universe.
+	% -------------------------------------------------------
+	\noindent
+	Data were sourced from the NGX official portal with
+	cross-validation against Investing.com. All prices are adjusted
+	for corporate actions (dividends, splits, rights issues, bonus
+	shares). Gaps of three or fewer days were filled by linear
+	interpolation; stocks with completeness below 95\% were excluded.
+	
+	\noindent\textbf{Universe selection and scope.} The selection
+	criterion --- most liquid and data-complete equities --- introduces
+	a form of liquidity and survivorship bias: the resulting universe
+	overrepresents actively traded, operationally stable companies
+	and may not reflect the statistical properties of the full
+	NGX listing. This is a deliberate design choice rather than an
+	oversight. The research goal is to characterise the \emph{investable}
+	universe available to a Nigerian institutional investor subject to
+	realistic liquidity constraints, not to describe the entire listed
+	market. Findings should be interpreted accordingly: they characterise
+	the upper tier of the NGX by tradability, and generalisations to
+	smaller-cap or less-liquid listings would require additional data.
+	
+	% -------------------------------------------------------
+	% R3: CHANGE 6 — Added explicit acknowledgement of the
+	% informational content of missingness and the limitation
+	% of linear interpolation. Justified why its impact is
+	% negligible for this specific dataset.
+	% -------------------------------------------------------
+	\noindent\textbf{Missing data and interpolation.} Linear
+	interpolation of price gaps of three or fewer days is a standard
+	preprocessing choice, but it is not innocuous: in thinly-traded
+	markets, the absence of a trade is itself informative --- it
+	signals a period of no price discovery --- and smoothing it away
+	can attenuate true volatility and distort autocorrelation and
+	GARCH persistence estimates. We acknowledge this limitation. In
+	practice, its impact on our results is negligible: across all 22
+	stocks and 2,520 trading days, only seven zero-volume observations
+	exist in the entire dataset (two for PRESCO, five for SEPLAT),
+	with no stock requiring interpolation over a sequence longer than
+	a single day. The interpolation protocol therefore affects at most
+	0.002\% of the observations that feed into the GARCH and
+	autocorrelation estimates.
+	
+	\begin{table}[ht]
+		\centering
+		\caption{The 22-stock \ngx\ research universe. Ann.\ return
+			$= \bar{r} \times 252$; Ann.\ vol $= \hat{\sigma}\sqrt{252}$;
+			computed from daily log returns. TRANSCO and UCAP are extreme
+			outliers discussed in Section~\ref{sec:dist}.}
+		\label{tab:universe}
+		\small
+		\setlength{\tabcolsep}{5pt}
+		\begin{tabular}{llrrrr}
+			\toprule
+			\textbf{Ticker} & \textbf{Sector} &
+			\textbf{Ret (\%)} & \textbf{Vol (\%)} &
+			\textbf{Skew} & \textbf{Kurt}\\
+			\midrule
+			DANGCEM   & Industrials     & 16.3 & 33.1 &  0.20 &  9.78 \\
+			DANGSUG   & Consumer Goods  & 32.1 & 46.7 &  0.34 &  3.45 \\
+			ETI       & Financial Svcs  & 18.9 & 46.1 &  0.08 &  3.35 \\
+			FCMB      & Financial Svcs  & 27.5 & 51.0 &  0.32 &  1.62 \\
+			FIDELIT   & Financial Svcs  & 34.7 & 48.7 &  0.14 &  2.86 \\
+			FIRSTHOLD & Financial Svcs  & 27.6 & 48.8 &  0.41 &  2.55 \\
+			GTCO      & Financial Svcs  & 18.8 & 37.2 &  0.05 &  4.79 \\
+			GUINNES   & Consumer Goods  & 16.3 & 43.4 &  0.31 &  5.25 \\
+			IBTC      & Financial Svcs  & 19.5 & 39.1 &  0.11 &  5.81 \\
+			INTBREW   & Consumer Goods  &  9.9 & 53.5 &  0.26 &  2.24 \\
+			NB        & Consumer Goods  &  3.4 & 41.3 &  0.29 &  4.62 \\
+			NESTLE    & Consumer Goods  & 11.1 & 31.1 &  0.55 & 11.41 \\
+			OKOMUOI   & Agriculture     & 42.6 & 39.1 &  0.74 &  6.90 \\
+			PRESCO    & Agriculture     & 45.8 & 38.9 &  0.57 &  5.98 \\
+			SEPLAT    & Oil \& Gas      & 32.7 & 35.8 &  0.71 & 10.26 \\
+			STERLINGNG& Financial Svcs  & 22.5 & 50.3 &  0.24 &  1.91 \\
+			TOTAL     & Oil \& Gas      & 19.5 & 34.7 &  0.53 &  8.44 \\
+			TRANSCO$^\dagger$ & Conglomerate & 78.8 & 150.6 & 28.2 & 968.4\\
+			UBA       & Financial Svcs  & 30.6 & 43.9 & -0.01 &  4.53 \\
+			UCAP$^\dagger$    & Financial Svcs  & 38.3 & 52.6 & -3.27 & 64.4\\
+			WAPCO     & Industrials     & 20.4 & 54.5 &  0.12 &  3.10 \\
+			ZENITHB   & Financial Svcs  & 19.1 & 39.0 & -0.28 &  7.30 \\
+			\midrule
+			\textit{Mean (excl.\ $^\dagger$)} & &
+			\textit{24.2} & \textit{43.3} &
+			\textit{0.25} & \textit{5.25}\\
+			\bottomrule
+			\multicolumn{6}{l}{$^\dagger$ Extreme outlier; treated separately throughout.}
+		\end{tabular}
+	\end{table}
+	
+	\subsection{Analytical Methods}
+	
+	We apply five complementary analytical layers.
+	
+	\noindent
+	\textbf{Return distributions.} Daily log returns $r_t =
+	\ln(P_t/P_{t-1})$. We compute mean, standard deviation,
+	skewness, and excess kurtosis for each stock. Non-normality is
+	tested using the Jarque--Bera (JB) statistic:
+	\begin{equation}
+		\mathrm{JB} = \frac{n}{6}\!\left(S^2 + \frac{(K-3)^2}{4}\right)
+		\sim \chi^2(2)
+		\label{eq:jb}
+	\end{equation}
+	where $S$ is sample skewness, $K$ is sample kurtosis, and $n$ is
+	the number of observations. We also compute 1-day 95\%
+	Value-at-Risk (VaR$_{95}$) and Conditional Value-at-Risk
+	(CVaR$_{95}$) under historical simulation.
+	
+	\noindent
+	\textbf{Volatility dynamics.} GARCH(1,1) is estimated for each
+	stock:
+	\begin{equation}
+		\sigma_t^2 = \omega + \alpha\varepsilon_{t-1}^2
+		+ \beta\sigma_{t-1}^2
+		\label{eq:garch}
+	\end{equation}
+	The persistence parameter $\alpha + \beta$ governs how quickly
+	volatility shocks revert to the unconditional mean.
+	
+	% -------------------------------------------------------
+	% R2/R5: CHANGE 5 — Added explicit justification for the
+	% GARCH(1,1) specification choice over asymmetric
+	% alternatives (EGARCH, GJR-GARCH), and acknowledged
+	% the limitation.
+	% -------------------------------------------------------
+	\noindent\textbf{GARCH specification choice.} GARCH(1,1) is applied
+	uniformly across all 22 stocks. A uniform specification keeps the
+	persistence parameter $\alpha + \beta$ directly comparable across
+	the universe and sidesteps the data-mining risk inherent in searching
+	each of 22 return series for its individually preferred model.
+	
+	The predominantly positive skewness documented in
+	Section~\ref{sec:dist} raises a legitimate question about the
+	symmetric treatment of volatility shocks. The leverage-effect
+	literature --- formalised by \citet{nelson1991egarch} and
+	\citet{glosten1993gjr} --- shows that negative shocks typically
+	amplify subsequent volatility more than positive shocks of equal
+	magnitude. In the Nigerian market specifically,
+	\citet{adams2024asymmetric} apply EGARCH and GJR-GARCH to
+	\ngx\ return series and document evidence of precisely this
+	asymmetry. We treat that finding as a clear direction for future
+	work rather than a deficiency of the present analysis. For the
+	cross-sectional characterisation pursued here, GARCH(1,1) provides
+	a defensible and interpretable baseline; stock-by-stock asymmetric
+	specification testing belongs in the full model development phase,
+	where individual-stock volatility modelling can receive the depth
+	it deserves.
+	
+	\noindent
+	\textbf{Liquidity.} We measure (i) the zero-volume rate and
+	(ii) the coefficient of variation of daily volume,
+	$\mathrm{CV}_i = \sigma_{\mathrm{vol},i}/\mu_{\mathrm{vol},i}$,
+	which captures episodic trading activity.
+	
+	\noindent
+	\textbf{Correlation structure.} The full $22\times22$ pairwise
+	Pearson correlation matrix of daily log returns. We report
+	distributional statistics of all 231 unique off-diagonal pairs.
+	
+	\noindent
+	\textbf{Market efficiency.} Augmented Dickey--Fuller (ADF)
+	tests on price levels for unit roots; lag-1 autocorrelation of
+	daily returns for serial dependence.
+	
+	% ============================================================
+	\section{Return Distribution Analysis}
+	\label{sec:dist}
+	
+	\subsection{Universal Non-Normality}
+	
+	The Jarque--Bera test rejects normality for all 22 stocks:
+	18 stocks yield $p \approx 0$ to machine precision; the remaining
+	four (FCMB, FIDELIT, FIRSTHOLD, INTBREW) yield $p < 10^{-74}$.
+	The cross-sectional \emph{median} excess kurtosis, excluding
+	TRANSCO, is 4.79. Ten of the 21 non-TRANSCO stocks exhibit
+	kurtosis above 5.0.
+	
+	\noindent
+	\textbf{Two extreme outliers require separate treatment.}
+	TRANSCO exhibits kurtosis of 968.4 and skewness of 28.25 ---
+	values consistent with a series containing a small number of
+	catastrophic price moves impossible under any standard distribution.
+	Its GARCH persistence equals exactly 1.000, indicating a unit
+	root in the variance process. UCAP exhibits kurtosis of 64.4
+	and skewness of $-3.27$ --- strongly negative, anomalous in a
+	universe where 19 of 22 stocks are positively skewed. UCAP's
+	GARCH persistence (0.378) is the lowest in the universe,
+	suggesting isolated, non-persistent price dislocations rather
+	than sustained volatility clustering Figure~\ref{fig:vol_clustering} illustrates this clustering property
+	directly, contrasting high- and lower-persistence stocks across the
+	five major market event windows of the sample period.. Both stocks are flagged
+	by the pre-selection screening protocol of the broader ML
+	pipeline and would be excluded from the investable universe
+	on statistical grounds alone.
+	
+	\noindent
+	\textbf{Positive skewness predominates.} Among the 20
+	non-extreme stocks, 19 exhibit positive skewness. Positive
+	skewness implies that extreme gains are more probable than
+	equally-extreme losses relative to the normal distribution.
+	This stands in direct contrast to developed markets, where
+	negative skewness (crash risk) is the dominant asymmetry, and
+	to both the \spidx\ and \msciem\ in our comparison sample, which
+	exhibit negative skewness (Table~\ref{tab:comparison}). The
+	agricultural stocks OKOMUOI (0.74) and PRESCO (0.57) and oil
+	stock SEPLAT (0.71) show the most pronounced right-tail asymmetry.
+	
+	% -------------------------------------------------------
+	% R3/CHANGE 7 (Section 4): ML implication woven in.
+	% -------------------------------------------------------
+	\noindent\textbf{ML implication.} Universal non-normality with
+	heavy positive tails directly disqualifies symmetric, Gaussian-based
+	loss functions for the RL portfolio agent. Reward functions must
+	be calibrated to penalise CVaR and maximum drawdown --- both
+	asymmetric downside measures --- rather than variance, which
+	penalises upside and downside symmetrically.
+	
+	\subsection{Downside Risk}
+	
+	Table~\ref{tab:risk} reports the 1-day 95\% historical VaR and
+	CVaR for each stock.
+	
+	\begin{table}[ht]
+		\centering
+		\caption{1-day 95\% VaR and CVaR under historical simulation.
+			The CVaR--VaR spread measures the severity of losses that exceed
+			the VaR threshold.}
+		\label{tab:risk}
+		\small
+		\begin{tabular}{lrr|lrr}
+			\toprule
+			\textbf{Stock} & \textbf{VaR} & \textbf{CVaR} &
+			\textbf{Stock} & \textbf{VaR} & \textbf{CVaR}\\
+			\midrule
+			NESTLE    & $-2.7$\% & $-5.0$\% & SEPLAT    & $-2.7$\% & $-5.8$\%\\
+			DANGCEM   & $-2.9$\% & $-5.5$\% & TOTAL     & $-3.7$\% & $-5.5$\%\\
+			GTCO      & $-3.4$\% & $-5.6$\% & ZENITHB   & $-3.5$\% & $-5.8$\%\\
+			OKOMUOI   & $-4.0$\% & $-5.9$\% & IBTC      & $-4.0$\% & $-6.2$\%\\
+			PRESCO    & $-3.8$\% & $-5.8$\% & UBA       & $-4.2$\% & $-6.4$\%\\
+			DANGSUG   & $-4.7$\% & $-6.8$\% & NB        & $-4.3$\% & $-6.4$\%\\
+			ETI       & $-4.8$\% & $-7.2$\% & STERLINGNG& $-4.7$\% & $-7.0$\%\\
+			FIDELIT   & $-4.7$\% & $-6.6$\% & FCMB      & $-4.9$\% & $-6.9$\%\\
+			FIRSTHOLD & $-4.8$\% & $-6.8$\% & UCAP      & $-4.4$\% & $-7.6$\%\\
+			GUINNES   & $-4.6$\% & $-6.9$\% & INTBREW   & $-5.1$\% & $-7.9$\%\\
+			WAPCO     & $-6.1$\% & $-8.6$\% & TRANSCO   & $-5.3$\% & $-8.2$\%\\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	\noindent
+	The CVaR--VaR spread exceeds 200 basis points for every stock in
+	the universe. The largest spreads --- WAPCO (250 bps), UCAP (316
+	bps), INTBREW (283 bps) --- indicate particularly heavy-tailed loss
+	distributions where a bad day often substantially exceeds the
+	5th-percentile loss threshold. This result is directly relevant to
+	portfolio construction: any risk model calibrated on VaR alone will
+	systematically understate the expected cost of tail events in
+	\ngx\ stocks.
+	
+	% ============================================================
+	\section{Volatility Dynamics}
+	\label{sec:vol}
+	
+	\subsection{Level and Cross-Sectional Dispersion}
+	
+	Excluding TRANSCO (annualised vol 150.6\%), mean annualised
+	volatility is 43.3\%, ranging from 31.1\% (NESTLE) to 54.5\%
+	(WAPCO). The \ngx\ composite index volatility over the same period
+	is 19.0\%, roughly half the individual stock average, confirming
+	that idiosyncratic risk is substantial and partially diversifies
+	away at the index level.
+	
+	\begin{figure}[ht]
+		\centering
+		\includegraphics[width=\linewidth]{fig2_volatility_clustering.pdf}
+		\caption{GARCH(1,1)-implied conditional annualised volatility for six
+			representative \ngx\ stocks (2015--2025), selected to contrast
+			high-persistence (top two rows, $\alpha + \beta > 0.90$) against
+			lower-persistence (bottom row, $\alpha + \beta < 0.70$) dynamics.
+			Thick lines show the 63-trading-day rolling mean; thin lines show
+			the daily conditional volatility series. Dashed horizontal lines
+			mark each stock's unconditional mean volatility. Shaded regions
+			correspond to major market events: the 2016 \ngx\ bear market,
+			the 2020 COVID-19 shock, the 2022 global rate hiking cycle, and the
+			2023--2024 Naira devaluation episode. High-persistence stocks such
+			as GTCO and WAPCO sustain elevated volatility for months following
+			each shock; lower-persistence stocks such as DANGCEM and NESTLE
+			revert toward their unconditional means considerably faster.}
+		\label{fig:vol_clustering}
+	\end{figure}
+	
+	\subsection{GARCH Persistence}
+	
+	Table~\ref{tab:garch} reports the GARCH(1,1) parameter estimates.
+	These results are situated within a broader literature on global
+	volatility co-movement: \citet{engle2023covol} demonstrate that
+	major macro events transmit volatility shocks across markets
+	internationally, a propagation channel particularly relevant to an
+	oil-dependent economy such as Nigeria, where global commodity shocks
+	are known to amplify domestic equity volatility.
+	\newpage
+	
+	\begin{table}[ht]
+		\centering
+		\caption{GARCH(1,1) parameter estimates for all 22 stocks.
+			$\alpha + \beta$ is the persistence parameter; values
+			highlighted in \textbf{bold} exceed 0.90.}
+		\label{tab:garch}
+		\small
+		\setlength{\tabcolsep}{5pt}
+		\begin{tabular}{lrrrr}
+			\toprule
+			\textbf{Stock} & $\omega\times10^4$ & $\alpha$ & $\beta$ &
+			$\alpha+\beta$\\
+			\midrule
+			DANGCEM    & 14.82 & 0.197 & 0.471 & 0.668\\
+			DANGSUG    &  5.82 & 0.106 & 0.827 & \textbf{0.932}\\
+			ETI        &  6.80 & 0.099 & 0.818 & \textbf{0.917}\\
+			FCMB       & 13.62 & 0.220 & 0.659 & 0.879\\
+			FIDELIT    &  7.09 & 0.175 & 0.761 & \textbf{0.935}\\
+			FIRSTHOLD  &  6.08 & 0.200 & 0.746 & \textbf{0.947}\\
+			GTCO       &  4.02 & 0.169 & 0.767 & \textbf{0.936}\\
+			GUINNES    & 11.10 & 0.138 & 0.716 & 0.854\\
+			IBTC       & 11.14 & 0.106 & 0.711 & 0.817\\
+			INTBREW    & 27.50 & 0.151 & 0.604 & 0.755\\
+			NB         &  5.60 & 0.091 & 0.826 & \textbf{0.917}\\
+			NESTLE     & 11.87 & 0.098 & 0.595 & 0.694\\
+			OKOMUOI    & 13.37 & 0.180 & 0.616 & 0.796\\
+			PRESCO     & 15.34 & 0.190 & 0.573 & 0.763\\
+			SEPLAT     & 14.43 & 0.107 & 0.608 & 0.715\\
+			STERLINGNG &  8.25 & 0.182 & 0.736 & \textbf{0.918}\\
+			TOTAL      &  4.46 & 0.122 & 0.793 & \textbf{0.915}\\
+			TRANSCO$^\dagger$  & 53.39 & 0.111 & 0.889 & \textbf{1.000}\\
+			UBA        &  7.40 & 0.244 & 0.684 & \textbf{0.928}\\
+			UCAP       & 71.15 & 0.197 & 0.181 & 0.378\\
+			WAPCO      &  2.73 & 0.078 & 0.897 & \textbf{0.975}\\
+			ZENITHB    &  6.30 & 0.221 & 0.688 & \textbf{0.909}\\
+			\midrule
+			\textit{Mean (excl.\ $^\dagger$)} & & & & \textit{0.836}\\
+			\bottomrule
+			\multicolumn{5}{l}{$^\dagger$ Unit root in variance; see text.}
+		\end{tabular}
+	\end{table}
+	
+	\noindent
+	Three findings stand out. \textbf{First}, 12 of 22 stocks exhibit
+	$\alpha + \beta > 0.90$: DANGSUG, ETI, FIDELIT, FIRSTHOLD, GTCO,
+	NB, STERLINGNG, TOTAL, TRANSCO, UBA, WAPCO, and ZENITHB. At
+	$\alpha + \beta = 0.947$ (FIRSTHOLD), the half-life of a volatility
+	shock exceeds 12 trading days. \textbf{Second},
+	% -------------------------------------------------------
+	% R1: CHANGE 3 — Replaced the "substantially exceeds"
+	% claim with a more defensible statement that shifts the
+	% comparison to the median rather than the mean, where
+	% the gap is unambiguous and the claim is precisely supported
+	% by our data (median = 0.912 vs US range of 0.80–0.85).
+	% -------------------------------------------------------
+	the cross-sectional \emph{median} persistence of 0.912 (excluding
+	TRANSCO and UCAP, the two anomalous outliers) clearly exceeds the
+	0.80--0.85 range typically reported for individual US stock GARCH
+	estimates in the literature \citep{aawaar2023african,
+		bollerslev2023garch}; the cross-sectional \emph{mean} of 0.836
+	sits at the upper bound of that range. Taken together, the
+	distribution of persistence parameters across the \ngx\ universe is
+	shifted materially upward relative to developed markets, confirming
+	that Nigerian equity volatility is both higher in level and slower
+	to mean-revert. \textbf{Third}, UCAP's anomalous persistence of
+	0.378 --- the lowest in the universe by a wide margin --- combined
+	with its extreme kurtosis (64.4) implies that its tail events were
+	isolated dislocations rather than structural volatility clustering,
+	distinguishing it from TRANSCO whose persistent variance unit root
+	suggests ongoing structural instability.
+	
+	% -------------------------------------------------------
+	% R3/CHANGE 7 (Section 5): ML implication woven in.
+	% -------------------------------------------------------
+	\noindent\textbf{ML implication.} High and persistent conditional
+	volatility means that static covariance matrices will be biased
+	during and after high-volatility regimes. The RL agent's state
+	vector must include time-varying volatility features --- rolling
+	realised variance and GARCH-implied conditional variance --- rather
+	than unconditional historical covariances, enabling dynamic
+	position-sizing as market conditions shift.
+	
+	% ============================================================
+	\section{Liquidity Structure}
+	\label{sec:liquidity}
+	
+	\subsection{Zero-Volume Incidence}
+	
+	A pervasive assumption in the African markets literature is that
+	zero-trading days constitute a binding constraint for portfolio
+	strategies. Our data challenge this for our 22-stock universe.
+	Across 22 stocks and approximately 2,520 trading days each, only
+	\textbf{seven} zero-volume days occur in the entire dataset: two
+	for PRESCO (0.074\% of its trading days) and five for SEPLAT
+	(0.186\%). All remaining 20 stocks record strictly positive volume
+	on every available trading day. For this universe, zero-volume
+	illiquidity is not the operative risk.
+	
+	\subsection{Volume Episodicity}
+	
+	The substantive liquidity risk instead manifests through
+	\emph{volume episodicity}: the property whereby daily trading
+	volume is not absent but highly irregular, characterised by
+	infrequent bursts of institutional-scale activity interspersed
+	with extended periods of subdued turnover. Operationally, we
+	identify episodic stocks by a high coefficient of variation
+	($\mathrm{CV} > 1$) combined with a median-to-mean volume ratio
+	substantially below unity, the latter being pulled upward by the
+	infrequent high-volume sessions. Table~\ref{tab:liquidity}
+	documents this pattern across the universe.
+	
+	\begin{table}[ht]
+		\centering
+		\caption{Liquidity metrics. High CV and low Median/Mean ratio
+			indicate episodic, burst-like trading characteristic of
+			institutional-dominated order flow.}
+		\label{tab:liquidity}
+		\small
+		\begin{tabular}{lrrrr}
+			\toprule
+			\textbf{Stock} & \textbf{Avg Vol (M)} & \textbf{Median (M)} &
+			\textbf{Med/Mean} & \textbf{CV}\\
+			\midrule
+			NB         & 215.5 &  12.5 & 0.058 & 1.351\\
+			DANGSUG    & 214.8 &   9.1 & 0.042 & 1.362\\
+			ETI        & 210.6 &  68.6 & 0.325 & 1.293\\
+			GUINNES    & 203.2 & 118.9 & 0.585 & 1.111\\
+			DANGCEM    & 200.5 &  88.5 & 0.441 & 1.250\\
+			IBTC       & 198.7 &  91.4 & 0.460 & 1.263\\
+			WAPCO      & 197.4 &   8.0 & 0.041 & 1.466\\
+			INTBREW    & 178.9 &  36.2 & 0.202 & 1.434\\
+			PRESCO     & 143.9 &  63.3 & 0.440 & 1.369\\
+			OKOMUOI    & 133.8 &  68.4 & 0.511 & 1.305\\
+			NESTLE     & 119.8 &  49.9 & 0.417 & 1.425\\
+			STERLINGNG &  88.1 &   6.5 & 0.073 & 2.356\\
+			SEPLAT     &  82.7 &  17.8 & 0.215 & 1.897\\
+			TOTAL      &  73.7 &  28.8 & 0.391 & 1.662\\
+			FCMB       &  67.3 &   8.6 & 0.127 & 2.607\\
+			UCAP       &  47.5 &   5.1 & 0.107 & 3.553\\
+			TRANSCO    &  36.2 &   8.8 & 0.241 & 3.448\\
+			FIDELIT    &  33.0 &   9.9 & 0.301 & 3.426\\
+			FIRSTHOLD  &  28.9 &  12.7 & 0.440 & 2.401\\
+			ZENITHB    &  26.5 &  17.4 & 0.658 & 1.429\\
+			UBA        &  26.5 &  15.5 & 0.586 & 1.890\\
+			GTCO       &  22.1 &  14.7 & 0.662 & 1.282\\
+			\midrule
+			\textit{Mean} & \textit{118.7} & & & \textit{1.845}\\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	\noindent
+	The mean CV of 1.85 indicates that daily volume standard deviation
+	exceeds the mean by a factor approaching two. Three stocks --- UCAP
+	(3.55), TRANSCO (3.45), FIDELIT (3.43) --- exhibit such extreme
+	volume skewness that the mean figure is largely uninformative about
+	a typical trading day.
+	
+	\noindent
+	The median-to-mean ratio is the most operationally informative
+	statistic. NB and DANGSUG record median volumes of only 4.2\% and
+	5.8\% of their respective means: on a typical day these stocks
+	trade very little, while the mean is pulled upward by infrequent,
+	high-volume institutional sessions. Nine stocks exhibit a median/mean
+	ratio below 0.30.
+	
+	% -------------------------------------------------------
+	% R3/CHANGE 7 (Section 6): ML implication woven in.
+	% -------------------------------------------------------
+	\noindent\textbf{ML implication.} Volume episodicity sets a hard
+	upper bound on the RL agent's rebalancing frequency. Nine stocks
+	with median/mean ratios below 0.30 cannot reliably absorb block
+	trades on a daily basis without material market impact. The RL
+	action space must be calibrated to weekly or monthly rebalancing
+	intervals, and transaction cost penalties in the reward function
+	must use realistic \ngx-calibrated market impact models rather than
+	the near-zero friction assumed in models trained on \spidx-level
+	liquidity.
+	
+	% ============================================================
+	\section{Correlation Structure}
+	\label{sec:corr}
+	
+	\subsection{Aggregate Statistics}
+	
+	The $22 \times 22$ correlation matrix yields 231 unique
+	off-diagonal pairs. Table~\ref{tab:corr_summary} reports the
+	distributional statistics of this set.
+	
+	\begin{table}[ht]
+		\centering
+		\caption{Distribution of pairwise return correlations, 231
+			unique pairs across the 22-stock \ngx\ universe.}
+		\label{tab:corr_summary}
+		\begin{tabular}{lr}
+			\toprule
+			\textbf{Statistic} & \textbf{Value}\\
+			\midrule
+			Mean pairwise correlation    & 0.109\\
+			Median pairwise correlation  & 0.084\\
+			Std of correlations          & 0.092\\
+			Minimum (NESTLE--TRANSCO)    & $-0.041$\\
+			Maximum (GTCO--ZENITHB)      & $+0.581$\\
+			Pairs with $\rho > 0.30$     & 12 of 231 (5.2\%)\\
+			Pairs with $\rho > 0.40$     & 2 of 231 (0.9\%)\\
+			Pairs with $\rho < 0.05$     & 62 of 231 (26.8\%)\\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	\noindent
+	The average pairwise correlation of 0.109 is low by any
+	international standard. Median pairwise correlations among \spidx\
+	constituents during normal market conditions typically fall in the
+	0.25--0.35 range. Measured over a full decade that includes the
+	COVID-19 shock, the \ngx\ average of 0.109 indicates that
+	idiosyncratic stock-specific risk overwhelmingly dominates
+	systematic market risk across the universe. Only 5.2\% of pairs
+	exceed 0.30; over a quarter of pairs are below 0.05 and may be
+	considered statistically uncorrelated.
+	
+	\begin{figure}[ht]
+		\centering
+		\includegraphics[width=\linewidth]{fig1_correlation_heatmap.pdf}
+		\caption{Pairwise return correlation matrix for the 22-stock \ngx\
+			universe (2015--2025), sorted by sector. Correlation values are
+			annotated for pairs exceeding $\rho = 0.25$. The dominant structural
+			feature is the banking-sector cluster (top-left block): six Tier~1
+			and mid-tier banks --- FCMB, FIDELIT, FIRSTHOLD, GTCO, UBA, ZENITHB
+			--- exhibit correlations ranging from 0.31 to 0.58, while the
+			remainder of the matrix is largely sparse. The mean pairwise
+			correlation across all 231 off-diagonal pairs is 0.109; 62 pairs
+			(26.8\%) fall below 0.05.}
+		\label{fig:corr_heatmap}
+	\end{figure}
+	
+	\subsection{Banking-Sector Cluster}
+	
+	Despite the low overall average, a clear and economically interpretable structure is present, as Figure~\ref{fig:corr_heatmap} makes visually explicit.. All ten highest-correlation	pairs are banking-sector stocks:
+	
+	\begin{center}
+		\small
+		\begin{tabular}{llr}
+			\toprule
+			\textbf{Pair} & \textbf{Sector relationship} & $\rho$\\
+			\midrule
+			GTCO -- ZENITHB      & Tier~1 banking peers    & 0.581\\
+			UBA -- ZENITHB       & Tier~1 banking peers    & 0.501\\
+			FIRSTHOLD -- UBA     & Large-cap banking       & 0.397\\
+			GTCO -- UBA          & Tier~1 banking peers    & 0.393\\
+			FIDELIT -- UBA       & Banking sector          & 0.365\\
+			FIRSTHOLD -- ZENITHB & Banking sector          & 0.350\\
+			FIDELIT -- ZENITHB   & Banking sector          & 0.332\\
+			FCMB -- FIDELIT      & Mid-tier banking peers  & 0.332\\
+			FCMB -- ZENITHB      & Banking sector          & 0.313\\
+			FCMB -- FIRSTHOLD    & Banking sector          & 0.310\\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\noindent
+	The banking cluster --- FCMB, FIDELIT, FIRSTHOLD, GTCO, UBA,
+	ZENITHB --- is the dominant structural feature of the \ngx\
+	correlation matrix. Agricultural stocks (OKOMUOI, PRESCO) are
+	near-isolated: OKOMUOI's highest correlation with any banking stock
+	is 0.087. SEPLAT is similarly isolated, with 15 of its 21
+	off-diagonal correlations below 0.05. The sole negative correlation
+	in the matrix, NESTLE--TRANSCO ($\rho = -0.041$), is small and
+	likely non-significant in finite-sample terms.
+	
+	% -------------------------------------------------------
+	% R3/CHANGE 7 (Section 7): ML implication woven into the
+	% correlation section rather than deferred to Section 9.
+	% -------------------------------------------------------
+	\noindent\textbf{ML implication.} The sparse correlation matrix
+	with a dominant banking sub-cluster is ideally suited to a GNN
+	with attention-based message passing. A threshold of $\rho \approx
+	0.30$ for the adjacency matrix will retain the genuine banking
+	cluster while suppressing the large fraction of near-zero pairs
+	that carry no structural information. The banking cluster provides
+	a built-in ground-truth validation target: a well-trained GNN
+	should endogenously recover this structure in its learned attention
+	weights, giving the model's inter-stock representations an
+	interpretable financial anchor.
+	
+	% ============================================================
+	\section{Market Efficiency}
+	\label{sec:efficiency}
+	
+	\subsection{Price Non-Stationarity}
+	
+	The ADF test on price levels yields $p$-values from 0.465 (NB)
+	to 1.000 (OKOMUOI) across all 22 stocks. Every stock fails to
+	reject the unit root null hypothesis at any conventional
+	significance level, confirming that prices are $I(1)$ processes
+	consistent with weak-form efficiency in levels.
+	
+	\subsection{Return Autocorrelation}
+	
+	The cross-sectional mean lag-1 return autocorrelation is $+0.032$
+	(standard deviation 0.083), indicating a slight positive bias but
+	with substantial dispersion. Eight stocks exhibit $|\hat{\rho}_1| >
+	0.10$:
+	
+	\begin{center}
+		\small
+		\begin{tabular}{lcc}
+			\toprule
+			\textbf{Stock} & $\hat{\rho}_1$ & \textbf{Direction}\\
+			\midrule
+			ZENITHB    & $+0.158$ & Momentum\\
+			FIRSTHOLD  & $+0.156$ & Momentum\\
+			GUINNES    & $+0.150$ & Momentum\\
+			WAPCO      & $-0.154$ & Reversal\\
+			NB         & $+0.107$ & Momentum\\
+			DANGSUG    & $+0.108$ & Momentum\\
+			GTCO       & $+0.101$ & Momentum\\
+			SEPLAT     & $+0.100$ & Momentum\\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\noindent
+	Seven of eight stocks exhibit positive (momentum) autocorrelation;
+	only WAPCO shows negative autocorrelation ($-0.154$), consistent
+	with market microstructure noise or bid-ask bounce in a stock whose
+	median/mean volume ratio (0.041) indicates highly sporadic trading.
+	
+	\noindent
+	While the individual autocorrelations are modest by magnitude,
+	their presence across 8 of 22 stocks suggests that the \ngx\ is
+	not entirely opaque to short-horizon linear prediction. This is
+	consistent with findings for other thin African equity markets
+	\citep{ferrouhi2021calendar}. For the GNN pre-selection model,
+	these autocorrelation patterns constitute exploitable linear
+	features within the broader feature set, even before the non-linear
+	inter-stock dependencies captured by graph convolution are
+	considered.
+	
+	% -------------------------------------------------------
+	% R3/CHANGE 7 (Section 8): ML implication woven in.
+	% -------------------------------------------------------
+	\noindent\textbf{ML implication.} The presence of detectable
+	lag-1 autocorrelation in 8 of 22 stocks --- a mix of momentum and
+	reversal --- suggests that the GNN pre-selection module should
+	include return history features (lagged returns, rolling momentum
+	signals) as node-level inputs alongside technical indicators, rather
+	than relying solely on graph-level inter-stock features. The
+	momentum stocks may benefit from trend-following features; WAPCO's
+	reversal pattern warrants a mean-reversion feature specifically
+	calibrated to its volume episodicity.
+	
+	% ============================================================
+	\section{International Benchmark Comparison}
+	\label{sec:comparison}
+	
+	Table~\ref{tab:comparison} places the \ngx\ composite in context
+	against the \spidx\ and \msciem\ over 2015--2025.
+	
+	% -------------------------------------------------------
+	% R1/R2: CHANGE 2 — Strengthened the Naira devaluation
+	% caveat. Added a dedicated footnote to the table (via
+	% $^*$ notation) and strengthened the caveat paragraph
+	% below with specific language about nominal vs.
+	% USD-equivalent returns and the rolling Sharpe point
+	% raised by R2.
+	% -------------------------------------------------------
+	\begin{table}[ht]
+		\centering
+		\caption{International benchmark comparison over 2015--2025.
+			Returns and volatility are annualised; Sharpe ratio uses
+			a 0\% risk-free rate for cross-market comparability.
+			All \ngx\ figures are in nominal Naira terms.$^*$}
+		\label{tab:comparison}
+		\small
+		\begin{tabular}{lrrrrr}
+			\toprule
+			\textbf{Market} & \textbf{Ret (\%)} & \textbf{Vol (\%)} &
+			\textbf{Sharpe} & \textbf{Skew} & \textbf{Kurt}\\
+			\midrule
+			NGX (Composite)$^*$ & 26.5 & 19.0 & 1.40 & $+1.62$ & 18.65\\
+			S\&P 500            & 12.6 & 17.9 & 0.71 & $-0.36$ & 15.10\\
+			MSCI EM             &  7.5 & 20.4 & 0.37 & $-0.50$ &  7.90\\
+			\bottomrule
+		\end{tabular}
+		\begin{minipage}{0.96\linewidth}
+			\small\vspace{4pt}
+			$^*$\textit{Naira devaluation caveat}: The Naira depreciated
+			sharply against the US Dollar during 2023--2024 following the
+			removal of the CBN exchange rate peg, falling from approximately
+			\$1 = \textsterling{}480 to \textsterling{}1,500 at peak
+			dislocation. This depreciation inflated nominal Naira-denominated
+			returns relative to their USD-equivalent values during this
+			sub-period. Investors with cross-currency exposures should adjust
+			the reported NGX returns for currency losses; the Sharpe ratio
+			advantage relative to USD-denominated benchmarks would be
+			substantially reduced or eliminated on a currency-adjusted basis
+			for the 2023--2024 window. The composite-level result nonetheless
+			holds on its own nominal terms and is a valid characterisation
+			of the return environment faced by a domestic Nigerian investor.
+		\end{minipage}
+	\end{table}
+	
+	\noindent
+	Three features of Table~\ref{tab:comparison} warrant careful
+	interpretation. \textbf{First}, the \ngx\ composite delivers
+	the highest annualised return (26.5\%) and the highest Sharpe
+	ratio (1.40) --- nearly twice that of the \spidx\ (0.71) and
+	almost four times that of \msciem\ (0.37) --- at comparable or
+	lower volatility (19.0\% versus 17.9\% and 20.4\%). \textbf{Second},
+	the \ngx\ composite exhibits strongly positive skewness (+1.62)
+	versus negative skewness in both comparison indices, a favourable
+	distributional asymmetry. \textbf{Third}, composite kurtosis
+	(18.65) exceeds that of both benchmarks, indicating fat-tailed
+	composite returns despite the diversification embedded in the index.
+	
+	\noindent
+	These results must be interpreted carefully. The composite Sharpe
+	ratio of 1.40 reflects index-level diversification: mean stock-level
+	annualised volatility is 43.3\%, while index volatility is 19.0\%.
+	Individual-stock Sharpe ratios range from 0.08 (NB) to 1.18
+	(PRESCO), with a cross-sectional mean of 0.57. The 2015--2025
+	sample also encompasses the 2023--2024 Naira devaluation episode,
+	which significantly inflated terminal nominal returns for that
+	sub-period; a rolling Sharpe ratio analysis --- reserved for the
+	full research paper --- would provide a more granular picture of
+	how risk-adjusted performance varied across the decade and whether
+	the composite Sharpe advantage holds outside the post-devaluation
+	recovery window.
+	
+	% ============================================================
+	\section{Implications for ML Portfolio Design}
+	\label{sec:implications}
+	
+	The five empirical findings above translate into five concrete
+	design requirements for the two-stage GNN--RL framework
+	\citep{huang2024}. The implications are stated here in consolidated
+	form; each has also been noted inline within the preceding results
+	sections.
+	
+	\noindent
+	\textbf{1. Non-normal distributions require downside-sensitive reward functions.}
+	With median excess kurtosis of 4.79 and CVaR--VaR spreads exceeding
+	200 bps for every stock, optimisation objectives that assume Gaussian
+	returns are mis-specified. The RL agent's multi-objective reward
+	function \citep{liang2024portfolio, jiang2024drl} must explicitly
+	penalise drawdown and CVaR rather than symmetric variance.
+	
+	\noindent
+	\textbf{2. High GARCH persistence demands adaptive volatility features.}
+	With the median persistence at 0.912, static covariance estimates
+	will be biased during and after high-volatility regimes. The RL state
+	space must include regime-sensitive volatility features --- rolling
+	realised variance and GARCH-implied conditional variance ---
+	enabling the agent to dynamically resize positions. This design
+	requirement is consistent with the finding that RL agents outperform
+	static optimisers in frontier and non-stationary market environments
+	\citep{ngo2023frontier}.
+	
+	\noindent
+	\textbf{3. Volume episodicity constrains rebalancing frequency.}
+	Nine stocks with median/mean volume below 0.30 cannot reliably
+	sustain daily rebalancing at institutional scale. The RL action
+	space should be calibrated to weekly or monthly intervals, and
+	transaction cost penalties must use realistic \ngx\ market impact
+	models rather than the near-zero friction assumed in models trained
+	on \spidx-level liquidity.
+	
+	\noindent
+	\textbf{4. Sparse correlations enhance the value of GNN pre-selection.}
+	With only 5.2\% of stock pairs exceeding $\rho = 0.30$, the \ngx\
+	market does not move as a single block. The GNN's attention mechanism
+	\citep{wu2021comprehensive, sun2024graphsage}, which learns to weight
+	inter-stock relationships by relevance rather than raw correlation,
+	is specifically suited to extract structure from a sparse matrix.
+	The banking-sector cluster provides a ground-truth validation target
+	for the attention weights.
+	
+	\noindent
+	\textbf{5. TRANSCO and UCAP require explicit exclusion filters.}
+	Stocks with GARCH persistence $\approx 1.0$ or kurtosis $> 50$
+	cannot be reliably modelled by any standard distribution and will
+	destabilise model training if included. The pre-selection screening
+	protocol will use volatility persistence thresholds and kurtosis
+	screens as hard exclusion filters before any ML model is trained.
+	
+	% ============================================================
+	\section{Conclusion}
+	\label{sec:conclusion}
+	
+	This paper has presented the first comprehensive, multi-dimensional
+	empirical characterisation of the Nigerian Stock Exchange using
+	daily data for 22 stocks over the decade 2015--2025. Across five
+	dimensions --- return distributions, volatility dynamics, liquidity,
+	correlation structure, and efficiency --- the \ngx\ exhibits
+	distinctive properties that diverge materially from both developed
+	markets and the generic emerging market templates used in most of
+	the machine learning finance literature.
+	
+	\noindent
+	The principal findings are: universal non-normality with heavy
+	positive skewness and fat tails; high and persistent conditional
+	volatility averaging 43.3\% annualised with cross-sectional median
+	GARCH persistence of 0.912; a liquidity profile characterised by
+	volume episodicity rather than absence; a sparse correlation matrix
+	($\bar{\rho} = 0.109$) with a dominant banking-sector cluster; and
+	risk-adjusted composite returns that compare favourably with both
+	the \spidx\ and \msciem\ over the sample period, subject to the
+	Naira devaluation caveat documented in Section~\ref{sec:comparison}.
+	Two structural outlier stocks (TRANSCO, UCAP) require explicit
+	treatment in any ML pipeline.
+	
+	\noindent
+	Each finding maps to a concrete model design requirement for the
+	two-stage GNN--RL portfolio system currently under development.
+	The characterisation presented here is not merely descriptive:
+	it is the empirical foundation on which a statistically-honest,
+	\ngx-specific ML system will be responsibly constructed.
+	
+	\noindent
+	Future work will extend this characterisation in three directions:
+	asymmetric GARCH specifications (EGARCH, GJR-GARCH) to test for
+	leverage effects motivated by the predominant positive skewness
+	documented here; dynamic conditional correlation analysis for
+	time-varying covariance estimation; and comparative analysis with
+	the Johannesburg Stock Exchange to assess cross-market
+	generalisability of the proposed framework.
+	
+	% ============================================================
+	\section*{Data Availability Statement}
+	\label{sec:data_availability}
+	
+	The daily OHLCV data for the 22 \ngx\ constituent stocks analysed in this study were obtained from the Nigerian Stock Exchange (NGX) official data portal (\url{https://ngxgroup.com}) and cross-validated
+	against Investing.com (\url{https://www.investing.com}). Macroeconomic series (exchange rates, monetary policy rates, consumer price index) were sourced from the Central Bank of Nigeria	(\url{https://www.cbn.gov.ng}) and the Nigerian Bureau of Statistics (\url{https://www.nigerianstat.gov.ng}). All source data are publicly accessible through the cited portals under their respective terms of use.
+	
+	The cleaned dataset, computed features, and analysis code (Python, using \texttt{pandas}, \texttt{arch}, \texttt{scipy}, and	\texttt{statsmodels}) used to produce all tables and statistics reported in this paper are available in the supplementary materials submitted alongside this manuscript. A permanent repository link
+	will be provided upon acceptance of the full doctoral research paper of which this study forms the empirical foundation.
+	
+	% -------------------------------------------------------
+	% Acknowledgement
+	% -------------------------------------------------------
+	\begin{acks}
+		The authors thank the supervisory team at the Centre for Cyberspace Studies, Nasarawa State University, Keffi, for guidance throughout this work. The authors declare no competing financial interests in any \ngx-listed equity security. No external funding was received for this work at the time of submission.
+	\end{acks}
+	
+	\vskip 0.2in
+	\bibliography{references_revised}
+	
+\end{document}

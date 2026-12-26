@@ -261,12 +261,12 @@ For each slide: **what is on it**, **what to say** (a script you can adapt, not 
 
 ### Slide 12: Contributions and plan
 
-**On the slide.** Contributions (left), the pre-registered plan (right), timeline to Q2 2028.
+**On the slide.** Contributions (left), the pre-registered plan (right), timeline to Q2 2027.
 
 **Say.**
 - "My contributions so far: the first machine-learning-oriented, survivorship-aware map of the NGX; the first formal tests of graph selection, RL allocation and news sentiment on an African market; and three papers."
 - *(click)* "To give the models a fair final test, I have written the plan down before running it. Fixing a calendar issue and starting in 2016 takes the tests from 68 to about 120 months. The graph will use weekly and monthly data, with a check that removes the graph entirely. The agent will train 50 times longer and choose only among the GAT's top stocks, which is the two-stage system itself. And 2026, which no model has seen, is kept back as a final confirmation."
-- *(click)* "Data fixes in early 2027, final experiments and integration through 2027, pre-defence in early 2028 and submission in the second quarter of 2028."
+- *(click)* "The final experimentation runs through the first quarter of 2027: data fixes and final runs in January, the integrated system in February and the untouched 2026 confirmation test in March. The second quarter is for completion: the robo-advisor and writing in April, pre-defence in May and submission in June 2027."
 
 **What the terms mean.**
 - *Pre-registered plan*: decisions fixed before seeing the final results, so the results cannot be tuned to look good. Examiners value this highly.

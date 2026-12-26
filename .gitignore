@@ -19,3 +19,24 @@ __pycache__/
 *.nav
 *.snm
 *.vrb
+
+# ---------------------------------------------------------------
+# Private files: never publish
+# ---------------------------------------------------------------
+# Personal details, NGX forms, data-request correspondence and proposals
+Deep Learning Indaba 2027/
+ngx-data-portal/
+# Journal title page and cover letters (contact details)
+paper/journal_submission/**/title_page.*
+paper/journal_submission/**/cover_letter.txt
+# Licensed market data (Investing.com now, NGX later): personal research use only
+data/raw/
+data/processed/
+# Local environment and secrets
+.venv/
+.env
+.env.*
+.claude/settings.local.json
+# Result files that contain stock-level returns (derived from licensed prices)
+results/final/gat_scores.csv
+results/final/allocation_benchmarks.json

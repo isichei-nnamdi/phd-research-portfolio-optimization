@@ -11,6 +11,7 @@
 \usepackage{setspace}
 \usepackage{lineno}
 \usepackage[hidelinks]{hyperref}
+\usepackage{orcidlink}
 \usepackage[margin=2.5cm]{geometry}
 
 \newcommand{\ngx}{NGX}
@@ -21,7 +22,8 @@
 % Borsa Istanbul Review uses double-anonymised review: submit this file compiled with \anonymoustrue,
 % and the author details and declarations separately in title_page.tex. Use \anonymousfalse for the named version.
 \newif\ifanonymous
-\anonymousfalse
+\anonymoustrue
+\ifdefined\forcenamed\anonymousfalse\fi   % named copy: pdflatex -jobname=..._named "\def\forcenamed{}\input{isichei_ngx_characterisation}"
 
 \begin{document}
 
@@ -30,23 +32,23 @@
 \title{Thin Trading, Currency Risk and Hidden Co-movement on the Nigerian Exchange: Stylised Facts for Machine-Learning Portfolio Design}
 
 \ifanonymous\else
-\author[miva]{Nnamdi Augustus Isichei\corref{cor1}}
+\author[miva]{Nnamdi Augustus Isichei\,\orcidlink{0009-0006-6037-2609}\corref{cor1}}
 \ead{augustus@miva.university}
-\author[nsuk]{H. K. Oduwole}
-\ead{oduwolekh@nsuk.edu.ng}
-\author[chaku]{S. E. Chaku}
+\author[maths]{Kehinde Henry Oduwole\,\orcidlink{0000-0003-0783-3331}}
+\ead{oduwolehk@nsuk.edu.ng}
+\author[stats]{Shammah Emmanuel Chaku\,\orcidlink{0000-0002-5460-1181}}
 \ead{chakushammah@nsuk.edu.ng}
-\author[bassey]{S. I. Bassey}
+\author[ccs]{Steven I. Bassey}
 \ead{dr.stevenba@gmail.com}
 \cortext[cor1]{Corresponding author.}
 \affiliation[miva]{organization={Department of Data Science, School of Computing, Miva Open University},
 	city={Abuja}, country={Nigeria}}
-\affiliation[nsuk]{organization={Department of Mathematics, Faculty of Natural and Applied Sciences, Nasarawa State University},
+\affiliation[maths]{organization={Department of Mathematics, Faculty of Natural and Applied Sciences, Nasarawa State University},
 	city={Keffi}, country={Nigeria}}
-\affiliation[chaku]{organization={[Department to confirm], Nasarawa State University},
+\affiliation[stats]{organization={Department of Statistics and Data Analytics, Faculty of Natural and Applied Sciences, Nasarawa State University},
 	city={Keffi}, country={Nigeria}}
-\affiliation[bassey]{organization={[Department and institution to confirm]},
-	city={[City]}, country={Nigeria}}
+\affiliation[ccs]{organization={Centre for Cyberspace Studies, Nasarawa State University},
+	city={Keffi}, country={Nigeria}}
 \fi
 
 \begin{abstract}
@@ -455,10 +457,10 @@ The authors declare that they have no known competing financial interests or per
 This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
 
 \section*{CRediT authorship contribution statement}
-\textbf{Nnamdi Augustus Isichei:} Conceptualization, Methodology, Software, Formal analysis, Data curation, Visualization, Writing -- original draft. \textbf{H. K. Oduwole:} Supervision, Methodology, Writing -- review \& editing. \textbf{S. E. Chaku:} [roles to confirm, e.g.\ Validation, Writing -- review \& editing]. \textbf{S. I. Bassey:} [roles to confirm, e.g.\ Validation, Writing -- review \& editing].
+\textbf{Nnamdi Augustus Isichei:} Conceptualization, Methodology, Software, Formal analysis, Data curation, Visualization, Writing -- original draft. \textbf{Kehinde Henry Oduwole:} Supervision, Methodology, Writing -- review \& editing. \textbf{Shammah Emmanuel Chaku:} Supervision, Writing -- review \& editing. \textbf{Steven I. Bassey:} Writing -- review \& editing.
 
 \section*{Acknowledgements}
-The authors thank the supervisory team at the Centre for Cyberspace Studies, Nasarawa State University, Keffi, for guidance throughout this work.
+The authors thank the Centre for Cyberspace Studies, Nasarawa State University, Keffi, for its support of this research.
 
 \section*{Prior publication}
 An earlier version of this research, using 22 stocks over 2015--2025, appeared as \citet{isichei2026characterising}. Sections~\ref{sec:data}--\ref{sec:implications} of this article use a new sample and new methods, and the reconciliation in Section~\ref{sec:robust} identifies where the conclusions differ.

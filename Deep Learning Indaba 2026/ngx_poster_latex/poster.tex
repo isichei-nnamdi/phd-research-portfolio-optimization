@@ -1,0 +1,359 @@
+\documentclass[final]{beamer}
+\usepackage[orientation=portrait,size=a0,scale=1.0]{beamerposter}
+\usetheme{gemini}
+\usecolortheme{miva}
+\setbeamerfont{block body}{size=\small}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{anyfontsize}
+\usepackage{tikz}
+\usepackage{array}
+
+%--- gemini-required lengths (used by its headline/erer templates) ------
+\newlength{\sepwidth}\setlength{\sepwidth}{0.025\paperwidth}
+\newlength{\colwidth}\setlength{\colwidth}{0.45\paperwidth}
+
+%--- Layout lengths (each row group sums to ~0.98 of \paperwidth) --------
+\newlength{\sepA}\setlength{\sepA}{0.020\paperwidth}
+\newlength{\colThree}\setlength{\colThree}{0.300\paperwidth}
+\newlength{\sepB}\setlength{\sepB}{0.0145\paperwidth}
+\newlength{\colFive}\setlength{\colFive}{0.182\paperwidth}
+\newlength{\colLeft}\setlength{\colLeft}{0.515\paperwidth}
+\newlength{\colRight}\setlength{\colRight}{0.425\paperwidth}
+\newlength{\colFull}\setlength{\colFull}{0.960\paperwidth}
+\newcommand{\sepcol}[1]{\begin{column}{#1}\end{column}}
+
+%--- Full-width zone label (gold rule + navy small caps) --------------
+\newcommand{\zonelabel}[1]{%
+  \begin{columns}[t]\sepcol{\sepA}
+  \begin{column}{\colFull}
+    \vspace{0.05cm}
+    {\usebeamerfont{block title}\color{mivanavyl}\bfseries\fontsize{30}{34}\selectfont \MakeUppercase{#1}}\\[0.1cm]
+    {\color{mivagold}\rule{\colFull}{4pt}}
+    \vspace{0.1cm}
+  \end{column}\sepcol{\sepA}\end{columns}
+}
+
+%--- Finding-card hero block ---------------------------------
+% #1 accent colour  #2 big number  #3 label  #4 sublabel
+\newcommand{\hero}[4]{%
+  {\color{#1}\rule{\linewidth}{5pt}}\\[0.15cm]
+  \begin{center}
+    {\color{#1}\fontsize{54}{54}\selectfont\bfseries #2}\\[0.15cm]
+    {\color{#1}\fontsize{22}{26}\selectfont\bfseries #3}\\[0.08cm]
+    {\color{mivamuted}\itshape\fontsize{18}{20}\selectfont #4}
+  \end{center}
+  \vspace{0.05cm}
+}
+
+%--- Counter cell for findings banner --------------------------
+\newcommand{\counter}[2]{%
+  \begin{minipage}[t]{0.18\linewidth}\centering
+    {\color{white}\fontsize{46}{46}\selectfont\bfseries #1}\\[0.08cm]
+    {\color{mivagold}\bfseries\fontsize{20}{22}\selectfont \MakeUppercase{#2}}
+  \end{minipage}%
+}
+
+%--- Title / authors / affiliation ----------------------------
+\title{Characterising the Nigerian Stock Exchange for Machine Learning--Based Portfolio Research\\[0.2cm]
+{\fontsize{42}{48}\selectfont An Empirical Analysis of Return Distributions, Volatility Dynamics, Liquidity \& Correlation Structure}}
+\author{Nnamdi A. Isichei\inst{1} \and Prof.\ H.\ K.\ Oduwole\inst{2}}
+\institute[shortinst]{%
+  \inst{1} Dept.\ of Data Science, School of Computing, Miva Open University, Abuja
+  \samelineand
+  \inst{2} Dept.\ of Mathematics, Nasarawa State University, Keffi}
+
+\footercontent{%
+  \href{https://deeplearningindaba.com}{Deep Learning Indaba 2026} \hfill
+  Characterising the NGX for ML Portfolio Research \,$\cdot$\, Lagos \hfill
+  augustus@miva.university \,$\cdot$\, oduwolekh@nsuk.edu.ng}
+
+\logoleft{\includegraphics[height=8cm]{logo/indabax-logo.png}}
+\logoright{\includegraphics[height=8cm]{logo/miva_logo.png}}
+
+\begin{document}
+\begin{frame}[t]
+
+%======================= ZONE 1: CONTEXT =====================================
+\zonelabel{Context \& Motivation \hspace{26cm}\textbf{GP-38}}
+
+\begin{columns}[t]
+\sepcol{\sepA}
+
+% -- The Research Gap --
+\begin{column}{\colThree}
+  \begin{block}{\textcolor{mivadanger}{The Research Gap} \\ {\normalsize\color{mivamuted} Why this paper is necessary}}
+    \begin{itemize}
+      \item The NGX is \textbf{Africa's 2nd-largest equity market} by capitalisation, yet almost absent from the ML-finance literature.
+      \item Published ML work on African markets concentrates on South African data, or treats the continent as a homogeneous frontier.
+      \item Standard portfolio models encode \textbf{developed-market assumptions} -- Gaussian returns, stable covariance -- that routinely fail on the NGX.
+      \item No comprehensive five-dimensional empirical characterisation of the NGX exists in the literature.
+      \item Deploying a GNN--RL system without first characterising the market is \textbf{methodologically indefensible}.
+    \end{itemize}
+  \end{block}
+\end{column}
+\sepcol{\sepA}
+
+% -- Dataset & Framework --
+\begin{column}{\colThree}
+  \begin{block}{\textcolor{mivainfo}{Dataset \& Analytical Framework} \\ {\normalsize\color{mivamuted} 22 NGX stocks $\cdot$ 2015--2025 $\cdot$ five layers}}
+    \begin{itemize}
+      \item \textbf{22 NGX equities}, daily OHLCV, 2 Jan 2015 -- 31 Dec 2025 ($\sim$2{,}520 trading days each).
+      \item \textbf{Six sectors:} Financial Services, Consumer Goods, Oil \& Gas, Agriculture, Industrials, Conglomerates.
+      \item Sources: NGX Official Portal + Investing.com (cross-validated); corporate actions adjusted; 95\% completeness threshold.
+      \item \textbf{Five layers:} JB normality + VaR/CVaR; GARCH(1,1) persistence; volume CV + episodicity; $22{\times}22$ correlation matrix; ADF efficiency.
+      \item Universe = investable tier: the market available to a Nigerian institutional investor, by design.
+    \end{itemize}
+  \end{block}
+\end{column}
+\sepcol{\sepA}
+
+% -- Research Question --
+\begin{column}{\colThree}
+  \begin{block}{\textcolor{mivanavy}{Research Question 4 -- PhD Programme} \\ {\normalsize\color{mivamuted} ML-enhanced portfolio optimisation for the NGX}}
+    \setlength{\fboxsep}{0.45cm}%
+    \colorbox{mivabg}{\begin{minipage}{0.9\linewidth}\itshape\color{mivanavy} ``What are the unique characteristics of the Nigerian stock market -- volatility patterns, liquidity constraints, correlation structure, and distributional properties -- that require specialised portfolio optimisation approaches?''\end{minipage}}
+    \vspace{0.3cm}
+    \begin{itemize}
+      \item Empirical foundation for a \textbf{two-stage GNN + RL} portfolio framework designed for the NGX.
+      \item Each of the five findings maps directly to a \textbf{concrete ML design requirement}.
+      \item First study to characterise the NGX across all five dimensions simultaneously using a full decade of daily data.
+    \end{itemize}
+  \end{block}
+\end{column}
+\sepcol{\sepA}
+\end{columns}
+
+%======================= METHODOLOGY & EQUATIONS =============================
+\vspace{0.1cm}
+\zonelabel{Methodology \& Key Equations}
+\begin{columns}[t]\sepcol{\sepA}
+\begin{column}{\colFull}
+  \begin{block}{Five Analytical Layers -- 22 stocks $\times$ $\sim$2{,}520 daily log-return observations (2015--2025)}
+  \centering
+  \begin{minipage}[t]{0.185\linewidth}\centering
+    {\color{mivadanger}\bfseries 01 $\cdot$ Distributions}\\[0.18cm]
+    $\displaystyle r_t=\ln\frac{P_t}{P_{t-1}}$\\[0.22cm]
+    $\displaystyle \mathrm{JB}=\frac{n}{6}\!\left(S^2+\frac{(K-3)^2}{4}\right)\sim\chi^2_{2}$\\[0.18cm]
+    {\small Skewness, excess kurtosis, JB normality; 1-day 95\% VaR \& CVaR (historical simulation).}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.185\linewidth}\centering
+    {\color{mivawarning}\bfseries 02 $\cdot$ Volatility}\\[0.18cm]
+    $\displaystyle \sigma_t^2=\omega+\alpha\varepsilon_{t-1}^2+\beta\sigma_{t-1}^2$\\[0.22cm]
+    $\displaystyle \mathrm{half\text{-}life}=\frac{\ln 0.5}{\ln(\alpha+\beta)}$\\[0.18cm]
+    {\small GARCH(1,1), uniform spec; persistence $=\alpha+\beta$, comparable across all 22 stocks.}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.185\linewidth}\centering
+    {\color{mivasuccess}\bfseries 03 $\cdot$ Liquidity}\\[0.18cm]
+    $\displaystyle \mathrm{CV}_i=\frac{\sigma_{\mathrm{vol},i}}{\mu_{\mathrm{vol},i}}$\\[0.22cm]
+    $\displaystyle \mathrm{episodicity}=\frac{\mathrm{median}_i}{\mu_{\mathrm{vol},i}}$\\[0.18cm]
+    {\small Zero-volume rate, volume CV and median/mean ratio capture burst-like trading.}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.185\linewidth}\centering
+    {\color{mivainfo}\bfseries 04 $\cdot$ Correlation}\\[0.18cm]
+    $\displaystyle \rho_{ij}=\frac{\mathrm{Cov}(r_i,r_j)}{\sigma_i\,\sigma_j}$\\[0.22cm]
+    {\small Full $22\times22$ Pearson matrix; 231 unique off-diagonal pairs; GNN adjacency at $\rho\approx0.30$.}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.185\linewidth}\centering
+    {\color{mivagoldd}\bfseries 05 $\cdot$ Efficiency}\\[0.18cm]
+    {ADF unit-root on price levels}\\[0.18cm]
+    $\displaystyle \hat\rho_1=\mathrm{Corr}(r_t,r_{t-1})$\\[0.18cm]
+    {\small All series I(1); mean $\hat\rho_1{=}{+}0.032$; 8 stocks $|\hat\rho_1|{>}0.10$ (7 momentum, WAPCO reversal).}
+  \end{minipage}
+  \end{block}
+\end{column}\sepcol{\sepA}\end{columns}
+
+%======================= FINDINGS BANNER =====================================
+\vspace{0.3cm}
+\begin{columns}[t]\sepcol{\sepA}
+\begin{column}{\colFull}
+  \begin{alertblock}{}
+    \begin{minipage}[c]{0.50\linewidth}
+      {\color{white}\fontsize{34}{40}\selectfont\bfseries Five \textcolor{mivagold}{\itshape Structural Properties} of the NGX}\\[0.18cm]
+      {\color{white}\fontsize{20}{24}\selectfont Each diverges materially from developed-market norms and disqualifies generic ML portfolio models trained elsewhere.}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.47\linewidth}
+      \centering
+      \counter{22}{Stocks}\counter{10}{Years}\counter{231}{Corr. Pairs}\counter{2{,}520}{Trading Days}\counter{5}{Dimensions}
+    \end{minipage}
+  \end{alertblock}
+\end{column}
+\sepcol{\sepA}\end{columns}
+
+%======================= ZONE 2: FIVE FINDING CARDS ==========================
+\vspace{0.3cm}
+\begin{columns}[t]
+\sepcol{\sepB}
+
+\begin{column}{\colFive}
+  \begin{block}{01 $\cdot$ Distributions}
+    \hero{mivadanger}{100\%}{Non-Normal Returns}{22/22 stocks, Jarque--Bera}
+    \begin{center}\includegraphics[width=\linewidth]{charts/chart1.pdf}\end{center}
+    \begin{itemize}
+      \item Median excess kurtosis: \textbf{4.79}
+      \item 19/22 stocks positively skewed
+      \item CVaR--VaR spread $>$200 bps (all)
+      \item TRANSCO: kurtosis 968.4 (unit-root)
+      \item UCAP: kurtosis 64.4, skew $-3.27$
+    \end{itemize}
+  \end{block}
+\end{column}
+\sepcol{\sepB}
+
+\begin{column}{\colFive}
+  \begin{block}{02 $\cdot$ Volatility}
+    \hero{mivawarning}{43.3\%}{Mean Ann.\ Volatility}{vs 19.0\% NGX composite}
+    \begin{center}\includegraphics[width=\linewidth]{charts/chart2.pdf}\end{center}
+    \begin{itemize}
+      \item GARCH persistence median: \textbf{0.912}
+      \item 12/22 stocks: $\alpha{+}\beta > 0.90$
+      \item FIRSTHOLD half-life $>$12 days
+      \item Range: 31.1\% (NESTLE)--54.5\% (WAPCO)
+      \item Higher level \emph{and} slower mean-reversion
+    \end{itemize}
+  \end{block}
+\end{column}
+\sepcol{\sepB}
+
+\begin{column}{\colFive}
+  \begin{block}{03 $\cdot$ Liquidity}
+    \hero{mivasuccess}{1.85}{Mean Volume CV}{7 zero-vol days in 10 yrs}
+    \begin{center}\includegraphics[width=\linewidth]{charts/chart3.pdf}\end{center}
+    \begin{itemize}
+      \item Risk = \textbf{episodicity}, not zero-volume
+      \item 9/22 stocks: median/mean $<$ 0.30
+      \item NB typical day = 4.2\% of mean volume
+      \item UCAP CV = 3.55 (mean uninformative)
+      \item Daily rebalancing infeasible at scale
+    \end{itemize}
+  \end{block}
+\end{column}
+\sepcol{\sepB}
+
+\begin{column}{\colFive}
+  \begin{block}{04 $\cdot$ Correlation}
+    \hero{mivainfo}{0.109}{Avg Pairwise $\rho$}{vs 0.25--0.35 S\&P 500}
+    \begin{center}\includegraphics[width=\linewidth]{charts/chart4.pdf}\end{center}
+    \begin{itemize}
+      \item Only \textbf{5.2\%} of pairs exceed $\rho=0.30$
+      \item Max $\rho=0.581$ (GTCO--ZENITHB)
+      \item 62/231 pairs below $\rho=0.05$
+      \item Banking cluster = sole dense region
+      \item Idiosyncratic risk dominates market risk
+    \end{itemize}
+  \end{block}
+\end{column}
+\sepcol{\sepB}
+
+\begin{column}{\colFive}
+  \begin{block}{05 $\cdot$ Benchmark}
+    \hero{mivagoldd}{1.40}{NGX Sharpe Ratio}{S\&P: 0.71 $\cdot$ EM: 0.37}
+    \begin{center}\includegraphics[width=\linewidth]{charts/chart5.pdf}\end{center}
+    \begin{itemize}
+      \item NGX return: \textbf{26.5\% p.a.} (nominal naira)
+      \item NGX skewness: $+1.62$ (S\&P: $-0.36$)
+      \item Composite kurtosis: 18.65 (fat-tailed)
+      \item Naira devaluation 2023--24 inflates returns
+      \item Rolling Sharpe reserved for full paper
+    \end{itemize}
+  \end{block}
+\end{column}
+\sepcol{\sepB}
+\end{columns}
+
+%======================= ZONE 3: IMPLICATIONS + CONCLUSION ===================
+\vspace{0.3cm}
+\zonelabel{ML Design Requirements \& Conclusion}
+
+\begin{columns}[t]
+\sepcol{\sepA}
+
+% -- Implications --
+\begin{column}{\colLeft}
+  \begin{block}{ML Portfolio Design Requirements -- Two-Stage GNN + Reinforcement Learning}
+    {\color{mivamuted}\large Each empirical finding translates into a concrete architectural constraint.}\\[0.22cm]
+    \begin{description}
+      \item[\textcolor{mivadanger}{1.}] \textbf{Downside-Sensitive Reward Functions.} Median kurtosis 4.79 + CVaR--VaR spreads $>$200 bps universally $\Rightarrow$ the RL agent must penalise CVaR and maximum drawdown, not symmetric variance. Gaussian objectives understate tail risk.
+      \item[\textcolor{mivawarning}{2.}] \textbf{Adaptive Volatility Features in the State Space.} Median GARCH persistence 0.912 $\Rightarrow$ static covariance is biased during regime shifts. The state vector must include rolling realised and GARCH-implied conditional variance.
+      \item[\textcolor{mivasuccess}{3.}] \textbf{Weekly-to-Monthly Rebalancing Constraint.} Nine stocks with median/mean volume $<$0.30 cannot absorb daily block trades. Action space targets weekly/monthly intervals; costs calibrated to NGX market impact.
+      \item[\textcolor{mivainfo}{4.}] \textbf{GNN Attention at $\rho\approx0.30$ Adjacency.} Only 5.2\% of pairs exceed $\rho=0.30$ $\Rightarrow$ correlation-only models find no structure. Attention learns relevance; the banking cluster is a ground-truth validation target.
+      \item[\textcolor{mivagoldd}{5.}] \textbf{Hard Statistical Exclusion Filters.} TRANSCO ($\alpha{+}\beta=1.000$, kurtosis 968.4) and UCAP (kurtosis 64.4) destabilise training. Persistence and kurtosis screens act as hard gates at ingestion.
+    \end{description}
+  \end{block}
+  % -- Conclusion --
+  \begin{exampleblock}{Conclusion \& Future Work}
+  	{\color{mivanavyl}\bfseries KEY CONTRIBUTION}\\[0.2cm]
+  	The first comprehensive, five-dimensional empirical characterisation of the NGX over a full decade. Across distributions, volatility, liquidity, correlation, and efficiency, the NGX diverges materially from developed markets and generic emerging-market templates. Each finding maps to a concrete GNN--RL requirement: the empirical contract the model must honour before training.\\[0.22cm]
+  	{\color{mivanavyl}\bfseries FUTURE WORK}
+  	\begin{itemize}
+  		\item[$\rightarrow$] Asymmetric GARCH (EGARCH, GJR-GARCH) for leverage effects, building on Adams et al.\ (2024) for the NGX.
+  		\item[$\rightarrow$] Dynamic conditional correlation (DCC) for time-varying covariance in the RL state.
+  		\item[$\rightarrow$] Cross-market validation on the Johannesburg Stock Exchange for continental generalisability.
+  	\end{itemize}
+  \end{exampleblock}
+\end{column}
+\sepcol{\sepA}
+
+
+\begin{column}{\colRight}
+  \begin{columns}[t]
+  \begin{column}{0.34\linewidth}
+    \begin{block}{}
+      \centering
+      \includegraphics[width=5cm]{logo/dataset_qrcode.png}\\[0.2cm]
+      {\footnotesize\textbf{Dataset \& Code}\\ NGX OHLCV $\cdot$ Python\\ (pandas, arch, scipy)}
+    \end{block}
+  \end{column}
+  \begin{column}{0.62\linewidth}
+    \begin{block}{}
+      {\color{mivanavy}\bfseries KEYWORDS}\\[0.15cm]
+      {\small Nigerian Stock Exchange $\cdot$ GARCH Volatility $\cdot$ Emerging Markets $\cdot$ Graph Neural Networks $\cdot$ Reinforcement Learning $\cdot$ Volume Episodicity $\cdot$ Portfolio Optimisation $\cdot$ Correlation Structure $\cdot$ African Finance}\\[0.18cm]
+      {\color{mivasuccess}\bfseries FAIR DATA}\\[0.1cm]
+      {\small NGX Group $\cdot$ Investing.com $\cdot$ CBN $\cdot$ NBS $\cdot$ EIA -- all publicly accessible under their terms of use.}
+    \end{block}
+  \end{column}
+  \end{columns}
+  %======================= REFERENCES =========================================
+   \begin{block}{Selected References}
+%   	\footnotesize
+   	[1] Markowitz (1952). Portfolio selection.
+   	\textit{J.\ Finance} 7(1).\\[2mm]
+   	
+   	[2] Bekaert, Harvey \& Lundblad (2023). Emerging equity markets in a globalizing world.
+   	\textit{Annu.\ Rev.\ Fin.\ Econ.} 15.\\[2mm]
+   	
+   	[3] Bollerslev (2001). GARCH 101.
+   	\textit{J.\ Econ.\ Perspectives} 15(4).\\[2mm]
+   	
+   	[4] Aawaar \& Tewari (2023). Volatility persistence in African equity markets.
+   	\textit{African Finance J.} 25(1).\\[2mm]
+   	
+   	[5] Ngene, Tah \& Darrat (2022). Volume and volatility dynamics in frontier markets.
+   	\textit{J.\ Financial Research} 45(2).\\[2mm]
+   	
+   	[6] Emenike (2021). Stock market integration in West Africa.
+   	\textit{J.\ African Business} 22(4).\\[2mm]
+   	
+   	[7] Ferrouhi (2021). Calendar effects and market efficiency in African stock exchanges.
+   	\textit{Asian Econ.\ Fin.\ Rev.} 11(4).\\[2mm]
+   	
+   	[8] Adams, Asemota \& Ibrahim (2024). Asymmetric GARCH and LSTM for NGX volatility.
+   	\textit{Am.\ J.\ Math.\ Stat.} 14(2).\\[2mm]
+   	
+   	[9] Huang, Hong \& Song (2024). Two-stage deep-learning portfolio optimisation.
+   	\textit{Mathematics} 12(21).\\[2mm]
+   	
+   	[10] Wu et al.\ (2021). A comprehensive survey on graph neural networks.
+   	\textit{IEEE TNNLS} 32(1).\\[2mm]
+   	
+   	[11] Liang et al.\ (2024). Deep RL for portfolio management: a survey.
+   	\textit{Expert Syst.\ Appl.} 245.\\[2mm]
+   	
+   	[12] Sun, Chen \& Zhang (2024). Graph-based stock recommendation with attention.
+   	\textit{IEEE TKDE} 36(3).
+   \end{block}
+\end{column}\sepcol{\sepA}\end{columns}
+
+\end{frame}
+\end{document}

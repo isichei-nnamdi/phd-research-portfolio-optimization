@@ -1,0 +1,362 @@
+%%%% dli27.tex
+%%%% Paper template for the Deep Learning Indaba 2027 (DLI27) research track.
+%%%% Accepted papers are published with IJCAI, so this template uses the
+%%%% official IJCAI--27 style (ijcai27.sty + named.bst) without modification.
+
+%%%% HOW TO USE THIS FILE
+%%%%   1. Keep all files of this folder together (or upload the whole folder
+%%%%      to Overleaf). Compile with: pdflatex -> bibtex -> pdflatex -> pdflatex
+%%%%   2. Fill in every place marked  TODO.
+%%%%   3. While under review leave  \camerareadyfalse  (anonymous, line numbers).
+%%%%      After acceptance switch to  \camerareadytrue  (authors, no line numbers).
+%%%%   4. Delete the guidance text in the body as you write your own content.
+%%%%
+%%%% WHAT YOU MUST NOT DO (papers that break the format can be rejected)
+%%%%   - Do not edit ijcai27.sty or named.bst.
+%%%%   - Do not change margins, column sizes, font sizes or line spacing
+%%%%     (no \vspace{-...}, \small/\tiny around equations, geometry package...).
+%%%%   - Do not remove or edit the \pdfinfo block below.
+
+\typeout{DLI27 Paper Template (IJCAI--27 format)}
+
+\documentclass{article}
+\pdfpagewidth=8.5in
+\pdfpageheight=11in
+
+% Official IJCAI--27 style. Do not modify this file.
+\usepackage{ijcai27}
+
+% Packages included in the official IJCAI--27 template.
+\usepackage{times}
+\usepackage{soul}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[utf8]{inputenc}
+\usepackage[small]{caption}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage[switch]{lineno}
+
+% Add your own packages here (e.g. amssymb, multirow, xcolor).
+% Avoid any package that changes the page layout or fonts.
+
+\urlstyle{same}
+
+% =====================================================================
+%  SUBMISSION MODE SWITCH
+%  \camerareadyfalse : anonymous version for review (with line numbers)
+%  \camerareadytrue  : final version after acceptance (authors shown)
+% =====================================================================
+\newif\ifcameraready
+\camerareadyfalse
+% \camerareadytrue
+
+\ifcameraready\else
+  \linenumbers % Line numbers are required for review and forbidden in the final version.
+\fi
+
+% Theorem-like environments. Numbering must be global (Theorem 1, 2, ...),
+% not per section. Do not change their styling.
+\newtheorem{example}{Example}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{definition}{Definition}
+
+% Your own macros go here, for example:
+% \newcommand{\R}{\mathbb{R}}
+
+% Following comment is from ijcai97-submit.tex:
+% The preparation of these files was supported by Schlumberger Palo Alto
+% Research, AT\&T Bell Laboratories, and Morgan Kaufmann Publishers.
+% Shirley Jowell, of Morgan Kaufmann Publishers, and Peter F.
+% Patel-Schneider, of AT\&T Bell Laboratories collaborated on their
+% preparation.
+
+% These instructions can be modified and used in other conferences as long
+% as credit to the authors and supporting agencies is retained, this notice
+% is not changed, and further modification or reuse is not restricted.
+% Neither Shirley Jowell nor Peter F. Patel-Schneider can be listed as
+% contacts for providing assistance without their prior permission.
+
+% PDF Info Is REQUIRED.
+% Please leave this \pdfinfo block untouched both for the submission and
+% Camera Ready Copy. Do not include Title and Author information in the pdfinfo section
+\pdfinfo{
+/TemplateVersion (IJCAI.2027.0)
+}
+
+% =====================================================================
+%  TITLE  (use Title Case: capitalise the main words)
+% =====================================================================
+\title{Your Paper Title in Title Case}  % TODO
+
+% =====================================================================
+%  AUTHORS
+%  Review version: authors are hidden automatically. Fill in the
+%  camera-ready block now so it is ready after acceptance.
+%
+%  Rules for the camera-ready block:
+%   - Put \and after each author, \And after the second-to-last author,
+%     and \\ after the last author.
+%   - Map authors to affiliations with numbers: Name$^{1,2}$.
+%   - End every affiliation line with \\ (including the last one).
+%   - Emails are optional; give all authors' emails or only the contact
+%     author(s). Same-domain emails can be grouped: \{ana, kofi\}@uni.ac.za
+%   - You may not add authors who were not declared at submission time.
+%   - For a single author, simply write: Name \affiliations Affiliation \emails email
+% =====================================================================
+\ifcameraready
+\author{
+First Author$^1$\and
+Second Author$^2$\And
+Third Author$^{1,2}$\\
+\affiliations
+$^1$First Affiliation, City, Country\\
+$^2$Second Affiliation, City, Country\\
+\emails
+\{first, third\}@example.ac.za,
+second@example.org
+}  % TODO
+\else
+\author{
+Anonymous Submission
+}
+\fi
+
+\begin{document}
+
+\maketitle
+
+% =====================================================================
+%  ABSTRACT  (one paragraph, at most 200 words)
+% =====================================================================
+\begin{abstract}
+    Replace this text with your abstract. In one paragraph of at most
+    200 words, state the problem you study, why it matters, what you did,
+    and your main result. A reader should understand the purpose and the
+    importance of the paper from the abstract alone.
+\end{abstract}
+
+% =====================================================================
+%  MAIN CONTENT
+%  The section names below are a common structure, not a requirement.
+%  Rename, merge or add sections as your paper needs.
+% =====================================================================
+
+\section{Introduction}
+\label{sec:introduction}
+
+Explain the problem, why it is important (for example, in an African
+context), what is missing in existing work, and what this paper
+contributes. Many papers end the introduction with a short list of
+contributions:
+\begin{itemize}
+    \item We introduce \ldots
+    \item We show that \ldots
+    \item We release \ldots
+\end{itemize}
+
+Indent new paragraphs normally; just leave an empty line in the source.
+Refer to other parts of the paper with \verb|\label| and \verb|\ref|,
+for example: see Section~\ref{sec:method}. The tilde (\verb|~|) keeps
+the word and the number on the same line.
+
+\section{Related Work}
+\label{sec:related}
+
+\subsection{How to Cite}
+
+Citations show the author's last name and the year. Use \verb|\cite|
+for a normal citation, for example~\cite{gottlob:nonmon}. Two authors
+look like~\cite{brachman-schmolze:kl-one} and three or more authors
+look like~\cite{vaswani:attention}. When the author name is already
+part of the sentence, use \verb|\shortcite| to print only the year:
+Nebel~\shortcite{nebel:jair-2000} studied planning formalisms. Group
+several citations in one command:~\cite{kingma:adam,he:resnet}.
+
+Every entry you cite must be in \texttt{dli27.bib}; see that file for
+examples of journal articles, conference papers, books and arXiv
+preprints. Only cited entries appear in the reference list.
+
+\subsection{Anonymity During Review}
+
+In the review version, do not reveal who you are. Refer to your own
+earlier work in the third person: write ``Gottlob~\shortcite{gottlob:nonmon}
+has shown that\ldots'' rather than ``In our previous
+work~\cite{gottlob:nonmon}, we have shown that\ldots''. Remove
+acknowledgements, funding information, and links to non-anonymous code
+repositories until the camera-ready version.
+
+\section{Method}
+\label{sec:method}
+
+\subsection{Equations}
+
+Number important equations so that you can refer to them, such as
+Equation~\eqref{eq:loss}:
+\begin{equation}
+    \mathcal{L}(\theta) = -\frac{1}{N} \sum_{i=1}^{N} \log p_\theta(y_i \mid x_i).
+    \label{eq:loss}
+\end{equation}
+The columns are narrow, so split long equations over several lines with
+\verb|align| instead of making the font smaller:
+\begin{align}
+    f(x) = {} & a_1 x + a_2 x^2 + a_3 x^3 + a_4 x^4 \nonumber \\
+              & + a_5 x^5 + a_6 x^6.
+    \label{eq:long}
+\end{align}
+Never wrap equations in \verb|\small| or \verb|\tiny|; this breaks the
+line spacing and is not allowed. If an equation is only slightly too
+wide, \verb|\resizebox{.91\linewidth}{!}{...}| is acceptable as long as
+the symbols stay at least as large as 9pt text.
+
+\subsection{Definitions, Theorems and Proofs}
+
+\begin{definition}[Dataset]
+    A dataset is a finite set $D = \{(x_i, y_i)\}_{i=1}^{N}$ of input--label pairs.
+\end{definition}
+
+\begin{theorem}
+    This is an example of an untitled theorem.
+\end{theorem}
+
+\begin{theorem}[A Titled Theorem]
+    This is an example of a titled theorem.
+\end{theorem}
+
+\begin{proof}
+    Proofs use the \texttt{proof} environment, which adds the square
+    symbol at the end automatically.
+\end{proof}
+
+\begin{example}[How to Write an Example]
+    Examples use the \texttt{example} environment defined in the preamble.
+\end{example}
+
+\subsection{Algorithms}
+
+Algorithm~\ref{alg:training} shows the expected layout: caption at the
+top between horizontal lines, and a line at the end.
+
+\begin{algorithm}[tb]
+    \caption{Example training procedure}
+    \label{alg:training}
+    \textbf{Input}: Dataset $D$, learning rate $\eta$\\
+    \textbf{Parameter}: Number of epochs $T$\\
+    \textbf{Output}: Trained parameters $\theta$
+    \begin{algorithmic}[1] % [1] enables line numbers
+        \STATE Initialise $\theta$.
+        \FOR{$t = 1$ \TO $T$}
+        \FOR{each mini-batch $B \subset D$}
+        \STATE $\theta \leftarrow \theta - \eta \nabla_\theta \mathcal{L}_B(\theta)$
+        \ENDFOR
+        \ENDFOR
+        \STATE \textbf{return} $\theta$
+    \end{algorithmic}
+\end{algorithm}
+
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Figures}
+
+Place figures near the text that first discusses them and let \LaTeX{}
+float them to the top of a column (\verb|[t]|). Captions go
+\emph{below} figures. Use vector graphics (PDF) where possible, or
+bitmaps of at least 300\,dpi. Figures must remain readable in black and
+white, so do not rely on colour alone to separate lines.
+Figure~\ref{fig:example} is an example.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/example-figure.pdf}
+    \caption{Validation loss of the two methods. Replace this file with
+    your own figure (stored in the \texttt{figures} folder).}
+    \label{fig:example}
+\end{figure}
+
+A figure that should span both columns uses \verb|figure*| instead of
+\verb|figure| and appears at the top of a page.
+
+\subsection{Tables}
+
+Tables are also floats, but in this format their captions also go
+\emph{below} the table. Use the \texttt{booktabs} rules
+(\verb|\toprule|, \verb|\midrule|, \verb|\bottomrule|), right-align
+numbers with the same precision, and put units in the column headers,
+as in Table~\ref{tab:results}.
+
+\begin{table}[t]
+    \centering
+    \begin{tabular}{lrr}
+        \toprule
+        Method   & Accuracy (\%) & Runtime (ms) \\
+        \midrule
+        Baseline & 81.4          & 13.65        \\
+        Proposed & \textbf{86.2} & 15.02        \\
+        \bottomrule
+    \end{tabular}
+    \caption{Example results table. Bold marks the best value.}
+    \label{tab:results}
+\end{table}
+
+\subsection{Footnotes and Links}
+
+Use footnotes sparingly.\footnote{Footnotes appear at the bottom of the
+page in 9-point font.} Write web addresses with \verb|\url|, for example
+\url{https://deeplearningindaba.com}. During review, make sure links do
+not reveal your identity.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Summarise what you did, the main findings, the limitations of your
+work, and directions for future work.
+
+% =====================================================================
+%  APPENDIX (optional)
+%  Appendices come after the main content and before the references.
+%  They count towards the page limit. Uncomment to use.
+% =====================================================================
+% \appendix
+% \section{Additional Results}
+% \label{app:additional}
+% Appendix sections are lettered automatically (A, B, ...).
+
+% =====================================================================
+%  UNNUMBERED SECTIONS AFTER THE MAIN CONTENT
+%  Order: Ethical Statement, Acknowledgements, Contribution Statement.
+%  These may be placed on the reference pages.
+% =====================================================================
+
+% Optional. Discuss ethical aspects of your work (data, consent, bias,
+% possible misuse). Delete this section if you do not need it.
+\section*{Ethical Statement}
+
+There are no ethical issues.  % TODO
+
+% Acknowledgements and Contribution Statement are NOT allowed in the
+% anonymous review version. They appear automatically in camera-ready mode.
+\ifcameraready
+\section*{Acknowledgments}
+
+Thank colleagues, reviewers and funding agencies here.  % TODO
+
+\section*{Contribution Statement}
+
+Optional. Describe the contribution of each author.  % TODO (or delete)
+\fi
+
+% =====================================================================
+%  REFERENCES  (do not change the bibliography style)
+% =====================================================================
+\bibliographystyle{named}
+\bibliography{dli27}
+
+\end{document}

@@ -1,0 +1,13 @@
+building graphs ...
+training 250 GAT models on 8 cores ...
+  25/250 done
+  50/250 done
+  75/250 done
+  100/250 done
+  125/250 done
+  150/250 done
+  175/250 done
+  200/250 done
+  225/250 done
+  250/250 done
+written C:\Users\hp\Documents\Other_documents\PhD_files\PhD_Thesis\phd-research-portfolio-optimization\results\final\gat_scores.csv
